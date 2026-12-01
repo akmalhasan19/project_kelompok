@@ -1,0 +1,622 @@
+{
+    "generated_at": "2026-12-02T03:13:33+07:00",
+    "driver": "phpdbg oplog (line coverage)",
+    "php_version": "8.6.0",
+    "tests": 353,
+    "assertions": 1945,
+    "batches": 59,
+    "groups": {
+        "Availability engine & strategy": {
+            "target": 85,
+            "files": 8,
+            "executable_lines": 486,
+            "covered_lines": 440,
+            "percentage": 90.5,
+            "passed": true
+        },
+        "Booking action & state transition": {
+            "target": 85,
+            "files": 9,
+            "executable_lines": 265,
+            "covered_lines": 231,
+            "percentage": 87.2,
+            "passed": true
+        },
+        "Policy kritis": {
+            "target": 90,
+            "files": 3,
+            "executable_lines": 37,
+            "covered_lines": 34,
+            "percentage": 91.9,
+            "passed": true
+        },
+        "Controller, FormRequest & middleware": {
+            "target": 70,
+            "files": 46,
+            "executable_lines": 1255,
+            "covered_lines": 1106,
+            "percentage": 88.1,
+            "passed": true
+        },
+        "Keseluruhan backend (app/)": {
+            "target": 70,
+            "files": 110,
+            "executable_lines": 2984,
+            "covered_lines": 2646,
+            "percentage": 88.7,
+            "passed": true
+        }
+    },
+    "files": {
+        "Actions/Booking/ApproveReservationAction.php": {
+            "executable": 62,
+            "covered": 51,
+            "percentage": 82.3
+        },
+        "Actions/Booking/CancelReservationAction.php": {
+            "executable": 22,
+            "covered": 19,
+            "percentage": 86.4
+        },
+        "Actions/Booking/CheckInReservationAction.php": {
+            "executable": 36,
+            "covered": 33,
+            "percentage": 91.7
+        },
+        "Actions/Booking/CreateIntervalReservationAction.php": {
+            "executable": 26,
+            "covered": 20,
+            "percentage": 76.9
+        },
+        "Actions/Booking/CreateTableSlotReservationAction.php": {
+            "executable": 16,
+            "covered": 12,
+            "percentage": 75
+        },
+        "Actions/Booking/RejectReservationAction.php": {
+            "executable": 4,
+            "covered": 4,
+            "percentage": 100
+        },
+        "Actions/Canteen/GenerateTimeSlotsAction.php": {
+            "executable": 30,
+            "covered": 26,
+            "percentage": 86.7
+        },
+        "Casts/UtcDateTime.php": {
+            "executable": 7,
+            "covered": 7,
+            "percentage": 100
+        },
+        "Console/Commands/CompleteReservationsCommand.php": {
+            "executable": 13,
+            "covered": 13,
+            "percentage": 100
+        },
+        "Console/Commands/ExpireReservationsCommand.php": {
+            "executable": 14,
+            "covered": 14,
+            "percentage": 100
+        },
+        "Console/Commands/GenerateCanteenSlotsCommand.php": {
+            "executable": 38,
+            "covered": 31,
+            "percentage": 81.6
+        },
+        "Console/Commands/ReleaseNoShowReservationsCommand.php": {
+            "executable": 21,
+            "covered": 21,
+            "percentage": 100
+        },
+        "Enums/ReservationStatus.php": {
+            "executable": 19,
+            "covered": 19,
+            "percentage": 100
+        },
+        "Events/BlackoutImpactDetected.php": {
+            "executable": 2,
+            "covered": 2,
+            "percentage": 100
+        },
+        "Events/ReservationApproved.php": {
+            "executable": 3,
+            "covered": 3,
+            "percentage": 100
+        },
+        "Events/ReservationCancelled.php": {
+            "executable": 3,
+            "covered": 3,
+            "percentage": 100
+        },
+        "Events/ReservationCheckedIn.php": {
+            "executable": 2,
+            "covered": 2,
+            "percentage": 100
+        },
+        "Events/ReservationCreated.php": {
+            "executable": 1,
+            "covered": 1,
+            "percentage": 100
+        },
+        "Events/ReservationRejected.php": {
+            "executable": 3,
+            "covered": 3,
+            "percentage": 100
+        },
+        "Exceptions/BookingConflictException.php": {
+            "executable": 6,
+            "covered": 5,
+            "percentage": 83.3
+        },
+        "Exceptions/ReservationTransitionException.php": {
+            "executable": 6,
+            "covered": 6,
+            "percentage": 100
+        },
+        "Http/Controllers/Admin/BlackoutDateController.php": {
+            "executable": 12,
+            "covered": 12,
+            "percentage": 100
+        },
+        "Http/Controllers/Admin/CanteenController.php": {
+            "executable": 62,
+            "covered": 57,
+            "percentage": 91.9
+        },
+        "Http/Controllers/Admin/CanteenTableController.php": {
+            "executable": 22,
+            "covered": 21,
+            "percentage": 95.5
+        },
+        "Http/Controllers/Admin/DashboardController.php": {
+            "executable": 15,
+            "covered": 14,
+            "percentage": 93.3
+        },
+        "Http/Controllers/Admin/FacilityController.php": {
+            "executable": 119,
+            "covered": 108,
+            "percentage": 90.8
+        },
+        "Http/Controllers/Admin/FacilityImageController.php": {
+            "executable": 29,
+            "covered": 14,
+            "percentage": 48.3
+        },
+        "Http/Controllers/Admin/OperatingHourController.php": {
+            "executable": 9,
+            "covered": 9,
+            "percentage": 100
+        },
+        "Http/Controllers/Admin/ReportController.php": {
+            "executable": 30,
+            "covered": 30,
+            "percentage": 100
+        },
+        "Http/Controllers/Admin/TimeSlotController.php": {
+            "executable": 25,
+            "covered": 23,
+            "percentage": 92
+        },
+        "Http/Controllers/Auth/AuthenticatedSessionController.php": {
+            "executable": 10,
+            "covered": 10,
+            "percentage": 100
+        },
+        "Http/Controllers/Auth/ConfirmablePasswordController.php": {
+            "executable": 8,
+            "covered": 8,
+            "percentage": 100
+        },
+        "Http/Controllers/Auth/EmailVerificationNotificationController.php": {
+            "executable": 4,
+            "covered": 0,
+            "percentage": 0
+        },
+        "Http/Controllers/Auth/EmailVerificationPromptController.php": {
+            "executable": 3,
+            "covered": 2,
+            "percentage": 66.7
+        },
+        "Http/Controllers/Auth/NewPasswordController.php": {
+            "executable": 15,
+            "covered": 13,
+            "percentage": 86.7
+        },
+        "Http/Controllers/Auth/PasswordController.php": {
+            "executable": 6,
+            "covered": 6,
+            "percentage": 100
+        },
+        "Http/Controllers/Auth/PasswordResetLinkController.php": {
+            "executable": 10,
+            "covered": 8,
+            "percentage": 80
+        },
+        "Http/Controllers/Auth/RegisteredUserController.php": {
+            "executable": 14,
+            "covered": 14,
+            "percentage": 100
+        },
+        "Http/Controllers/Auth/VerifyEmailController.php": {
+            "executable": 8,
+            "covered": 6,
+            "percentage": 75
+        },
+        "Http/Controllers/AvailabilityController.php": {
+            "executable": 21,
+            "covered": 21,
+            "percentage": 100
+        },
+        "Http/Controllers/BookingController.php": {
+            "executable": 227,
+            "covered": 206,
+            "percentage": 90.7
+        },
+        "Http/Controllers/CanteenPublicController.php": {
+            "executable": 29,
+            "covered": 29,
+            "percentage": 100
+        },
+        "Http/Controllers/Controller.php": {
+            "executable": 0,
+            "covered": 0,
+            "percentage": 100
+        },
+        "Http/Controllers/FacilityController.php": {
+            "executable": 50,
+            "covered": 50,
+            "percentage": 100
+        },
+        "Http/Controllers/Manager/BlackoutDateController.php": {
+            "executable": 39,
+            "covered": 15,
+            "percentage": 38.5
+        },
+        "Http/Controllers/Manager/DashboardController.php": {
+            "executable": 43,
+            "covered": 43,
+            "percentage": 100
+        },
+        "Http/Controllers/Manager/FacilityCalendarController.php": {
+            "executable": 97,
+            "covered": 69,
+            "percentage": 71.1
+        },
+        "Http/Controllers/Manager/ReservationController.php": {
+            "executable": 114,
+            "covered": 102,
+            "percentage": 89.5
+        },
+        "Http/Controllers/NotificationController.php": {
+            "executable": 33,
+            "covered": 25,
+            "percentage": 75.8
+        },
+        "Http/Controllers/ProfileController.php": {
+            "executable": 24,
+            "covered": 24,
+            "percentage": 100
+        },
+        "Http/Middleware/EnsureFacilityScope.php": {
+            "executable": 4,
+            "covered": 4,
+            "percentage": 100
+        },
+        "Http/Middleware/HandleInertiaRequests.php": {
+            "executable": 21,
+            "covered": 21,
+            "percentage": 100
+        },
+        "Http/Requests/Admin/ReportFilterRequest.php": {
+            "executable": 9,
+            "covered": 9,
+            "percentage": 100
+        },
+        "Http/Requests/ApproveReservationRequest.php": {
+            "executable": 7,
+            "covered": 7,
+            "percentage": 100
+        },
+        "Http/Requests/Auth/LoginRequest.php": {
+            "executable": 17,
+            "covered": 11,
+            "percentage": 64.7
+        },
+        "Http/Requests/AvailabilityRequest.php": {
+            "executable": 3,
+            "covered": 3,
+            "percentage": 100
+        },
+        "Http/Requests/BlackoutDateRequest.php": {
+            "executable": 4,
+            "covered": 4,
+            "percentage": 100
+        },
+        "Http/Requests/CancelReservationRequest.php": {
+            "executable": 6,
+            "covered": 6,
+            "percentage": 100
+        },
+        "Http/Requests/CreateReservationRequest.php": {
+            "executable": 30,
+            "covered": 26,
+            "percentage": 86.7
+        },
+        "Http/Requests/GenerateTimeSlotsRequest.php": {
+            "executable": 3,
+            "covered": 3,
+            "percentage": 100
+        },
+        "Http/Requests/OperatingHourRequest.php": {
+            "executable": 5,
+            "covered": 5,
+            "percentage": 100
+        },
+        "Http/Requests/ProfileUpdateRequest.php": {
+            "executable": 11,
+            "covered": 11,
+            "percentage": 100
+        },
+        "Http/Requests/RejectReservationRequest.php": {
+            "executable": 6,
+            "covered": 6,
+            "percentage": 100
+        },
+        "Http/Requests/StoreCanteenRequest.php": {
+            "executable": 10,
+            "covered": 10,
+            "percentage": 100
+        },
+        "Http/Requests/StoreCanteenTableRequest.php": {
+            "executable": 14,
+            "covered": 14,
+            "percentage": 100
+        },
+        "Http/Requests/StoreFacilityRequest.php": {
+            "executable": 19,
+            "covered": 19,
+            "percentage": 100
+        },
+        "Http/Requests/UpdateCanteenRequest.php": {
+            "executable": 0,
+            "covered": 0,
+            "percentage": 100
+        },
+        "Http/Requests/UpdateCanteenTableRequest.php": {
+            "executable": 0,
+            "covered": 0,
+            "percentage": 100
+        },
+        "Http/Requests/UpdateFacilityRequest.php": {
+            "executable": 4,
+            "covered": 4,
+            "percentage": 100
+        },
+        "Http/Requests/UploadFacilityImageRequest.php": {
+            "executable": 4,
+            "covered": 4,
+            "percentage": 100
+        },
+        "Jobs/SendReservationEmailJob.php": {
+            "executable": 17,
+            "covered": 16,
+            "percentage": 94.1
+        },
+        "Listeners/ReservationNotificationListener.php": {
+            "executable": 8,
+            "covered": 7,
+            "percentage": 87.5
+        },
+        "Mail/ReservationNotificationMail.php": {
+            "executable": 33,
+            "covered": 32,
+            "percentage": 97
+        },
+        "Models/AuditLog.php": {
+            "executable": 3,
+            "covered": 2,
+            "percentage": 66.7
+        },
+        "Models/BlackoutDate.php": {
+            "executable": 4,
+            "covered": 3,
+            "percentage": 75
+        },
+        "Models/Building.php": {
+            "executable": 3,
+            "covered": 2,
+            "percentage": 66.7
+        },
+        "Models/Canteen.php": {
+            "executable": 11,
+            "covered": 11,
+            "percentage": 100
+        },
+        "Models/CanteenTable.php": {
+            "executable": 9,
+            "covered": 8,
+            "percentage": 88.9
+        },
+        "Models/Concerns/NormalizesTimeColumns.php": {
+            "executable": 5,
+            "covered": 4,
+            "percentage": 80
+        },
+        "Models/Facility.php": {
+            "executable": 41,
+            "covered": 38,
+            "percentage": 92.7
+        },
+        "Models/FacilityImage.php": {
+            "executable": 3,
+            "covered": 2,
+            "percentage": 66.7
+        },
+        "Models/FacilityType.php": {
+            "executable": 3,
+            "covered": 2,
+            "percentage": 66.7
+        },
+        "Models/Notification.php": {
+            "executable": 6,
+            "covered": 6,
+            "percentage": 100
+        },
+        "Models/OperatingHour.php": {
+            "executable": 25,
+            "covered": 24,
+            "percentage": 96
+        },
+        "Models/Reservation.php": {
+            "executable": 19,
+            "covered": 17,
+            "percentage": 89.5
+        },
+        "Models/ReservationStatusHistory.php": {
+            "executable": 3,
+            "covered": 2,
+            "percentage": 66.7
+        },
+        "Models/SlotClaim.php": {
+            "executable": 5,
+            "covered": 1,
+            "percentage": 20
+        },
+        "Models/TimeSlot.php": {
+            "executable": 15,
+            "covered": 14,
+            "percentage": 93.3
+        },
+        "Models/User.php": {
+            "executable": 4,
+            "covered": 4,
+            "percentage": 100
+        },
+        "Policies/FacilityPolicy.php": {
+            "executable": 8,
+            "covered": 8,
+            "percentage": 100
+        },
+        "Policies/ReportPolicy.php": {
+            "executable": 2,
+            "covered": 2,
+            "percentage": 100
+        },
+        "Policies/ReservationPolicy.php": {
+            "executable": 27,
+            "covered": 24,
+            "percentage": 88.9
+        },
+        "Providers/AppServiceProvider.php": {
+            "executable": 32,
+            "covered": 32,
+            "percentage": 100
+        },
+        "Services/AuditLogService.php": {
+            "executable": 20,
+            "covered": 20,
+            "percentage": 100
+        },
+        "Services/Availability/AvailabilityContext.php": {
+            "executable": 53,
+            "covered": 53,
+            "percentage": 100
+        },
+        "Services/Availability/AvailabilityService.php": {
+            "executable": 101,
+            "covered": 95,
+            "percentage": 94.1
+        },
+        "Services/Availability/AvailabilityStrategy.php": {
+            "executable": 0,
+            "covered": 0,
+            "percentage": 100
+        },
+        "Services/Availability/BookingRulesDto.php": {
+            "executable": 29,
+            "covered": 20,
+            "percentage": 69
+        },
+        "Services/Availability/RuleResolver.php": {
+            "executable": 16,
+            "covered": 13,
+            "percentage": 81.3
+        },
+        "Services/Availability/Strategies/IntervalBookingStrategy.php": {
+            "executable": 138,
+            "covered": 127,
+            "percentage": 92
+        },
+        "Services/Availability/Strategies/RoomAvailabilityQuery.php": {
+            "executable": 28,
+            "covered": 26,
+            "percentage": 92.9
+        },
+        "Services/Availability/Strategies/SlotAvailabilityQuery.php": {
+            "executable": 43,
+            "covered": 41,
+            "percentage": 95.3
+        },
+        "Services/Availability/Strategies/TableSlotBookingStrategy.php": {
+            "executable": 78,
+            "covered": 65,
+            "percentage": 83.3
+        },
+        "Services/BlackoutDateService.php": {
+            "executable": 23,
+            "covered": 18,
+            "percentage": 78.3
+        },
+        "Services/Booking/BookingSchedule.php": {
+            "executable": 30,
+            "covered": 24,
+            "percentage": 80
+        },
+        "Services/Booking/SlotClaimService.php": {
+            "executable": 30,
+            "covered": 29,
+            "percentage": 96.7
+        },
+        "Services/Booking/StateTransitionService.php": {
+            "executable": 39,
+            "covered": 39,
+            "percentage": 100
+        },
+        "Services/CatalogCacheService.php": {
+            "executable": 21,
+            "covered": 18,
+            "percentage": 85.7
+        },
+        "Services/FacilityImageService.php": {
+            "executable": 29,
+            "covered": 20,
+            "percentage": 69
+        },
+        "Services/Notifications/NotificationService.php": {
+            "executable": 174,
+            "covered": 132,
+            "percentage": 75.9
+        },
+        "Services/Report/DashboardMetricsService.php": {
+            "executable": 68,
+            "covered": 68,
+            "percentage": 100
+        },
+        "Services/Report/ReportFilter.php": {
+            "executable": 61,
+            "covered": 51,
+            "percentage": 83.6
+        },
+        "Services/Report/ReportService.php": {
+            "executable": 116,
+            "covered": 114,
+            "percentage": 98.3
+        },
+        "Services/Report/ReservationCsvExport.php": {
+            "executable": 12,
+            "covered": 11,
+            "percentage": 91.7
+        }
+    }
+}

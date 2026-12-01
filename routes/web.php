@@ -35,7 +35,7 @@ Route::get('/facilities/{facility}', [FacilityController::class, 'show'])
     ->name('facilities.show');
 
 Route::get('/availability', [AvailabilityController::class, 'show'])
-    ->middleware('throttle:60,1')
+    ->middleware('throttle:availability')
     ->name('availability.show');
 
 Route::get('/canteens', [CanteenPublicController::class, 'index'])->name('canteens.index');
@@ -62,6 +62,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->whereNumber('reservation')
         ->name('bookings.cancel');
     Route::post('/bookings/{reservation}/check-in', [BookingController::class, 'checkIn'])
+        ->middleware('throttle:check-in')
         ->whereNumber('reservation')
         ->name('bookings.check-in');
 

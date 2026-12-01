@@ -177,8 +177,19 @@ const summary = results.reduce((acc, result) => {
 const created = results.filter((result) => result.status === 201);
 const conflicts = results.filter((result) => result.status === 409 || result.status === 422);
 const throttled = results.filter((result) => result.status === 429);
+const errors = results.filter((result) => result.status === 0 || result.status >= 500);
 
-console.log(JSON.stringify({
+const latencies = results.map((result) => result.ms).sort((a, b) => a - b);
+const percentile = (fraction) => {
+  if (latencies.length === 0) {
+    return 0;
+  }
+
+  const index = Math.min(latencies.length - 1, Math.ceil(fraction * latencies.length) - 1);
+  return latencies[index];
+};
+
+const report = {
   requests: count,
   duration_ms: durationMs,
   status_counts: summary,
@@ -186,10 +197,23 @@ console.log(JSON.stringify({
   created_codes: created.map((result) => result.code),
   conflicts: conflicts.length,
   throttled: throttled.length,
-  errors: results.filter((result) => result.status === 0 || result.status >= 500).length,
+  errors: errors.length,
+  error_rate_percent: Number(((errors.length / count) * 100).toFixed(2)),
+  latency_ms: {
+    p50: percentile(0.5),
+    p95: percentile(0.95),
+    max: latencies.at(-1) ?? 0,
+  },
   samples: conflicts.slice(0, 3).map((result) => ({ status: result.status, message: result.message })),
-}, null, 2));
+};
 
-if (created.length !== 1) {
+console.log(JSON.stringify(report, null, 2));
+
+if (process.env.REPORT_PATH) {
+  const { writeFileSync } = await import('node:fs');
+  writeFileSync(process.env.REPORT_PATH, `${JSON.stringify(report, null, 2)}\n`);
+}
+
+if (created.length !== 1 || errors.length !== 0) {
   process.exitCode = 2;
 }

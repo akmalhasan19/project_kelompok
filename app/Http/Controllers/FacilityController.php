@@ -2,11 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Building;
 use App\Models\Facility;
 use App\Models\FacilityImage;
-use App\Models\FacilityType;
 use App\Models\OperatingHour;
+use App\Services\CatalogCacheService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,7 +16,7 @@ class FacilityController extends Controller
     /**
      * Katalog fasilitas publik.
      */
-    public function index(Request $request): Response
+    public function index(Request $request, CatalogCacheService $catalogCache): Response
     {
         $filters = [
             'q' => trim((string) $request->input('q', '')),
@@ -68,18 +67,8 @@ class FacilityController extends Controller
         return Inertia::render('Facilities/Index', [
             'facilities' => $facilities,
             'filters' => $filters,
-            'buildings' => Building::query()
-                ->active()
-                ->orderBy('name')
-                ->get(['id', 'code', 'name'])
-                ->map(fn (Building $building): array => $building->only(['id', 'code', 'name']))
-                ->all(),
-            'types' => FacilityType::query()
-                ->active()
-                ->orderBy('name')
-                ->get(['id', 'name', 'slug'])
-                ->map(fn (FacilityType $type): array => $type->only(['id', 'name', 'slug']))
-                ->all(),
+            'buildings' => $catalogCache->activeBuildings(),
+            'types' => $catalogCache->activeFacilityTypes(),
         ]);
     }
 

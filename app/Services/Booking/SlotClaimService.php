@@ -63,6 +63,10 @@ class SlotClaimService
     {
         $message = strtolower($exception->getMessage());
 
+        if (str_contains($message, 'foreign key')) {
+            return false;
+        }
+
         if (str_contains($message, 'unique constraint')
             || str_contains($message, 'duplicate entry')
             || str_contains($message, 'unique violation')) {

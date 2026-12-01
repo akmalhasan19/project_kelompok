@@ -225,6 +225,40 @@ class NotificationService
         );
     }
 
+    /**
+     * Beri tahu pemilik saat approval gagal karena konflik baru (EC-05).
+     *
+     * Dipanggil di luar transaksi yang gagal agar notifikasi tidak ikut di-rollback.
+     * `event_key` stabil membuat pesan tetap idempotent bila manager mencoba ulang.
+     */
+    public function notifyApprovalBlocked(Reservation $reservation, string $reason): void
+    {
+        $reservation->loadMissing('user');
+
+        if (! $reservation->user instanceof User) {
+            return;
+        }
+
+        $this->notify(
+            recipient: $reservation->user,
+            eventKey: sprintf(
+                'reservation:%d:approval_blocked:user:%d',
+                $reservation->getKey(),
+                $reservation->user->getKey(),
+            ),
+            type: 'approval_blocked',
+            title: "Persetujuan Tertunda: {$reservation->code}",
+            body: sprintf(
+                'Reservasi %s belum dapat disetujui. %s Silakan hubungi pengelola fasilitas.',
+                $reservation->code,
+                $reason,
+            ),
+            reservation: $reservation,
+            url: route('bookings.show', $reservation, false),
+            sendEmail: false,
+        );
+    }
+
     public function notifyReminder(Reservation $reservation): void
     {
         $reservation->loadMissing(['user', 'facility', 'canteenTable.canteen']);

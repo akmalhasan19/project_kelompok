@@ -72,9 +72,16 @@ function runConcurrentAttempts(string $dbPath, array $payloads): array
 {
     $processes = [];
 
+    // Saat suite dijalankan di bawah phpdbg (pengukuran coverage F11), PHP_BINARY
+    // menunjuk ke phpdbg.exe yang tidak bisa dipakai sebagai interpreter child.
+    // Pakai php.exe dari direktori yang sama agar 50 proses tetap benar-benar paralel.
+    $phpBinary = PHP_SAPI === 'phpdbg'
+        ? str_replace('phpdbg', 'php', PHP_BINARY)
+        : PHP_BINARY;
+
     foreach ($payloads as $payload) {
         $process = new Process(
-            [PHP_BINARY, base_path('tests/Concurrency/attempt_booking.php'), json_encode($payload, JSON_THROW_ON_ERROR)],
+            [$phpBinary, base_path('tests/Concurrency/attempt_booking.php'), json_encode($payload, JSON_THROW_ON_ERROR)],
             base_path(),
             [
                 'APP_ENV' => 'testing',

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\TimeSlot;
+use App\Services\CatalogCacheService;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -13,33 +14,10 @@ class CanteenPublicController extends Controller
     /**
      * Katalog kantin aktif untuk guest.
      */
-    public function index(): Response
+    public function index(CatalogCacheService $catalogCache): Response
     {
-        $canteens = Canteen::query()
-            ->active()
-            ->withCount([
-                'tables as active_tables_count' => fn ($query) => $query->where('is_active', true),
-                'timeSlots as active_slots_count' => fn ($query) => $query->where('is_active', true),
-            ])
-            ->with(['tables' => fn ($query) => $query->where('is_active', true)])
-            ->orderBy('name')
-            ->get()
-            ->map(fn (Canteen $canteen): array => [
-                'id' => $canteen->id,
-                'code' => $canteen->code,
-                'name' => $canteen->name,
-                'location' => $canteen->location,
-                'open_time' => $canteen->open_time?->format('H:i'),
-                'close_time' => $canteen->close_time?->format('H:i'),
-                'tables_count' => (int) $canteen->getAttribute('active_tables_count'),
-                'slots_count' => (int) $canteen->getAttribute('active_slots_count'),
-                'min_seats' => $canteen->tables->min('seat_count'),
-                'max_seats' => $canteen->tables->max('seat_count'),
-            ])
-            ->all();
-
         return Inertia::render('Canteens/Index', [
-            'canteens' => $canteens,
+            'canteens' => $catalogCache->activeCanteenCatalog(),
         ]);
     }
 

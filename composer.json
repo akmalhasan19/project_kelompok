@@ -62,9 +62,20 @@
         "analyse": [
             "@php vendor/bin/phpstan analyse --memory-limit=512M"
         ],
+        "regression": [
+            "@php vendor/bin/pest --compact tests/Feature/BusinessRules",
+            "@php vendor/bin/pest --compact tests/Feature/Concurrency",
+            "@php vendor/bin/pest --compact tests/Unit/Availability",
+            "@php vendor/bin/pest --compact tests/Concurrency"
+        ],
+        "coverage": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php scripts/coverage/run-coverage.php"
+        ],
         "check": [
             "@lint",
             "@analyse",
+            "@regression",
             "@test"
         ],
         "post-autoload-dump": [

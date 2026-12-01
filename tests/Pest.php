@@ -1,8 +1,10 @@
 <?php
 
+use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\Facility;
 use App\Models\FacilityType;
+use App\Models\Reservation;
 use App\Models\TimeSlot;
 use App\Models\User;
 use App\Services\Availability\AvailabilityContext;
@@ -198,4 +200,60 @@ function seedAvailabilityReservation(array $attributes = []): int
 function availabilityUtc(string $localDateTime): string
 {
     return CarbonImmutable::parse($localDateTime, 'Asia/Jakarta')->utc()->toDateTimeString();
+}
+
+/**
+ * Payload booking ruangan standar untuk suite regresi F11.
+ *
+ * @param  array<string, mixed>  $overrides
+ * @return array<string, mixed>
+ */
+function regressionRoomPayload(array $overrides = []): array
+{
+    return array_merge([
+        'service_date' => '2026-12-02',
+        'starts_at' => '10:00',
+        'ends_at' => '11:00',
+        'participant_count' => 5,
+        'purpose' => 'Regresi aturan bisnis',
+        'contact_phone' => '081234567890',
+    ], $overrides);
+}
+
+/**
+ * Kantin, meja empat kursi, dan slot aktif untuk suite regresi F11.
+ *
+ * @return array{canteen: Canteen, table: CanteenTable, slot: TimeSlot}
+ */
+function regressionCanteenSet(): array
+{
+    $canteen = Canteen::factory()->create([
+        'open_time' => '10:00:00',
+        'close_time' => '15:00:00',
+    ]);
+    $table = CanteenTable::factory()->fourSeats()->create(['canteen_id' => $canteen->id]);
+    $slot = TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:00:00',
+        'end_time' => '11:30:00',
+    ]);
+
+    return ['canteen' => $canteen, 'table' => $table, 'slot' => $slot];
+}
+
+/**
+ * Reservasi ruangan pending pada 2026-12-02 10:00–11:00 WIB.
+ *
+ * @param  array<string, mixed>  $overrides
+ */
+function regressionPendingRoom(Facility $facility, User $user, array $overrides = []): Reservation
+{
+    return Reservation::factory()->pending()->create(array_merge([
+        'user_id' => $user->getKey(),
+        'facility_id' => $facility->getKey(),
+        'service_date' => '2026-12-02',
+        'starts_at' => CarbonImmutable::parse('2026-12-02 10:00', 'Asia/Jakarta')->utc(),
+        'ends_at' => CarbonImmutable::parse('2026-12-02 11:00', 'Asia/Jakarta')->utc(),
+        'participant_count' => 5,
+    ], $overrides));
 }

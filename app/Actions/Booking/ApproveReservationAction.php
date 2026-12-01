@@ -14,6 +14,7 @@ use App\Services\Availability\RuleResolver;
 use App\Services\Availability\Strategies\RoomAvailabilityQuery;
 use App\Services\Availability\Strategies\SlotAvailabilityQuery;
 use App\Services\Booking\StateTransitionService;
+use App\Services\Notifications\NotificationService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ class ApproveReservationAction
         private readonly RoomAvailabilityQuery $roomQueries,
         private readonly SlotAvailabilityQuery $slotQueries,
         private readonly StateTransitionService $transitions,
+        private readonly NotificationService $notifications,
     ) {}
 
     public function execute(
@@ -45,47 +47,54 @@ class ApproveReservationAction
     ): Reservation {
         $nowUtc = ($now ? CarbonImmutable::instance($now) : CarbonImmutable::now('UTC'))->utc();
 
-        return DB::transaction(function () use ($reservation, $actor, $notes, $nowUtc): Reservation {
-            /** @var Reservation $current */
-            $current = Reservation::query()
-                ->whereKey($reservation->getKey())
-                ->lockForUpdate()
-                ->firstOrFail();
+        try {
+            return DB::transaction(function () use ($reservation, $actor, $notes, $nowUtc): Reservation {
+                /** @var Reservation $current */
+                $current = Reservation::query()
+                    ->whereKey($reservation->getKey())
+                    ->lockForUpdate()
+                    ->firstOrFail();
 
-            if ($current->status !== ReservationStatus::Pending) {
-                throw BookingConflictException::forReason(
-                    'Reservasi tidak lagi berstatus menunggu persetujuan. Silakan segarkan antrean.',
+                if ($current->status !== ReservationStatus::Pending) {
+                    throw BookingConflictException::forReason(
+                        'Reservasi tidak lagi berstatus menunggu persetujuan. Silakan segarkan antrean.',
+                    );
+                }
+
+                if ($current->expires_at !== null && $nowUtc->greaterThan($current->expires_at)) {
+                    throw BookingConflictException::forReason(
+                        'Reservasi telah melewati batas waktu persetujuan (kedaluwarsa). Silakan segarkan antrean.',
+                    );
+                }
+
+                if ($current->facility_id !== null) {
+                    $this->revalidateFacility($current);
+                } else {
+                    $this->revalidateCanteenSlot($current);
+                }
+
+                $metadata = $notes !== null && $notes !== '' ? ['notes' => $notes] : [];
+
+                $approved = $this->transitions->apply(
+                    $current,
+                    ReservationStatus::Approved,
+                    $actor,
+                    $notes,
+                    $metadata,
                 );
-            }
 
-            if ($current->expires_at !== null && $nowUtc->greaterThan($current->expires_at)) {
-                throw BookingConflictException::forReason(
-                    'Reservasi telah melewati batas waktu persetujuan (kedaluwarsa). Silakan segarkan antrean.',
-                );
-            }
+                DB::afterCommit(static function () use ($approved, $actor, $notes): void {
+                    ReservationApproved::dispatch($approved, $actor, $notes);
+                });
 
-            if ($current->facility_id !== null) {
-                $this->revalidateFacility($current);
-            } else {
-                $this->revalidateCanteenSlot($current);
-            }
-
-            $metadata = $notes !== null && $notes !== '' ? ['notes' => $notes] : [];
-
-            $approved = $this->transitions->apply(
-                $current,
-                ReservationStatus::Approved,
-                $actor,
-                $notes,
-                $metadata,
-            );
-
-            DB::afterCommit(static function () use ($approved, $actor, $notes): void {
-                ReservationApproved::dispatch($approved, $actor, $notes);
+                return $approved;
             });
+        } catch (BookingConflictException $exception) {
+            // Notifikasi ditulis setelah rollback agar tidak hilang bersama transaksi.
+            $this->notifications->notifyApprovalBlocked($reservation, $exception->getMessage());
 
-            return $approved;
-        });
+            throw $exception;
+        }
     }
 
     /**

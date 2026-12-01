@@ -3,14 +3,22 @@
 namespace App\Providers;
 
 use App\Listeners\ReservationNotificationListener;
+use App\Models\Building;
+use App\Models\Canteen;
+use App\Models\CanteenTable;
+use App\Models\Facility;
+use App\Models\FacilityType;
+use App\Models\TimeSlot;
 use App\Models\User;
 use App\Policies\ReportPolicy;
+use App\Services\CatalogCacheService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -34,10 +42,50 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('report.viewFacility', [ReportPolicy::class, 'viewFacility']);
         Gate::define('manage-users', fn (User $user) => $user->can('user.manage'));
 
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(
+            (int) config('booking.rate_limits.login', 10),
+        )->by(Str::lower((string) $request->input('email')).'|'.$request->ip()));
+
+        RateLimiter::for('availability', fn (Request $request) => Limit::perMinute(
+            (int) config('booking.rate_limits.availability', 60),
+        )->by($request->user()?->getKey() ?: $request->ip()));
+
         RateLimiter::for('bookings', fn (Request $request) => Limit::perMinute(
-            (int) config('booking.rate_limit', 10),
+            (int) config('booking.rate_limits.bookings', (int) config('booking.rate_limit', 10)),
+        )->by($request->user()?->getKey() ?: $request->ip()));
+
+        RateLimiter::for('check-in', fn (Request $request) => Limit::perMinute(
+            (int) config('booking.rate_limits.check_in', 15),
         )->by($request->user()?->getKey() ?: $request->ip()));
 
         Event::subscribe(ReservationNotificationListener::class);
+
+        $this->registerCatalogCacheInvalidation();
+    }
+
+    /**
+     * Invalidate cache katalog dan aturan fasilitas secara otomatis saat master data berubah.
+     */
+    private function registerCatalogCacheInvalidation(): void
+    {
+        $invalidateBuildings = static fn () => app(CatalogCacheService::class)->invalidateBuildings();
+        Building::saved($invalidateBuildings);
+        Building::deleted($invalidateBuildings);
+
+        $invalidateTypes = static fn () => app(CatalogCacheService::class)->invalidateFacilityTypes();
+        FacilityType::saved($invalidateTypes);
+        FacilityType::deleted($invalidateTypes);
+
+        $invalidateFacility = static fn (Facility $facility) => app(CatalogCacheService::class)->invalidateFacility((int) $facility->getKey());
+        Facility::saved($invalidateFacility);
+        Facility::deleted($invalidateFacility);
+
+        $invalidateCanteens = static fn () => app(CatalogCacheService::class)->invalidateCanteenCatalog();
+        Canteen::saved($invalidateCanteens);
+        Canteen::deleted($invalidateCanteens);
+        CanteenTable::saved($invalidateCanteens);
+        CanteenTable::deleted($invalidateCanteens);
+        TimeSlot::saved($invalidateCanteens);
+        TimeSlot::deleted($invalidateCanteens);
     }
 }

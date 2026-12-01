@@ -4,12 +4,17 @@ namespace App\Services\Availability;
 
 use App\Models\CanteenTable;
 use App\Models\Facility;
+use App\Services\CatalogCacheService;
 
 /**
  * Menggabungkan aturan default tipe fasilitas dengan override pada fasilitas.
  */
 class RuleResolver
 {
+    public function __construct(
+        private readonly ?CatalogCacheService $catalogCache = null,
+    ) {}
+
     /**
      * Resolve aturan booking efektif untuk sebuah fasilitas.
      *
@@ -18,33 +23,41 @@ class RuleResolver
      */
     public function forFacility(Facility $facility): BookingRulesDto
     {
-        $facility->loadMissing('facilityType');
+        $resolve = static function () use ($facility): BookingRulesDto {
+            $facility->loadMissing('facilityType');
 
-        $type = $facility->facilityType;
+            $type = $facility->facilityType;
 
-        return new BookingRulesDto(
-            bufferMinutes: BookingRulesDto::nonNegative(
-                $facility->buffer_minutes ?? $type->default_buffer_minutes
-            ),
-            minDurationMinutes: BookingRulesDto::nonNegative(
-                $facility->min_duration_minutes ?? $type->default_min_duration_minutes
-            ),
-            maxDurationMinutes: BookingRulesDto::nonNegative(
-                $facility->max_duration_minutes ?? $type->default_max_duration_minutes
-            ),
-            minNoticeHours: BookingRulesDto::nonNegative(
-                $facility->min_notice_hours ?? $type->default_min_notice_hours
-            ),
-            maxAdvanceDays: BookingRulesDto::nonNegative(
-                $facility->max_advance_days ?? $type->default_max_advance_days
-            ),
-            weeklyQuota: BookingRulesDto::nonNegative(
-                $facility->weekly_quota ?? $type->default_weekly_quota
-            ),
-            capacity: BookingRulesDto::nonNegative($facility->capacity),
-            requiresApproval: $facility->requires_approval ?? (bool) $type->requires_approval,
-            timezone: (string) config('app.timezone'),
-        );
+            return new BookingRulesDto(
+                bufferMinutes: BookingRulesDto::nonNegative(
+                    $facility->buffer_minutes ?? $type->default_buffer_minutes
+                ),
+                minDurationMinutes: BookingRulesDto::nonNegative(
+                    $facility->min_duration_minutes ?? $type->default_min_duration_minutes
+                ),
+                maxDurationMinutes: BookingRulesDto::nonNegative(
+                    $facility->max_duration_minutes ?? $type->default_max_duration_minutes
+                ),
+                minNoticeHours: BookingRulesDto::nonNegative(
+                    $facility->min_notice_hours ?? $type->default_min_notice_hours
+                ),
+                maxAdvanceDays: BookingRulesDto::nonNegative(
+                    $facility->max_advance_days ?? $type->default_max_advance_days
+                ),
+                weeklyQuota: BookingRulesDto::nonNegative(
+                    $facility->weekly_quota ?? $type->default_weekly_quota
+                ),
+                capacity: BookingRulesDto::nonNegative($facility->capacity),
+                requiresApproval: $facility->requires_approval ?? (bool) $type->requires_approval,
+                timezone: (string) config('app.timezone'),
+            );
+        };
+
+        if ($this->catalogCache !== null && $facility->exists && $facility->getKey() !== null) {
+            return $this->catalogCache->rememberFacilityRules($facility, $resolve);
+        }
+
+        return $resolve();
     }
 
     /**
