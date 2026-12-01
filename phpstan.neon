@@ -1,0 +1,21 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - app/
+        - database/
+        - routes/
+        - tests/
+
+    level: 5
+
+    ignoreErrors:
+        -
+            message: '#Call to an undefined method Pest\\PendingCalls\\TestCall::#'
+            path: tests/*
+        # Pest mengikat $this->... secara dinamis di beforeEach; PHPStan tidak
+        # dapat mengetahui properti tersebut dari tipe TestCall.
+        -
+            message: '#Access to an undefined property Pest\\PendingCalls\\TestCall::\$#'
+            path: tests/*

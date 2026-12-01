@@ -1,0 +1,115 @@
+<?php
+
+use App\Http\Controllers\Admin\BlackoutDateController;
+use App\Http\Controllers\Admin\CanteenController as AdminCanteenController;
+use App\Http\Controllers\Admin\CanteenTableController;
+use App\Http\Controllers\Admin\FacilityController as AdminFacilityController;
+use App\Http\Controllers\Admin\FacilityImageController;
+use App\Http\Controllers\Admin\OperatingHourController;
+use App\Http\Controllers\Admin\TimeSlotController;
+use App\Http\Controllers\AvailabilityController;
+use App\Http\Controllers\BookingController;
+use App\Http\Controllers\CanteenPublicController;
+use App\Http\Controllers\FacilityController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
+
+Route::get('/', function () {
+    return Inertia::render('Home', [
+        'canLogin' => Route::has('login'),
+        'canRegister' => Route::has('register'),
+    ]);
+})->name('home');
+
+Route::get('/facilities', [FacilityController::class, 'index'])->name('facilities.index');
+Route::get('/facilities/{facility}', [FacilityController::class, 'show'])
+    ->whereNumber('facility')
+    ->name('facilities.show');
+
+Route::get('/availability', [AvailabilityController::class, 'show'])
+    ->middleware('throttle:60,1')
+    ->name('availability.show');
+
+Route::get('/canteens', [CanteenPublicController::class, 'index'])->name('canteens.index');
+Route::get('/canteens/{canteen}', [CanteenPublicController::class, 'show'])
+    ->whereNumber('canteen')
+    ->name('canteens.show');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/dashboard', function () {
+        return Inertia::render('Dashboard');
+    })->name('dashboard');
+
+    Route::get('/bookings', [BookingController::class, 'index'])
+        ->name('bookings.index');
+    Route::get('/bookings/create', [BookingController::class, 'create'])
+        ->name('bookings.create');
+    Route::post('/bookings', [BookingController::class, 'store'])
+        ->middleware('throttle:bookings')
+        ->name('bookings.store');
+    Route::get('/bookings/{reservation}', [BookingController::class, 'show'])
+        ->whereNumber('reservation')
+        ->name('bookings.show');
+    Route::post('/bookings/{reservation}/cancel', [BookingController::class, 'cancel'])
+        ->whereNumber('reservation')
+        ->name('bookings.cancel');
+
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::middleware(['role:Admin'])->prefix('admin')->name('admin.')->group(function () {
+        Route::get('/', fn () => Inertia::render('Admin/Index'))->name('index');
+
+        Route::resource('facilities', AdminFacilityController::class)->except(['show', 'destroy']);
+        Route::post('facilities/{facility}/archive', [AdminFacilityController::class, 'archive'])
+            ->name('facilities.archive');
+
+        Route::patch('facilities/{facility}/hours/{day}', [OperatingHourController::class, 'update'])
+            ->where('day', '[0-6]')
+            ->name('facilities.hours.update');
+
+        Route::post('facilities/{facility}/blackouts', [BlackoutDateController::class, 'store'])
+            ->name('facilities.blackouts.store');
+        Route::delete('facilities/{facility}/blackouts/{blackout}', [BlackoutDateController::class, 'destroy'])
+            ->name('facilities.blackouts.destroy');
+
+        Route::post('facilities/{facility}/images', [FacilityImageController::class, 'store'])
+            ->name('facilities.images.store');
+        Route::patch('facilities/{facility}/images/order', [FacilityImageController::class, 'order'])
+            ->name('facilities.images.order');
+        Route::patch('facilities/{facility}/images/{image}/cover', [FacilityImageController::class, 'cover'])
+            ->name('facilities.images.cover');
+        Route::patch('facilities/{facility}/images/{image}', [FacilityImageController::class, 'update'])
+            ->name('facilities.images.update');
+        Route::delete('facilities/{facility}/images/{image}', [FacilityImageController::class, 'destroy'])
+            ->name('facilities.images.destroy');
+
+        Route::resource('canteens', AdminCanteenController::class)->except(['show', 'destroy']);
+        Route::post('canteens/{canteen}/archive', [AdminCanteenController::class, 'archive'])
+            ->name('canteens.archive');
+
+        Route::post('canteens/{canteen}/tables', [CanteenTableController::class, 'store'])
+            ->name('canteens.tables.store');
+        Route::patch('canteens/{canteen}/tables/{table}', [CanteenTableController::class, 'update'])
+            ->name('canteens.tables.update');
+        Route::post('canteens/{canteen}/tables/{table}/archive', [CanteenTableController::class, 'archive'])
+            ->name('canteens.tables.archive');
+        Route::delete('canteens/{canteen}/tables/{table}', [CanteenTableController::class, 'destroy'])
+            ->name('canteens.tables.destroy');
+
+        Route::post('canteens/{canteen}/slots/generate', [TimeSlotController::class, 'generate'])
+            ->name('canteens.slots.generate');
+        Route::patch('canteens/{canteen}/slots/{slot}', [TimeSlotController::class, 'update'])
+            ->name('canteens.slots.update');
+        Route::delete('canteens/{canteen}/slots/{slot}', [TimeSlotController::class, 'destroy'])
+            ->name('canteens.slots.destroy');
+    });
+
+    Route::middleware(['permission:reservation.approve'])->prefix('manager')->name('manager.')->group(function () {
+        Route::get('/', fn () => Inertia::render('Manager/Index'))->name('index');
+    });
+});
+
+require __DIR__.'/auth.php';

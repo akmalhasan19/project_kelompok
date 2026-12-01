@@ -1,0 +1,502 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Actions\Booking\CancelReservationAction;
+use App\Actions\Booking\CreateIntervalReservationAction;
+use App\Actions\Booking\CreateTableSlotReservationAction;
+use App\Enums\ReservationStatus;
+use App\Http\Requests\CancelReservationRequest;
+use App\Http\Requests\CreateReservationRequest;
+use App\Models\Canteen;
+use App\Models\CanteenTable;
+use App\Models\Facility;
+use App\Models\Reservation;
+use App\Models\ReservationStatusHistory;
+use App\Models\TimeSlot;
+use App\Services\Availability\AvailabilityService;
+use App\Services\Availability\RuleResolver;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Inertia\Inertia;
+use Inertia\Response;
+use Throwable;
+
+/**
+ * Controller tipis untuk alur booking user: katalog wizard, riwayat, detail, dan pembatalan.
+ *
+ * Seluruh penulisan status dan transaksi berjalan di Action/Service.
+ */
+class BookingController extends Controller
+{
+    private const LOCAL_TIMEZONE = 'Asia/Jakarta';
+
+    /**
+     * Daftar riwayat reservasi milik pengguna yang sedang login.
+     */
+    public function index(Request $request): Response
+    {
+        $statusFilter = $this->validStatusFilter($request->query('status'));
+        $fromFilter = $this->validDateFilter($request->query('from'));
+        $toFilter = $this->validDateFilter($request->query('to'));
+
+        $query = Reservation::query()
+            ->where('user_id', $request->user()->getKey())
+            ->with([
+                'facility:id,building_id,code,name,capacity',
+                'facility.building:id,name',
+                'canteenTable:id,canteen_id,code,seat_count,zone',
+                'canteenTable.canteen:id,code,name,location',
+                'timeSlot:id,label,start_time,end_time',
+            ])
+            ->latest('starts_at');
+
+        if ($statusFilter !== null) {
+            $query->where('status', $statusFilter);
+        }
+
+        if ($fromFilter !== null) {
+            $query->whereDate('service_date', '>=', $fromFilter);
+        }
+
+        if ($toFilter !== null) {
+            $query->whereDate('service_date', '<=', $toFilter);
+        }
+
+        $reservations = $query
+            ->paginate(15)
+            ->withQueryString()
+            ->through(fn (Reservation $reservation): array => $this->summaryPayload($reservation));
+
+        return Inertia::render('Bookings/Index', [
+            'reservations' => $reservations,
+            'filters' => [
+                'status' => $statusFilter ?? '',
+                'from' => $fromFilter ?? '',
+                'to' => $toFilter ?? '',
+            ],
+            'statusOptions' => collect(ReservationStatus::cases())
+                ->map(fn (ReservationStatus $status): array => [
+                    'value' => $status->value,
+                    'label' => $status->label(),
+                ])
+                ->values()
+                ->all(),
+        ]);
+    }
+
+    /**
+     * Wizard booking ruangan (`interval`) atau kantin (`table_slot`).
+     */
+    public function create(
+        Request $request,
+        AvailabilityService $availability,
+        RuleResolver $ruleResolver,
+    ): Response {
+        $resourceType = (string) $request->query('resource_type', 'interval');
+        $defaultDate = CarbonImmutable::now(self::LOCAL_TIMEZONE)->addDay()->toDateString();
+        $serviceDate = $this->validDateFilter($request->query('date')) ?? $defaultDate;
+
+        if ($resourceType === 'table_slot') {
+            return $this->createCanteen($request, $availability, $serviceDate);
+        }
+
+        $facilities = Facility::query()
+            ->active()
+            ->with(['building:id,name,address', 'facilityType'])
+            ->orderBy('name')
+            ->get();
+
+        $requestedId = (int) ($request->query('facility_id') ?? $request->query('resource_id') ?? 0);
+        /** @var Facility|null $selected */
+        $selected = $facilities->firstWhere('id', $requestedId) ?? $facilities->first();
+
+        $initialAvailability = $selected instanceof Facility
+            ? $availability->forFacility($selected, $serviceDate, 1, $request->user())
+            : null;
+
+        return Inertia::render('Bookings/CreateRoom', [
+            'facilities' => $facilities
+                ->map(fn (Facility $facility): array => $this->facilityOptionPayload($facility, $ruleResolver))
+                ->values()
+                ->all(),
+            'selectedFacilityId' => $selected?->getKey(),
+            'initialDate' => $serviceDate,
+            'initialAvailability' => $initialAvailability,
+            'defaultContact' => [
+                'name' => $request->user()->name,
+                'phone' => $request->user()->phone ?? '',
+            ],
+        ]);
+    }
+
+    /**
+     * Buat reservasi baru melalui action transaksional.
+     */
+    public function store(
+        CreateReservationRequest $request,
+        CreateIntervalReservationAction $intervalAction,
+        CreateTableSlotReservationAction $tableAction,
+    ): JsonResponse|RedirectResponse {
+        $data = $request->validated();
+        $user = $request->user();
+
+        $reservation = $data['resource_type'] === 'interval'
+            ? $intervalAction->execute($user, $this->facility($data), $data)
+            : $tableAction->execute(
+                $user,
+                $this->table($data),
+                $this->slot($data),
+                $data,
+            );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'reservation' => $this->payload($reservation),
+            ], 201);
+        }
+
+        return to_route('bookings.show', $reservation)
+            ->with('success', 'Reservasi '.$reservation->code.' berhasil dibuat.');
+    }
+
+    /**
+     * Detail reservasi lengkap dengan riwayat status dan flag izin aksi.
+     */
+    public function show(
+        Request $request,
+        Reservation $reservation,
+        CancelReservationAction $cancelAction,
+    ): Response {
+        Gate::authorize('view', $reservation);
+
+        $reservation->load([
+            'user:id,name,email,phone',
+            'facility:id,building_id,facility_type_id,code,name,capacity,buffer_minutes,requires_approval',
+            'facility.building:id,name,address',
+            'facility.facilityType:id,name',
+            'canteenTable:id,canteen_id,code,seat_count,zone',
+            'canteenTable.canteen:id,code,name,location,no_show_grace_minutes',
+            'timeSlot:id,label,start_time,end_time',
+            'approvedBy:id,name',
+            'slotClaim:id,reservation_id,released_at',
+            'histories.actor:id,name',
+        ]);
+
+        $user = $request->user();
+        $cancelCheck = $cancelAction->canCancel($reservation, $user);
+        $canCancel = $user->can('cancel', $reservation) && $cancelCheck['allowed'];
+
+        $cancelBlockedReason = null;
+
+        if (! $canCancel && ! $reservation->status->isTerminal()) {
+            $cancelBlockedReason = $cancelCheck['reason'] ?? 'Anda tidak memiliki izin membatalkan reservasi ini.';
+        }
+
+        return Inertia::render('Bookings/Show', [
+            'reservation' => $this->detailPayload($reservation),
+            'histories' => $reservation->histories
+                ->map(fn (ReservationStatusHistory $history): array => [
+                    'id' => $history->getKey(),
+                    'from_status' => $history->from_status,
+                    'from_label' => $history->from_status !== null
+                        ? ReservationStatus::tryFrom($history->from_status)?->label()
+                        : null,
+                    'to_status' => $history->to_status,
+                    'to_label' => ReservationStatus::tryFrom($history->to_status)?->label() ?? $history->to_status,
+                    'actor_name' => $history->actor->name ?? 'Sistem',
+                    'reason' => $history->reason,
+                    'created_at_local' => $history->created_at
+                        ?->setTimezone(self::LOCAL_TIMEZONE)
+                        ->format('d M Y, H:i').' WIB',
+                ])
+                ->values()
+                ->all(),
+            'permissions' => [
+                'can_cancel' => $canCancel,
+                'cancel_blocked_reason' => $cancelBlockedReason,
+                'is_force_cancel' => $cancelCheck['is_force_cancel'],
+                'cutoff_hours' => CancelReservationAction::CUTOFF_HOURS,
+                'can_check_in' => $user->can('checkIn', $reservation)
+                    && $reservation->status === ReservationStatus::Approved,
+            ],
+        ]);
+    }
+
+    /**
+     * Batalkan reservasi dengan alasan wajib dan pemeriksaan cutoff.
+     */
+    public function cancel(
+        CancelReservationRequest $request,
+        Reservation $reservation,
+        CancelReservationAction $cancelAction,
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize('cancel', $reservation);
+
+        $cancelled = $cancelAction->execute(
+            $reservation,
+            $request->user(),
+            (string) $request->validated('reason'),
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'reservation' => $this->payload($cancelled),
+            ]);
+        }
+
+        return to_route('bookings.show', $cancelled)
+            ->with('success', 'Reservasi '.$cancelled->code.' berhasil dibatalkan.');
+    }
+
+    /**
+     * Render halaman booking kantin berbasis slot.
+     */
+    private function createCanteen(
+        Request $request,
+        AvailabilityService $availability,
+        string $serviceDate,
+    ): Response {
+        $canteens = Canteen::query()
+            ->active()
+            ->with([
+                'tables' => fn ($query) => $query->active()->orderBy('seat_count')->orderBy('code'),
+            ])
+            ->orderBy('name')
+            ->get();
+
+        $requestedId = (int) ($request->query('canteen_id') ?? $request->query('resource_id') ?? 0);
+        /** @var Canteen|null $selected */
+        $selected = $canteens->firstWhere('id', $requestedId) ?? $canteens->first();
+        $participants = max(1, min(20, (int) $request->query('participants', 2)));
+
+        $initialAvailability = $selected instanceof Canteen
+            ? $availability->forCanteen($selected, $serviceDate, $participants, $request->user())
+            : null;
+
+        return Inertia::render('Bookings/CreateCanteen', [
+            'canteens' => $canteens
+                ->map(fn (Canteen $canteen): array => [
+                    'id' => $canteen->getKey(),
+                    'code' => $canteen->code,
+                    'name' => $canteen->name,
+                    'location' => $canteen->location,
+                    'open_time' => $canteen->open_time?->format('H:i'),
+                    'close_time' => $canteen->close_time?->format('H:i'),
+                    'no_show_grace_minutes' => (int) ($canteen->no_show_grace_minutes ?? 15),
+                    'auto_release_before_minutes' => (int) ($canteen->auto_release_before_minutes ?? 0),
+                    'max_seats' => (int) ($canteen->tables->max('seat_count') ?? 0),
+                    'tables_count' => $canteen->tables->count(),
+                ])
+                ->values()
+                ->all(),
+            'selectedCanteenId' => $selected?->getKey(),
+            'initialDate' => $serviceDate,
+            'initialParticipants' => $participants,
+            'initialAvailability' => $initialAvailability,
+            'defaultContact' => [
+                'name' => $request->user()->name,
+                'phone' => $request->user()->phone ?? '',
+            ],
+        ]);
+    }
+
+    /**
+     * Payload opsi fasilitas beserta aturan booking untuk wizard ruangan.
+     *
+     * @return array<string, mixed>
+     */
+    private function facilityOptionPayload(Facility $facility, RuleResolver $ruleResolver): array
+    {
+        $rules = $ruleResolver->forFacility($facility);
+
+        return [
+            'id' => $facility->getKey(),
+            'code' => $facility->code,
+            'name' => $facility->name,
+            'capacity' => (int) $facility->capacity,
+            'building' => $facility->building?->name,
+            'type' => $facility->facilityType?->name,
+            'rules' => [
+                'buffer_minutes' => $rules->bufferMinutes,
+                'min_duration_minutes' => $rules->minDurationMinutes,
+                'max_duration_minutes' => $rules->maxDurationMinutes,
+                'min_notice_hours' => $rules->minNoticeHours,
+                'max_advance_days' => $rules->maxAdvanceDays,
+                'weekly_quota' => $rules->weeklyQuota,
+                'requires_approval' => $rules->requiresApproval,
+                'timezone' => $rules->timezone,
+            ],
+        ];
+    }
+
+    /**
+     * Ringkasan satu reservasi untuk daftar riwayat.
+     *
+     * @return array<string, mixed>
+     */
+    private function summaryPayload(Reservation $reservation): array
+    {
+        $isRoom = $reservation->facility_id !== null;
+        $startLocal = $reservation->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
+        $endLocal = $reservation->ends_at?->setTimezone(self::LOCAL_TIMEZONE);
+
+        return [
+            'id' => $reservation->getKey(),
+            'code' => $reservation->code,
+            'resource_type' => $isRoom ? 'interval' : 'table_slot',
+            'resource_name' => $isRoom
+                ? ($reservation->facility->name ?? 'Fasilitas')
+                : sprintf(
+                    '%s — Meja %s',
+                    $reservation->canteenTable->canteen->name ?? 'Kantin',
+                    $reservation->canteenTable->code ?? '-',
+                ),
+            'location' => $isRoom
+                ? $reservation->facility?->building?->name
+                : $reservation->canteenTable?->canteen?->location,
+            'service_date' => $reservation->service_date?->toDateString(),
+            'service_date_label' => $startLocal?->format('d M Y') ?? $reservation->service_date?->format('d M Y'),
+            'time_range_label' => $startLocal && $endLocal
+                ? $startLocal->format('H:i').'–'.$endLocal->format('H:i').' WIB'
+                : ($reservation->timeSlot->label ?? '—'),
+            'participant_count' => $reservation->participant_count,
+            'status' => $reservation->status->value,
+            'status_label' => $reservation->status->label(),
+            'purpose' => $reservation->purpose,
+        ];
+    }
+
+    /**
+     * Detail lengkap satu reservasi untuk halaman `Bookings/Show`.
+     *
+     * @return array<string, mixed>
+     */
+    private function detailPayload(Reservation $reservation): array
+    {
+        $summary = $this->summaryPayload($reservation);
+        $isRoom = $reservation->facility_id !== null;
+
+        return array_merge($summary, [
+            'starts_at' => $reservation->starts_at?->toIso8601String(),
+            'ends_at' => $reservation->ends_at?->toIso8601String(),
+            'contact_name' => $reservation->contact_name ?? $reservation->user?->name,
+            'contact_phone' => $reservation->contact_phone ?? $reservation->user?->phone,
+            'cancellation_reason' => $reservation->cancellation_reason,
+            'rejection_reason' => $reservation->rejection_reason,
+            'approved_by_name' => $reservation->approvedBy?->name,
+            'approved_at_local' => $reservation->approved_at
+                ?->setTimezone(self::LOCAL_TIMEZONE)
+                ->format('d M Y, H:i').' WIB',
+            'expires_at_local' => $reservation->expires_at !== null
+                ? $reservation->expires_at->setTimezone(self::LOCAL_TIMEZONE)->format('d M Y, H:i').' WIB'
+                : null,
+            'cancelled_at_local' => $reservation->cancelled_at !== null
+                ? $reservation->cancelled_at->setTimezone(self::LOCAL_TIMEZONE)->format('d M Y, H:i').' WIB'
+                : null,
+            'checked_in_at_local' => $reservation->checked_in_at !== null
+                ? $reservation->checked_in_at->setTimezone(self::LOCAL_TIMEZONE)->format('d M Y, H:i').' WIB'
+                : null,
+            'facility' => $isRoom && $reservation->facility ? [
+                'id' => $reservation->facility->getKey(),
+                'code' => $reservation->facility->code,
+                'name' => $reservation->facility->name,
+                'capacity' => $reservation->facility->capacity,
+                'building' => $reservation->facility->building?->name,
+                'type' => $reservation->facility->facilityType?->name,
+                'buffer_minutes' => $reservation->facility->buffer_minutes,
+            ] : null,
+            'canteen' => ! $isRoom && $reservation->canteenTable ? [
+                'id' => $reservation->canteenTable->canteen?->getKey(),
+                'name' => $reservation->canteenTable->canteen?->name,
+                'location' => $reservation->canteenTable->canteen?->location,
+                'table_code' => $reservation->canteenTable->code,
+                'seat_count' => $reservation->canteenTable->seat_count,
+                'zone' => $reservation->canteenTable->zone,
+                'slot_label' => $reservation->timeSlot?->label,
+                'no_show_grace_minutes' => $reservation->canteenTable->canteen->no_show_grace_minutes ?? 15,
+                'has_active_claim' => $reservation->slotClaim !== null && $reservation->slotClaim->released_at === null,
+            ] : null,
+        ]);
+    }
+
+    /**
+     * Filter status yang sah atau null.
+     */
+    private function validStatusFilter(mixed $value): ?string
+    {
+        if (! is_string($value) || $value === '') {
+            return null;
+        }
+
+        return ReservationStatus::tryFrom($value)?->value;
+    }
+
+    /**
+     * Filter tanggal YYYY-MM-DD yang sah atau null.
+     */
+    private function validDateFilter(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $parsed = CarbonImmutable::createFromFormat('Y-m-d', $value, self::LOCAL_TIMEZONE);
+
+            return $parsed instanceof CarbonImmutable && $parsed->format('Y-m-d') === $value ? $value : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Fasilitas aktif yang diminta.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function facility(array $data): Facility
+    {
+        return Facility::query()->active()->findOrFail($data['resource_id']);
+    }
+
+    /**
+     * Meja aktif yang diminta.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function table(array $data): CanteenTable
+    {
+        return CanteenTable::query()->active()->findOrFail($data['resource_id']);
+    }
+
+    /**
+     * Slot waktu yang diminta.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function slot(array $data): TimeSlot
+    {
+        return TimeSlot::query()->findOrFail($data['time_slot_id'] ?? 0);
+    }
+
+    /**
+     * Bentuk payload reservasi untuk klien JSON.
+     *
+     * @return array<string, mixed>
+     */
+    private function payload(Reservation $reservation): array
+    {
+        return [
+            'id' => $reservation->getKey(),
+            'code' => $reservation->code,
+            'status' => $reservation->status->value,
+            'requires_approval' => $reservation->status->value === 'pending',
+            'starts_at' => $reservation->starts_at?->toIso8601String(),
+            'ends_at' => $reservation->ends_at?->toIso8601String(),
+        ];
+    }
+}

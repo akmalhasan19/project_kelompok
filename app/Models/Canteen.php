@@ -1,0 +1,113 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\NormalizesTimeColumns;
+use Carbon\Carbon;
+use Database\Factories\CanteenFactory;
+use DateTimeInterface;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+/**
+ * @property Carbon|null $open_time
+ * @property Carbon|null $close_time
+ * @property bool $is_active
+ */
+#[Fillable([
+    'code',
+    'name',
+    'location',
+    'open_time',
+    'close_time',
+    'is_active',
+    'no_show_grace_minutes',
+    'auto_release_before_minutes',
+])]
+class Canteen extends Model
+{
+    /** @use HasFactory<CanteenFactory> */
+    use HasFactory, NormalizesTimeColumns;
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+            'no_show_grace_minutes' => 'integer',
+            'auto_release_before_minutes' => 'integer',
+        ];
+    }
+
+    /**
+     * Jam buka kantin sebagai Carbon.
+     *
+     * @return Attribute<Carbon|null, string|DateTimeInterface|null>
+     */
+    protected function openTime(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?Carbon => $value === null ? null : Carbon::parse($value),
+            set: fn (string|DateTimeInterface|null $value): ?string => self::normalizeTimeValue($value),
+        );
+    }
+
+    /**
+     * Jam tutup kantin sebagai Carbon.
+     *
+     * @return Attribute<Carbon|null, string|DateTimeInterface|null>
+     */
+    protected function closeTime(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?Carbon => $value === null ? null : Carbon::parse($value),
+            set: fn (string|DateTimeInterface|null $value): ?string => self::normalizeTimeValue($value),
+        );
+    }
+
+    /**
+     * Meja yang tersedia pada kantin ini.
+     *
+     * @return HasMany<CanteenTable, $this>
+     */
+    public function tables(): HasMany
+    {
+        return $this->hasMany(CanteenTable::class)->orderBy('code');
+    }
+
+    /**
+     * Slot waktu tetap milik kantin.
+     *
+     * @return HasMany<TimeSlot, $this>
+     */
+    public function timeSlots(): HasMany
+    {
+        return $this->hasMany(TimeSlot::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Batasi query pada kantin aktif.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('is_active', true);
+    }
+
+    /**
+     * Label jam operasional, mis. `10:00 – 15:00`.
+     */
+    public function operatingHoursLabel(): string
+    {
+        return ($this->open_time?->format('H:i') ?? '—').' – '.($this->close_time?->format('H:i') ?? '—');
+    }
+}

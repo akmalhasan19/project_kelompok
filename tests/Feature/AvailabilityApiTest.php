@@ -1,0 +1,121 @@
+<?php
+
+use App\Models\Canteen;
+use App\Models\CanteenTable;
+use App\Models\Facility;
+use App\Models\TimeSlot;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+uses(RefreshDatabase::class);
+
+beforeEach(function () {
+    $this->travelTo(Carbon\Carbon::parse('2026-12-01 08:00', 'Asia/Jakarta'));
+});
+
+test('the availability endpoint returns room slots with reasons', function () {
+    $facility = makeAvailabilityFacility();
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'interval',
+        'resource_id' => $facility->id,
+        'date' => '2026-12-02',
+        'participants' => 5,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('resource_type', 'interval')
+        ->assertJsonPath('resource_id', $facility->id)
+        ->assertJsonPath('service_date', '2026-12-02')
+        ->assertJsonPath('timezone', 'Asia/Jakarta')
+        ->assertJsonPath('requires_approval', true)
+        ->assertJsonStructure([
+            'resource_type',
+            'resource_id',
+            'service_date',
+            'timezone',
+            'requires_approval',
+            'slots' => [['start', 'end', 'local_start', 'local_end', 'available', 'reason']],
+        ]);
+});
+
+test('the availability endpoint returns canteen table slots without approval', function () {
+    $canteen = Canteen::factory()->create([
+        'open_time' => '10:00:00',
+        'close_time' => '15:00:00',
+        'no_show_grace_minutes' => 15,
+    ]);
+    $table = CanteenTable::factory()->fourSeats()->create(['canteen_id' => $canteen->id]);
+
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:00:00',
+        'end_time' => '11:30:00',
+        'sort_order' => 1,
+    ]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:30:00',
+        'end_time' => '12:00:00',
+        'sort_order' => 2,
+    ]);
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'table_slot',
+        'resource_id' => $table->id,
+        'date' => '2026-12-02',
+        'participants' => 4,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('resource_type', 'table_slot')
+        ->assertJsonPath('requires_approval', false)
+        ->assertJsonPath('no_show_grace_minutes', 15)
+        ->assertJsonCount(2, 'slots')
+        ->assertJsonPath('slots.0.local_start', '11:00')
+        ->assertJsonPath('slots.0.available', true);
+});
+
+test('a closed day returns an empty slot list', function () {
+    $facility = makeAvailabilityFacility();
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'interval',
+        'resource_id' => $facility->id,
+        'date' => '2026-12-06',
+    ]))
+        ->assertOk()
+        ->assertJsonPath('slots', []);
+});
+
+test('an invalid date returns a validation error', function () {
+    $facility = makeAvailabilityFacility();
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'interval',
+        'resource_id' => $facility->id,
+        'date' => 'bukan-tanggal',
+    ]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('date');
+});
+
+test('an invalid resource type or id returns a validation error', function () {
+    $this->getJson('/availability?resource_type=unknown&resource_id=1&date=2026-12-02')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('resource_type');
+
+    $this->getJson('/availability?resource_type=interval&resource_id=0&date=2026-12-02')
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('resource_id');
+});
+
+test('an unknown or archived resource returns 404', function () {
+    $this->getJson('/availability?resource_type=interval&resource_id=9999&date=2026-12-02')
+        ->assertNotFound();
+
+    $archived = Facility::factory()->inactive()->create();
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'interval',
+        'resource_id' => $archived->id,
+        'date' => '2026-12-02',
+    ]))->assertNotFound();
+});
