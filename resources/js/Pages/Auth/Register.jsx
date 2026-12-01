@@ -2,6 +2,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
+import { useFocusFirstError } from '@/Hooks/useFocus';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 
@@ -13,6 +14,8 @@ export default function Register() {
         password: '',
         password_confirmation: '',
     });
+
+    useFocusFirstError(errors);
 
     const submit = (e) => {
         e.preventDefault();
@@ -45,6 +48,7 @@ export default function Register() {
                         autoComplete="name"
                         isFocused={true}
                         required
+                        aria-invalid={errors.name ? 'true' : undefined}
                         aria-describedby={errors.name ? 'name-error' : undefined}
                         onChange={(e) => setData('name', e.target.value)}
                     />
@@ -89,6 +93,7 @@ export default function Register() {
                         className="mt-1 block w-full"
                         autoComplete="username"
                         required
+                        aria-invalid={errors.email ? 'true' : undefined}
                         aria-describedby={
                             errors.email ? 'email-error' : undefined
                         }
@@ -113,6 +118,7 @@ export default function Register() {
                         className="mt-1 block w-full"
                         autoComplete="new-password"
                         required
+                        aria-invalid={errors.password ? 'true' : undefined}
                         aria-describedby={
                             errors.password ? 'password-error' : undefined
                         }

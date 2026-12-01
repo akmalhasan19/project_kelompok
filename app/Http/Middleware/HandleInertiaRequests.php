@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Notification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -51,6 +53,9 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'warning' => fn () => $request->session()->get('warning'),
             ],
+            'unreadNotificationsCount' => fn () => $user && Schema::hasTable('notifications')
+                ? Notification::query()->where('user_id', $user->getKey())->unread()->count()
+                : 0,
             'app' => [
                 'name' => config('app.name'),
                 'timezone' => config('app.timezone'),

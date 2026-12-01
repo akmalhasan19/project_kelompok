@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Booking\CancelReservationAction;
+use App\Actions\Booking\CheckInReservationAction;
 use App\Actions\Booking\CreateIntervalReservationAction;
 use App\Actions\Booking\CreateTableSlotReservationAction;
 use App\Enums\ReservationStatus;
@@ -170,6 +171,7 @@ class BookingController extends Controller
         Request $request,
         Reservation $reservation,
         CancelReservationAction $cancelAction,
+        CheckInReservationAction $checkInAction,
     ): Response {
         Gate::authorize('view', $reservation);
 
@@ -189,11 +191,19 @@ class BookingController extends Controller
         $user = $request->user();
         $cancelCheck = $cancelAction->canCancel($reservation, $user);
         $canCancel = $user->can('cancel', $reservation) && $cancelCheck['allowed'];
+        $checkInCheck = $checkInAction->canCheckIn($reservation);
+        $canCheckIn = $user->can('checkIn', $reservation) && $checkInCheck['allowed'];
 
         $cancelBlockedReason = null;
 
         if (! $canCancel && ! $reservation->status->isTerminal()) {
             $cancelBlockedReason = $cancelCheck['reason'] ?? 'Anda tidak memiliki izin membatalkan reservasi ini.';
+        }
+
+        $checkInBlockedReason = null;
+
+        if (! $canCheckIn && $reservation->status === ReservationStatus::Approved) {
+            $checkInBlockedReason = $checkInCheck['reason'];
         }
 
         return Inertia::render('Bookings/Show', [
@@ -220,10 +230,33 @@ class BookingController extends Controller
                 'cancel_blocked_reason' => $cancelBlockedReason,
                 'is_force_cancel' => $cancelCheck['is_force_cancel'],
                 'cutoff_hours' => CancelReservationAction::CUTOFF_HOURS,
-                'can_check_in' => $user->can('checkIn', $reservation)
-                    && $reservation->status === ReservationStatus::Approved,
+                'can_check_in' => $canCheckIn,
+                'check_in_blocked_reason' => $checkInBlockedReason,
             ],
         ]);
+    }
+
+    /**
+     * Check-in reservasi yang telah disetujui dalam window operasional.
+     */
+    public function checkIn(
+        Request $request,
+        Reservation $reservation,
+        CheckInReservationAction $checkInAction,
+    ): JsonResponse|RedirectResponse {
+        $reservation->loadMissing('facility');
+        Gate::authorize('checkIn', $reservation);
+
+        $checkedIn = $checkInAction->execute($reservation, $request->user());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'reservation' => $this->payload($checkedIn),
+            ]);
+        }
+
+        return to_route('bookings.show', $checkedIn)
+            ->with('success', 'Check-in reservasi '.$checkedIn->code.' berhasil dicatat.');
     }
 
     /**

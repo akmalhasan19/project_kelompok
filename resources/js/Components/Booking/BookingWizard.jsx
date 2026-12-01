@@ -1,6 +1,7 @@
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
 import useAvailability from '@/Hooks/useAvailability';
+import { useFocusFirstError } from '@/Hooks/useFocus';
 import { Link, useForm } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
@@ -37,6 +38,8 @@ export default function BookingWizard({
         contact_name: defaultContact.name ?? '',
         contact_phone: defaultContact.phone ?? '',
     });
+
+    useFocusFirstError(errors);
 
     const selectedFacility = useMemo(
         () =>

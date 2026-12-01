@@ -1,0 +1,10 @@
+@extends('emails.layout')
+
+@section('content')
+    <p style="font-size: 14px; line-height: 1.6; color: #B45309; font-weight: 600; margin: 0 0 12px;">
+        Pengingat jadwal reservasi Anda.
+    </p>
+    <p style="font-size: 14px; line-height: 1.6; color: #0F172A; margin: 0;">
+        {{ $body }}
+    </p>
+@endsection

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -116,6 +117,16 @@ class Facility extends Model
     }
 
     /**
+     * Manager yang ditugaskan mengelola fasilitas ini.
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function managers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'facility_user')->withTimestamps();
+    }
+
+    /**
      * Batasi query pada fasilitas aktif.
      *
      * @param  Builder<static>  $query
@@ -123,6 +134,22 @@ class Facility extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('is_active', true);
+    }
+
+    /**
+     * Batasi query pada fasilitas yang boleh dikelola oleh user.
+     *
+     * @param  Builder<static>  $query
+     */
+    public function scopeManageableBy(Builder $query, User $user): void
+    {
+        if ($user->hasRole('Admin')) {
+            return;
+        }
+
+        $query->whereHas('managers', static function (Builder $builder) use ($user): void {
+            $builder->where('users.id', $user->getKey());
+        });
     }
 
     /**

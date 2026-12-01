@@ -1,0 +1,364 @@
+import { Link, usePage } from '@inertiajs/react';
+import { useEffect, useRef } from 'react';
+
+function NavIcon({ path, className = 'h-5 w-5' }) {
+    return (
+        <svg
+            aria-hidden="true"
+            className={className}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d={path} />
+        </svg>
+    );
+}
+
+/**
+ * Navigasi responsif CampusSpace:
+ * - Sidebar ringkas pada desktop (>= 1024 px) untuk pengguna terautentikasi.
+ * - Bottom navigation bar satu tangan pada mobile (< 768 px).
+ * - Drawer menu sekunder mobile dengan dukungan ESC dan focus return.
+ */
+export function DesktopSidebar({
+    user,
+    isAdmin,
+    canApprove,
+    unreadNotificationsCount = 0,
+}) {
+    const { url } = usePage();
+
+    if (!user) {
+        return null;
+    }
+
+    const isActive = (href) => {
+        try {
+            const path = new URL(href, 'http://localhost').pathname;
+            if (path === '/') {
+                return url === '/';
+            }
+            return url === path || url.startsWith(`${path}/`);
+        } catch {
+            return false;
+        }
+    };
+
+    const primaryLinks = [
+        { label: 'Dashboard', href: route('dashboard') },
+        { label: 'Katalog Fasilitas', href: route('facilities.index') },
+        { label: 'Katalog Kantin', href: route('canteens.index') },
+        { label: 'Reservasi Saya', href: route('bookings.index') },
+        {
+            label: 'Notifikasi',
+            href: route('notifications.index'),
+            badge: unreadNotificationsCount,
+        },
+    ];
+
+    const managerLinks = canApprove
+        ? [
+              { label: 'Dashboard Manager', href: route('manager.index') },
+              {
+                  label: 'Antrean Approval',
+                  href: route('manager.reservations.index'),
+              },
+              { label: 'Kalender', href: route('manager.calendar.index') },
+              { label: 'Blackout', href: route('manager.blackouts.index') },
+          ]
+        : [];
+
+    const adminLinks = isAdmin
+        ? [
+              { label: 'Dashboard Admin', href: route('admin.index') },
+              {
+                  label: 'Master Fasilitas',
+                  href: route('admin.facilities.index'),
+              },
+              { label: 'Master Kantin', href: route('admin.canteens.index') },
+              { label: 'Laporan & CSV', href: route('admin.reports.index') },
+          ]
+        : [];
+
+    const renderGroup = (heading, items) => (
+        <div className="space-y-1">
+            <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+                {heading}
+            </p>
+            {items.map((item) => {
+                const active = isActive(item.href);
+
+                return (
+                    <Link
+                        key={item.href}
+                        href={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                            active
+                                ? 'bg-blue-50 font-semibold text-[#1D4ED8]'
+                                : 'text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]'
+                        }`}
+                    >
+                        <span className="truncate">{item.label}</span>
+                        {item.badge > 0 && (
+                            <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
+                                {item.badge}
+                            </span>
+                        )}
+                    </Link>
+                );
+            })}
+        </div>
+    );
+
+    return (
+        <aside
+            aria-label="Navigasi samping"
+            className="hidden w-60 shrink-0 border-r border-[#E2E8F0] bg-white lg:block"
+        >
+            <nav className="sticky top-[61px] max-h-[calc(100vh-61px)] space-y-6 overflow-y-auto p-4">
+                {renderGroup('Menu Utama', primaryLinks)}
+                {managerLinks.length > 0 &&
+                    renderGroup('Pengelola', managerLinks)}
+                {adminLinks.length > 0 && renderGroup('Admin', adminLinks)}
+            </nav>
+        </aside>
+    );
+}
+
+export function MobileBottomNav({ user, onOpenMenu, mobileMenuOpen }) {
+    const items = [
+        {
+            label: 'Beranda',
+            href: '/',
+            icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6',
+        },
+        {
+            label: 'Fasilitas',
+            href: route('facilities.index'),
+            icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5',
+        },
+        {
+            label: 'Kantin',
+            href: route('canteens.index'),
+            icon: 'M3 3h18M5 7h14l-1 12H6L5 7zm5 4v4m4-4v4',
+        },
+        user
+            ? {
+                  label: 'Reservasi',
+                  href: route('bookings.index'),
+                  icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+              }
+            : {
+                  label: 'Masuk',
+                  href: route('login'),
+                  icon: 'M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1',
+              },
+    ];
+
+    return (
+        <nav
+            aria-label="Navigasi bawah mobile"
+            className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur md:hidden"
+        >
+            <div className="grid grid-cols-5">
+                {items.map((item) => (
+                    <Link
+                        key={item.label}
+                        href={item.href}
+                        className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition hover:text-[#1D4ED8]"
+                    >
+                        <NavIcon path={item.icon} className="h-5 w-5" />
+                        <span className="truncate">{item.label}</span>
+                    </Link>
+                ))}
+                <button
+                    type="button"
+                    onClick={onOpenMenu}
+                    aria-expanded={mobileMenuOpen}
+                    aria-controls="mobile-nav"
+                    className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition hover:text-[#1D4ED8]"
+                >
+                    <NavIcon
+                        path={
+                            mobileMenuOpen
+                                ? 'M6 18L18 6M6 6l12 12'
+                                : 'M4 6h16M4 12h16M4 18h16'
+                        }
+                        className="h-5 w-5"
+                    />
+                    <span>Menu</span>
+                </button>
+            </div>
+        </nav>
+    );
+}
+
+export function MobileDrawer({
+    open,
+    onClose,
+    user,
+    isAdmin,
+    canApprove,
+    unreadNotificationsCount = 0,
+}) {
+    const drawerRef = useRef(null);
+
+    useEffect(() => {
+        if (!open) {
+            return undefined;
+        }
+
+        const handleEsc = (event) => {
+            if (event.key === 'Escape') {
+                onClose();
+            }
+        };
+
+        document.addEventListener('keydown', handleEsc);
+        return () => document.removeEventListener('keydown', handleEsc);
+    }, [open, onClose]);
+
+    if (!open) {
+        return null;
+    }
+
+    return (
+        <div
+            ref={drawerRef}
+            id="mobile-nav"
+            className="border-t border-[#E2E8F0] bg-white px-4 py-3 shadow-tokenMd md:hidden"
+        >
+            <div className="flex flex-col gap-1.5 text-sm font-medium">
+                <Link
+                    href="/"
+                    onClick={onClose}
+                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                >
+                    Beranda
+                </Link>
+                <Link
+                    href={route('facilities.index')}
+                    onClick={onClose}
+                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                >
+                    Katalog Fasilitas
+                </Link>
+                <Link
+                    href={route('canteens.index')}
+                    onClick={onClose}
+                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                >
+                    Katalog Kantin
+                </Link>
+                {user ? (
+                    <>
+                        <Link
+                            href={route('bookings.index')}
+                            onClick={onClose}
+                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                        >
+                            Reservasi Saya
+                        </Link>
+                        <Link
+                            href={route('notifications.index')}
+                            onClick={onClose}
+                            className="flex items-center justify-between rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                        >
+                            <span>Notifikasi</span>
+                            {unreadNotificationsCount > 0 && (
+                                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
+                                    {unreadNotificationsCount}
+                                </span>
+                            )}
+                        </Link>
+                        <Link
+                            href={route('dashboard')}
+                            onClick={onClose}
+                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                        >
+                            Dashboard
+                        </Link>
+                        <Link
+                            href={route('profile.edit')}
+                            onClick={onClose}
+                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                        >
+                            Profil
+                        </Link>
+                        {canApprove && (
+                            <Link
+                                href={route('manager.index')}
+                                onClick={onClose}
+                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                            >
+                                Panel Manager
+                            </Link>
+                        )}
+                        {isAdmin && (
+                            <>
+                                <Link
+                                    href={route('admin.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Dashboard Admin
+                                </Link>
+                                <Link
+                                    href={route('admin.facilities.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Master Fasilitas
+                                </Link>
+                                <Link
+                                    href={route('admin.canteens.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Master Kantin
+                                </Link>
+                                <Link
+                                    href={route('admin.reports.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Laporan
+                                </Link>
+                            </>
+                        )}
+                        <Link
+                            href={route('logout')}
+                            method="post"
+                            as="button"
+                            className="rounded-md px-3 py-2 text-left text-[#B91C1C] hover:bg-red-50"
+                        >
+                            Keluar ({user.name})
+                        </Link>
+                    </>
+                ) : (
+                    <>
+                        <Link
+                            href={route('login')}
+                            onClick={onClose}
+                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                        >
+                            Masuk
+                        </Link>
+                        <Link
+                            href={route('register')}
+                            onClick={onClose}
+                            className="rounded-md bg-[#1D4ED8] px-3 py-2 text-center text-white hover:bg-[#1E40AF]"
+                        >
+                            Daftar
+                        </Link>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}

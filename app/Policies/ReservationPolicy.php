@@ -15,7 +15,11 @@ class ReservationPolicy
 
     public function view(User $user, mixed $reservation = null): bool
     {
-        return $this->owns($user, $reservation) || $user->can('reservation.approve');
+        if ($this->owns($user, $reservation) || $user->hasRole('Admin')) {
+            return true;
+        }
+
+        return $this->canModerate($user, $reservation);
     }
 
     public function create(User $user): bool
@@ -38,22 +42,48 @@ class ReservationPolicy
 
     public function checkIn(User $user, mixed $reservation = null): bool
     {
-        return $this->owns($user, $reservation) || $user->can('reservation.approve');
+        return $this->owns($user, $reservation) || $user->hasRole('Admin') || $this->canModerate($user, $reservation);
     }
 
     public function approve(User $user, mixed $reservation = null): bool
     {
-        return $user->can('reservation.approve');
+        return $this->canModerate($user, $reservation);
     }
 
     public function reject(User $user, mixed $reservation = null): bool
     {
-        return $user->can('reservation.approve');
+        return $this->canModerate($user, $reservation);
     }
 
     public function forceCancel(User $user, mixed $reservation = null): bool
     {
         return $user->hasRole('Admin');
+    }
+
+    /**
+     * Apakah aktor berwenang memoderasi reservasi (Admin atau Manager fasilitas terkait).
+     */
+    protected function canModerate(User $user, mixed $reservation): bool
+    {
+        if ($user->hasRole('Admin')) {
+            return true;
+        }
+
+        if (! $user->can('reservation.approve')) {
+            return false;
+        }
+
+        if (! $reservation instanceof Reservation) {
+            return true;
+        }
+
+        $facility = $reservation->facility;
+
+        if ($facility === null) {
+            return false;
+        }
+
+        return $facility->isManageableBy($user);
     }
 
     /**

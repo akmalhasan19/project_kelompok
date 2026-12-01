@@ -28,6 +28,31 @@ export default {
                     dark: '#1E40AF',
                     accent: '#0F766E',
                 },
+                surface: {
+                    bg: '#F8FAFC',
+                    DEFAULT: '#FFFFFF',
+                    border: '#E2E8F0',
+                },
+                ink: {
+                    DEFAULT: '#0F172A',
+                    secondary: '#475569',
+                },
+                semantic: {
+                    success: '#15803D',
+                    warning: '#B45309',
+                    danger: '#B91C1C',
+                    info: '#1D4ED8',
+                },
+            },
+            borderRadius: {
+                tokenSm: '6px',
+                tokenMd: '10px',
+                tokenLg: '16px',
+                tokenXl: '24px',
+            },
+            boxShadow: {
+                tokenSm: '0 1px 2px rgba(15, 23, 42, 0.08)',
+                tokenMd: '0 8px 24px rgba(15, 23, 42, 0.08)',
             },
         },
     },

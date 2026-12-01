@@ -3,6 +3,7 @@ import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
+import { useFocusFirstError } from '@/Hooks/useFocus';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 
@@ -12,6 +13,8 @@ export default function Login({ status, canResetPassword }) {
         password: '',
         remember: false,
     });
+
+    useFocusFirstError(errors);
 
     const submit = (e) => {
         e.preventDefault();
@@ -52,6 +55,7 @@ export default function Login({ status, canResetPassword }) {
                         autoComplete="username"
                         isFocused={true}
                         required
+                        aria-invalid={errors.email ? 'true' : undefined}
                         aria-describedby={errors.email ? 'email-error' : undefined}
                         onChange={(e) => setData('email', e.target.value)}
                     />
@@ -74,6 +78,7 @@ export default function Login({ status, canResetPassword }) {
                         className="mt-1 block w-full"
                         autoComplete="current-password"
                         required
+                        aria-invalid={errors.password ? 'true' : undefined}
                         aria-describedby={
                             errors.password ? 'password-error' : undefined
                         }

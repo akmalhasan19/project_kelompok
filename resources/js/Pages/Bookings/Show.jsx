@@ -1,7 +1,7 @@
 import BadgeStatus from '@/Components/BadgeStatus';
 import CancelReservationModal from '@/Components/Booking/CancelReservationModal';
 import AppLayout from '@/Layouts/AppLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
 export default function BookingShow({
@@ -10,7 +10,24 @@ export default function BookingShow({
     permissions = {},
 }) {
     const [showCancelModal, setShowCancelModal] = useState(false);
+    const [checkingIn, setCheckingIn] = useState(false);
     const isRoom = reservation.resource_type === 'interval';
+
+    const handleCheckIn = () => {
+        if (checkingIn) {
+            return;
+        }
+
+        setCheckingIn(true);
+        router.post(
+            route('bookings.check-in', reservation.id),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setCheckingIn(false),
+            },
+        );
+    };
 
     return (
         <AppLayout title={`Reservasi ${reservation.code}`}>
@@ -245,6 +262,45 @@ export default function BookingShow({
                         </h2>
 
                         <div className="mt-4 space-y-3">
+                            {permissions.can_check_in && (
+                                <button
+                                    type="button"
+                                    disabled={checkingIn}
+                                    onClick={handleCheckIn}
+                                    className="w-full rounded-lg bg-[#15803D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 disabled:opacity-60"
+                                >
+                                    {checkingIn
+                                        ? 'Memproses check-in…'
+                                        : 'Check-in Sekarang'}
+                                </button>
+                            )}
+
+                            {!permissions.can_check_in &&
+                                permissions.check_in_blocked_reason && (
+                                    <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs text-[#1D4ED8]">
+                                        <p className="font-semibold">
+                                            Status Check-in
+                                        </p>
+                                        <p className="mt-1 text-[#475569]">
+                                            {
+                                                permissions.check_in_blocked_reason
+                                            }
+                                        </p>
+                                    </div>
+                                )}
+
+                            {reservation.checked_in_at_local && (
+                                <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-800">
+                                    <p className="font-semibold">
+                                        Sudah Check-in
+                                    </p>
+                                    <p className="mt-0.5">
+                                        Dicatat pada{' '}
+                                        {reservation.checked_in_at_local}
+                                    </p>
+                                </div>
+                            )}
+
                             {permissions.can_cancel ? (
                                 <button
                                     type="button"

@@ -3,14 +3,21 @@
 use App\Http\Controllers\Admin\BlackoutDateController;
 use App\Http\Controllers\Admin\CanteenController as AdminCanteenController;
 use App\Http\Controllers\Admin\CanteenTableController;
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FacilityController as AdminFacilityController;
 use App\Http\Controllers\Admin\FacilityImageController;
 use App\Http\Controllers\Admin\OperatingHourController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\TimeSlotController;
 use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CanteenPublicController;
 use App\Http\Controllers\FacilityController;
+use App\Http\Controllers\Manager\BlackoutDateController as ManagerBlackoutDateController;
+use App\Http\Controllers\Manager\DashboardController as ManagerDashboardController;
+use App\Http\Controllers\Manager\FacilityCalendarController as ManagerFacilityCalendarController;
+use App\Http\Controllers\Manager\ReservationController as ManagerReservationController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -54,13 +61,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/bookings/{reservation}/cancel', [BookingController::class, 'cancel'])
         ->whereNumber('reservation')
         ->name('bookings.cancel');
+    Route::post('/bookings/{reservation}/check-in', [BookingController::class, 'checkIn'])
+        ->whereNumber('reservation')
+        ->name('bookings.check-in');
+
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead'])
+        ->whereNumber('notification')
+        ->name('notifications.read');
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.read-all');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
     Route::middleware(['role:Admin'])->prefix('admin')->name('admin.')->group(function () {
-        Route::get('/', fn () => Inertia::render('Admin/Index'))->name('index');
+        Route::get('/', [AdminDashboardController::class, 'index'])->name('index');
 
         Route::resource('facilities', AdminFacilityController::class)->except(['show', 'destroy']);
         Route::post('facilities/{facility}/archive', [AdminFacilityController::class, 'archive'])
@@ -105,10 +123,35 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('canteens.slots.update');
         Route::delete('canteens/{canteen}/slots/{slot}', [TimeSlotController::class, 'destroy'])
             ->name('canteens.slots.destroy');
+
+        Route::get('reports', [AdminReportController::class, 'index'])
+            ->name('reports.index');
+        Route::get('reports/export', [AdminReportController::class, 'export'])
+            ->name('reports.export');
     });
 
     Route::middleware(['permission:reservation.approve'])->prefix('manager')->name('manager.')->group(function () {
-        Route::get('/', fn () => Inertia::render('Manager/Index'))->name('index');
+        Route::get('/', ManagerDashboardController::class)->name('index');
+        Route::get('/reservations', [ManagerReservationController::class, 'index'])
+            ->name('reservations.index');
+        Route::post('/reservations/{reservation}/approve', [ManagerReservationController::class, 'approve'])
+            ->whereNumber('reservation')
+            ->name('reservations.approve');
+        Route::post('/reservations/{reservation}/reject', [ManagerReservationController::class, 'reject'])
+            ->whereNumber('reservation')
+            ->name('reservations.reject');
+        Route::get('/calendar', [ManagerFacilityCalendarController::class, 'index'])
+            ->name('calendar.index');
+        Route::get('/facilities/{facility}/calendar', [ManagerFacilityCalendarController::class, 'show'])
+            ->whereNumber('facility')
+            ->name('calendar');
+        Route::get('/blackouts', [ManagerBlackoutDateController::class, 'index'])
+            ->name('blackouts.index');
+        Route::post('/blackouts', [ManagerBlackoutDateController::class, 'store'])
+            ->name('blackouts.store');
+        Route::delete('/blackouts/{blackout}', [ManagerBlackoutDateController::class, 'destroy'])
+            ->whereNumber('blackout')
+            ->name('blackouts.destroy');
     });
 });
 

@@ -16,7 +16,16 @@ class AuditLogService
      *
      * @var array<int, string>
      */
-    private const REDACTED_KEYS = ['password', 'password_confirmation', 'token', 'remember_token', 'secret'];
+    private const REDACTED_KEYS = [
+        'password',
+        'password_confirmation',
+        'current_password',
+        'token',
+        'remember_token',
+        'secret',
+        'api_key',
+        'authorization',
+    ];
 
     /**
      * Catat satu aksi audit.
@@ -46,22 +55,28 @@ class AuditLogService
     }
 
     /**
-     * Hapus kunci sensitif dan nilai yang bukan skalar.
+     * Hapus kunci sensitif secara rekursif dan simpan hanya nilai skalar / array aman.
      *
-     * @param  array<string, mixed>  $values
-     * @return array<string, scalar|null>
+     * @param  array<mixed>  $values
+     * @return array<int|string, mixed>
      */
     public function sanitize(array $values): array
     {
         $clean = [];
 
         foreach ($values as $key => $value) {
-            if (in_array(strtolower((string) $key), self::REDACTED_KEYS, true)) {
+            if (is_string($key) && in_array(strtolower($key), self::REDACTED_KEYS, true)) {
+                continue;
+            }
+
+            if (is_array($value)) {
+                $clean[$key] = $this->sanitize($value);
+
                 continue;
             }
 
             if (is_bool($value) || is_int($value) || is_float($value) || is_string($value) || $value === null) {
-                $clean[(string) $key] = $value;
+                $clean[$key] = $value;
             }
         }
 

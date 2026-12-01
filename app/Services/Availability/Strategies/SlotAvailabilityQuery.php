@@ -26,17 +26,24 @@ class SlotAvailabilityQuery
     /**
      * Apakah kombinasi meja, slot, dan tanggal sudah diklaim reservasi aktif.
      */
-    public function isSlotTaken(CanteenTable $table, TimeSlot $slot, string $serviceDate): bool
-    {
+    public function isSlotTaken(
+        CanteenTable $table,
+        TimeSlot $slot,
+        string $serviceDate,
+        ?int $ignoreReservationId = null,
+    ): bool {
         if (Schema::hasTable('slot_claims')) {
-            $claimed = DB::table('slot_claims')
+            $claimQuery = DB::table('slot_claims')
                 ->where('canteen_table_id', $table->getKey())
                 ->where('time_slot_id', $slot->getKey())
                 ->whereDate('service_date', $serviceDate)
-                ->whereNull('released_at')
-                ->exists();
+                ->whereNull('released_at');
 
-            if ($claimed) {
+            if ($ignoreReservationId !== null) {
+                $claimQuery->where('reservation_id', '!=', $ignoreReservationId);
+            }
+
+            if ($claimQuery->exists()) {
                 return true;
             }
         }
@@ -45,13 +52,18 @@ class SlotAvailabilityQuery
             return false;
         }
 
-        return DB::table('reservations')
+        $reservationQuery = DB::table('reservations')
             ->whereNull('deleted_at')
             ->where('canteen_table_id', $table->getKey())
             ->where('time_slot_id', $slot->getKey())
             ->whereDate('service_date', $serviceDate)
-            ->whereIn('status', self::HOLDING_STATUSES)
-            ->exists();
+            ->whereIn('status', self::HOLDING_STATUSES);
+
+        if ($ignoreReservationId !== null) {
+            $reservationQuery->where('id', '!=', $ignoreReservationId);
+        }
+
+        return $reservationQuery->exists();
     }
 
     /**

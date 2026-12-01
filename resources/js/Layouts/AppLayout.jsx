@@ -1,8 +1,14 @@
+import {
+    DesktopSidebar,
+    MobileBottomNav,
+    MobileDrawer,
+} from '@/Components/ResponsiveNav';
+import Toast from '@/Components/UI/Toast';
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 export default function AppLayout({ title, children }) {
-    const { auth, flash } = usePage().props;
+    const { auth, flash, unreadNotificationsCount = 0 } = usePage().props;
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     const user = auth?.user ?? null;
@@ -11,8 +17,15 @@ export default function AppLayout({ title, children }) {
     const canApprove = isAdmin || roles.includes('Manager');
 
     return (
-        <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+        <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
             {title && <Head title={title} />}
+
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[#1D4ED8] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-md"
+            >
+                Lewati ke konten utama
+            </a>
 
             <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur">
                 <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
@@ -32,7 +45,7 @@ export default function AppLayout({ title, children }) {
 
                         <nav
                             aria-label="Navigasi utama"
-                            className="hidden items-center gap-4 text-sm font-medium text-[#475569] md:flex"
+                            className="hidden items-center gap-2 text-sm font-medium text-[#475569] md:flex lg:hidden"
                         >
                             <Link
                                 href="/"
@@ -57,15 +70,7 @@ export default function AppLayout({ title, children }) {
                                     href={route('bookings.index')}
                                     className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
                                 >
-                                    Reservasi Saya
-                                </Link>
-                            )}
-                            {user && (
-                                <Link
-                                    href={route('dashboard')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                                >
-                                    Dashboard
+                                    Reservasi
                                 </Link>
                             )}
                             {canApprove && (
@@ -84,23 +89,33 @@ export default function AppLayout({ title, children }) {
                                     Admin
                                 </Link>
                             )}
-                            {isAdmin && (
-                                <Link
-                                    href={route('admin.facilities.index')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                                >
-                                    Master Fasilitas
-                                </Link>
-                            )}
-                            {isAdmin && (
-                                <Link
-                                    href={route('admin.canteens.index')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                                >
-                                    Master Kantin
-                                </Link>
-                            )}
                         </nav>
+
+                        {!user && (
+                            <nav
+                                aria-label="Navigasi publik"
+                                className="hidden items-center gap-3 text-sm font-medium text-[#475569] lg:flex"
+                            >
+                                <Link
+                                    href="/"
+                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                >
+                                    Beranda
+                                </Link>
+                                <Link
+                                    href={route('facilities.index')}
+                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                >
+                                    Fasilitas
+                                </Link>
+                                <Link
+                                    href={route('canteens.index')}
+                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                >
+                                    Kantin
+                                </Link>
+                            </nav>
+                        )}
                     </div>
 
                     <div className="hidden items-center gap-3 md:flex">
@@ -148,9 +163,10 @@ export default function AppLayout({ title, children }) {
                         aria-expanded={mobileMenuOpen}
                         aria-controls="mobile-nav"
                         aria-label="Toggle navigasi"
-                        className="inline-flex items-center justify-center rounded-lg border border-[#E2E8F0] p-2 text-[#475569] hover:bg-slate-100 hover:text-[#0F172A] md:hidden"
+                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:bg-slate-100 hover:text-[#0F172A] md:hidden"
                     >
                         <svg
+                            aria-hidden="true"
                             className="h-5 w-5"
                             fill="none"
                             viewBox="0 0 24 24"
@@ -174,173 +190,74 @@ export default function AppLayout({ title, children }) {
                     </button>
                 </div>
 
-                {mobileMenuOpen && (
-                    <div
-                        id="mobile-nav"
-                        className="border-t border-[#E2E8F0] bg-white px-4 py-3 md:hidden"
-                    >
-                        <div className="flex flex-col gap-2 text-sm font-medium">
-                            <Link
-                                href="/"
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                            >
-                                Beranda
-                            </Link>
-                            <Link
-                                href={route('facilities.index')}
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                            >
-                                Katalog Fasilitas
-                            </Link>
-                            <Link
-                                href={route('canteens.index')}
-                                onClick={() => setMobileMenuOpen(false)}
-                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                            >
-                                Katalog Kantin
-                            </Link>
-                            {user ? (
-                                <>
-                                    <Link
-                                        href={route('bookings.index')}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                    >
-                                        Reservasi Saya
-                                    </Link>
-                                    <Link
-                                        href={route('dashboard')}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                    >
-                                        Dashboard
-                                    </Link>
-                                    <Link
-                                        href={route('profile.edit')}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                    >
-                                        Profil
-                                    </Link>
-                                    {canApprove && (
-                                        <Link
-                                            href={route('manager.index')}
-                                            onClick={() =>
-                                                setMobileMenuOpen(false)
-                                            }
-                                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                        >
-                                            Panel Manager
-                                        </Link>
-                                    )}
-                                    {isAdmin && (
-                                        <>
-                                            <Link
-                                                href={route('admin.index')}
-                                                onClick={() =>
-                                                    setMobileMenuOpen(false)
-                                                }
-                                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                            >
-                                                Panel Admin
-                                            </Link>
-                                            <Link
-                                                href={route(
-                                                    'admin.facilities.index',
-                                                )}
-                                                onClick={() =>
-                                                    setMobileMenuOpen(false)
-                                                }
-                                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                            >
-                                                Master Fasilitas
-                                            </Link>
-                                            <Link
-                                                href={route(
-                                                    'admin.canteens.index',
-                                                )}
-                                                onClick={() =>
-                                                    setMobileMenuOpen(false)
-                                                }
-                                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                            >
-                                                Master Kantin
-                                            </Link>
-                                        </>
-                                    )}
-                                    <Link
-                                        href={route('logout')}
-                                        method="post"
-                                        as="button"
-                                        className="rounded-md px-3 py-2 text-left text-[#B91C1C] hover:bg-red-50"
-                                    >
-                                        Keluar ({user.name})
-                                    </Link>
-                                </>
-                            ) : (
-                                <>
-                                    <Link
-                                        href={route('login')}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                                    >
-                                        Masuk
-                                    </Link>
-                                    <Link
-                                        href={route('register')}
-                                        onClick={() => setMobileMenuOpen(false)}
-                                        className="rounded-md bg-[#1D4ED8] px-3 py-2 text-center text-white hover:bg-[#1E40AF]"
-                                    >
-                                        Daftar
-                                    </Link>
-                                </>
-                            )}
-                        </div>
-                    </div>
-                )}
+                <MobileDrawer
+                    open={mobileMenuOpen}
+                    onClose={() => setMobileMenuOpen(false)}
+                    user={user}
+                    isAdmin={isAdmin}
+                    canApprove={canApprove}
+                    unreadNotificationsCount={unreadNotificationsCount}
+                />
             </header>
 
-            {(flash?.success || flash?.error || flash?.warning) && (
-                <div className="mx-auto w-full max-w-7xl px-4 pt-4 sm:px-6 lg:px-8">
-                    {flash?.success && (
-                        <div
-                            role="status"
-                            className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-[#15803D]"
-                        >
-                            {flash.success}
+            <div className="mx-auto flex w-full max-w-7xl flex-1">
+                <DesktopSidebar
+                    user={user}
+                    isAdmin={isAdmin}
+                    canApprove={canApprove}
+                    unreadNotificationsCount={unreadNotificationsCount}
+                />
+
+                <div className="flex min-w-0 flex-1 flex-col">
+                    {(flash?.success || flash?.error || flash?.warning) && (
+                        <div className="w-full space-y-2 px-4 pt-4 sm:px-6 lg:px-8">
+                            {flash?.success && (
+                                <Toast
+                                    variant="success"
+                                    message={flash.success}
+                                />
+                            )}
+                            {flash?.warning && (
+                                <Toast
+                                    variant="warning"
+                                    message={flash.warning}
+                                />
+                            )}
+                            {flash?.error && (
+                                <Toast
+                                    variant="error"
+                                    message={flash.error}
+                                    autoDismiss={false}
+                                />
+                            )}
                         </div>
                     )}
-                    {flash?.warning && (
-                        <div
-                            role="status"
-                            className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-[#B45309]"
-                        >
-                            {flash.warning}
-                        </div>
-                    )}
-                    {flash?.error && (
-                        <div
-                            role="alert"
-                            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-[#B91C1C]"
-                        >
-                            {flash.error}
-                        </div>
-                    )}
+
+                    <main
+                        id="main-content"
+                        tabIndex={-1}
+                        className="w-full min-w-0 flex-1 px-4 py-6 pb-24 focus:outline-none sm:px-6 md:pb-8 lg:px-8"
+                    >
+                        {children}
+                    </main>
                 </div>
-            )}
+            </div>
 
-            <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
-                {children}
-            </main>
-
-            <footer className="border-t border-[#E2E8F0] bg-white">
+            <footer className="border-t border-[#E2E8F0] bg-white pb-16 md:pb-0">
                 <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-[#475569] sm:flex-row sm:px-6 lg:px-8">
-                    <p>&copy; {new Date().getFullYear()} CampusSpace — Sistem Reservasi Ruangan &amp; Kantin Kampus</p>
+                    <p>
+                        &copy; {new Date().getFullYear()} CampusSpace — Sistem
+                        Reservasi Ruangan &amp; Kantin Kampus
+                    </p>
                     <p>Zona waktu: Asia/Jakarta (WIB)</p>
                 </div>
             </footer>
+
+            <MobileBottomNav
+                user={user}
+                mobileMenuOpen={mobileMenuOpen}
+                onOpenMenu={() => setMobileMenuOpen((open) => !open)}
+            />
         </div>
     );
 }

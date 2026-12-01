@@ -39,21 +39,27 @@ class RoomAvailabilityQuery
         CarbonInterface $startsAt,
         CarbonInterface $endsAt,
         int $bufferMinutes = 0,
+        ?int $ignoreReservationId = null,
     ): int {
         if (! Schema::hasTable('reservations')) {
             return 0;
         }
 
-        $start = CarbonImmutable::instance($startsAt)->subMinutes($bufferMinutes);
-        $end = CarbonImmutable::instance($endsAt)->addMinutes($bufferMinutes);
+        $start = CarbonImmutable::instance($startsAt)->utc()->subMinutes($bufferMinutes);
+        $end = CarbonImmutable::instance($endsAt)->utc()->addMinutes($bufferMinutes);
 
-        return (int) DB::table('reservations')
+        $query = DB::table('reservations')
             ->whereNull('deleted_at')
             ->where('facility_id', $facility->getKey())
             ->whereIn('status', self::HOLDING_STATUSES)
             ->where('starts_at', '<', $end->toDateTimeString())
-            ->where('ends_at', '>', $start->toDateTimeString())
-            ->count();
+            ->where('ends_at', '>', $start->toDateTimeString());
+
+        if ($ignoreReservationId !== null) {
+            $query->where('id', '!=', $ignoreReservationId);
+        }
+
+        return (int) $query->count();
     }
 
     /**
