@@ -32,19 +32,13 @@ services:
         value: info
 
       - key: DB_CONNECTION
-        value: mysql
-      - key: DB_HOST
+        value: pgsql
+      # Supabase Dashboard > Connect > Connection string > "Session pooler" (port 5432).
+      # Jangan pakai transaction pooler (6543) untuk migrasi.
+      - key: DB_URL
         sync: false
-      - key: DB_PORT
-        value: "3306"
-      - key: DB_DATABASE
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
-      - key: AIVEN_CA_PEM
-        sync: false
+      - key: DB_SSLMODE
+        value: require
 
       - key: SESSION_DRIVER
         value: database

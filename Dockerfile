@@ -17,7 +17,8 @@ RUN apk add --no-cache \
         libzip-dev \
         nginx \
         oniguruma-dev \
-    && docker-php-ext-install -j"$(nproc)" bcmath intl mbstring opcache pdo_mysql zip
+        postgresql-dev \
+    && docker-php-ext-install -j"$(nproc)" bcmath intl mbstring opcache pdo_mysql pdo_pgsql pgsql zip
 
 COPY --from=composer-binary /usr/bin/composer /usr/local/bin/composer
 
