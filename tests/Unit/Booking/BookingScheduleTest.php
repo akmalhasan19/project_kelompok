@@ -1,7 +1,6 @@
 <?php
 
 use App\Services\Booking\BookingSchedule;
-use InvalidArgumentException;
 use Tests\TestCase;
 
 uses(TestCase::class);

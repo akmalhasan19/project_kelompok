@@ -3,27 +3,28 @@
 namespace App\Models;
 
 use Database\Factories\FacilityTypeFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable([
-    'name',
-    'slug',
-    'booking_strategy',
-    'default_buffer_minutes',
-    'default_min_duration_minutes',
-    'default_max_duration_minutes',
-    'default_min_notice_hours',
-    'default_max_advance_days',
-    'default_weekly_quota',
-    'requires_approval',
-    'is_active',
-])]
 class FacilityType extends Model
 {
+    /** @var list<string> */
+    protected $fillable = [
+        'name',
+        'slug',
+        'booking_strategy',
+        'default_buffer_minutes',
+        'default_min_duration_minutes',
+        'default_max_duration_minutes',
+        'default_min_notice_hours',
+        'default_max_advance_days',
+        'default_weekly_quota',
+        'requires_approval',
+        'is_active',
+    ];
+
     /** @use HasFactory<FacilityTypeFactory> */
     use HasFactory;
 

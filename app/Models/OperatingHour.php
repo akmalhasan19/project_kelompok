@@ -6,7 +6,6 @@ use App\Models\Concerns\NormalizesTimeColumns;
 use Carbon\Carbon;
 use Database\Factories\OperatingHourFactory;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -18,9 +17,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property bool $is_closed
  * @property int $day_of_week
  */
-#[Fillable(['facility_id', 'day_of_week', 'opens_at', 'closes_at', 'is_closed'])]
 class OperatingHour extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['facility_id', 'day_of_week', 'opens_at', 'closes_at', 'is_closed'];
+
     /** @use HasFactory<OperatingHourFactory> */
     use HasFactory, NormalizesTimeColumns;
 

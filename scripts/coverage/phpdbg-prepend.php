@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Collector line coverage berbasis phpdbg oplog.
  *
- * PHP 8.6 di lingkungan ini tidak memiliki Xdebug/PCOV, sehingga
+ * Lingkungan XAMPP tidak memiliki Xdebug/PCOV, sehingga
  * `php artisan test --coverage` menolak berjalan. phpdbg menyediakan
  * `phpdbg_start_oplog()` / `phpdbg_end_oplog()` yang mencatat baris opcode
  * yang benar-benar dieksekusi, dan `phpdbg_get_executable()` yang memberi

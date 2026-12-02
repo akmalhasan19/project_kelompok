@@ -6,7 +6,6 @@ use App\Models\Concerns\NormalizesTimeColumns;
 use Carbon\Carbon;
 use Database\Factories\TimeSlotFactory;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,9 +19,11 @@ use Illuminate\Support\Facades\Schema;
  * @property Carbon|null $end_time
  * @property bool $is_active
  */
-#[Fillable(['canteen_id', 'label', 'start_time', 'end_time', 'sort_order', 'is_active'])]
 class TimeSlot extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['canteen_id', 'label', 'start_time', 'end_time', 'sort_order', 'is_active'];
+
     /** @use HasFactory<TimeSlotFactory> */
     use HasFactory, NormalizesTimeColumns;
 

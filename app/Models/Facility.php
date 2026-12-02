@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Database\Factories\FacilityFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,24 +14,26 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-#[Fillable([
-    'building_id',
-    'facility_type_id',
-    'code',
-    'name',
-    'description',
-    'capacity',
-    'buffer_minutes',
-    'min_duration_minutes',
-    'max_duration_minutes',
-    'min_notice_hours',
-    'max_advance_days',
-    'weekly_quota',
-    'requires_approval',
-    'is_active',
-])]
 class Facility extends Model
 {
+    /** @var list<string> */
+    protected $fillable = [
+        'building_id',
+        'facility_type_id',
+        'code',
+        'name',
+        'description',
+        'capacity',
+        'buffer_minutes',
+        'min_duration_minutes',
+        'max_duration_minutes',
+        'min_notice_hours',
+        'max_advance_days',
+        'weekly_quota',
+        'requires_approval',
+        'is_active',
+    ];
+
     /** @use HasFactory<FacilityFactory> */
     use HasFactory, SoftDeletes;
 

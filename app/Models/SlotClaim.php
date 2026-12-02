@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,9 +9,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * Klaim unik kombinasi meja, slot, dan tanggal layanan.
  */
-#[Fillable(['reservation_id', 'canteen_table_id', 'time_slot_id', 'service_date', 'released_at'])]
 class SlotClaim extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['reservation_id', 'canteen_table_id', 'time_slot_id', 'service_date', 'released_at'];
+
     /**
      * Get the attributes that should be cast.
      *

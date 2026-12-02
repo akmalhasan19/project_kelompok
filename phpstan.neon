@@ -11,11 +11,11 @@ parameters:
     level: 5
 
     ignoreErrors:
+        # Pest 3 mengikat closure ke PHPUnit\Framework\TestCase sehingga
+        # helper dan properti test tidak dikenali secara statis.
         -
-            message: '#Call to an undefined method Pest\\PendingCalls\\TestCall::#'
+            message: '#Call to an undefined method PHPUnit\\Framework\\TestCase::#'
             path: tests/*
-        # Pest mengikat $this->... secara dinamis di beforeEach; PHPStan tidak
-        # dapat mengetahui properti tersebut dari tipe TestCall.
         -
-            message: '#Access to an undefined property Pest\\PendingCalls\\TestCall::\$#'
+            message: '#Access to an undefined property PHPUnit\\Framework\\TestCase::\$#'
             path: tests/*

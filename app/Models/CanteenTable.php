@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Database\Factories\CanteenTableFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -12,9 +11,11 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-#[Fillable(['canteen_id', 'code', 'seat_count', 'zone', 'is_active'])]
 class CanteenTable extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['canteen_id', 'code', 'seat_count', 'zone', 'is_active'];
+
     /** @use HasFactory<CanteenTableFactory> */
     use HasFactory, SoftDeletes;
 

@@ -3,14 +3,15 @@
 namespace App\Models;
 
 use Database\Factories\FacilityImageFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['facility_id', 'path', 'alt_text', 'sort_order', 'is_cover'])]
 class FacilityImage extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['facility_id', 'path', 'alt_text', 'sort_order', 'is_cover'];
+
     /** @use HasFactory<FacilityImageFactory> */
     use HasFactory;
 

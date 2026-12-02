@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Carbon\Carbon;
 use Database\Factories\BlackoutDateFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -14,9 +13,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Carbon $starts_at
  * @property Carbon $ends_at
  */
-#[Fillable(['facility_id', 'title', 'starts_at', 'ends_at', 'reason', 'created_by'])]
 class BlackoutDate extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['facility_id', 'title', 'starts_at', 'ends_at', 'reason', 'created_by'];
+
     /** @use HasFactory<BlackoutDateFactory> */
     use HasFactory;
 

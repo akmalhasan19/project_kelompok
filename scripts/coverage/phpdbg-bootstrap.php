@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Entry point phpdbg untuk menjalankan Pest dengan collector coverage aktif.
  *
- * Dua penyesuaian diperlukan pada build PHP 8.6 ini:
+ * Dua penyesuaian diperlukan pada build phpdbg ini:
  * 1. `phpdbg -d auto_prepend_file=...` tidak dihormari, jadi collector dimuat
  *    eksplisit lewat require.
  * 2. phpdbg tidak menjalankan shutdown function saat `exit()` dipanggil, dan

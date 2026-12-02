@@ -11,7 +11,6 @@ use App\Models\ReservationStatusHistory;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
-use InvalidArgumentException;
 
 uses(RefreshDatabase::class);
 

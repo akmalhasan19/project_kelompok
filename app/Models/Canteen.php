@@ -6,7 +6,6 @@ use App\Models\Concerns\NormalizesTimeColumns;
 use Carbon\Carbon;
 use Database\Factories\CanteenFactory;
 use DateTimeInterface;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,18 +17,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property Carbon|null $close_time
  * @property bool $is_active
  */
-#[Fillable([
-    'code',
-    'name',
-    'location',
-    'open_time',
-    'close_time',
-    'is_active',
-    'no_show_grace_minutes',
-    'auto_release_before_minutes',
-])]
 class Canteen extends Model
 {
+    /** @var list<string> */
+    protected $fillable = [
+        'code',
+        'name',
+        'location',
+        'open_time',
+        'close_time',
+        'is_active',
+        'no_show_grace_minutes',
+        'auto_release_before_minutes',
+    ];
+
     /** @use HasFactory<CanteenFactory> */
     use HasFactory, NormalizesTimeColumns;
 

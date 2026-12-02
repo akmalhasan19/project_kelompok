@@ -7,7 +7,6 @@ use App\Enums\ReservationStatus;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Factories\ReservationFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -34,33 +33,35 @@ use InvalidArgumentException;
  * @property CarbonImmutable|null $expires_at
  * @property CarbonImmutable|null $completed_at
  */
-#[Fillable([
-    'code',
-    'user_id',
-    'facility_id',
-    'canteen_table_id',
-    'time_slot_id',
-    'service_date',
-    'starts_at',
-    'ends_at',
-    'status',
-    'participant_count',
-    'purpose',
-    'contact_name',
-    'contact_phone',
-    'buffer_before_minutes',
-    'buffer_after_minutes',
-    'cancellation_reason',
-    'rejection_reason',
-    'approved_by',
-    'approved_at',
-    'checked_in_at',
-    'cancelled_at',
-    'expires_at',
-    'completed_at',
-])]
 class Reservation extends Model
 {
+    /** @var list<string> */
+    protected $fillable = [
+        'code',
+        'user_id',
+        'facility_id',
+        'canteen_table_id',
+        'time_slot_id',
+        'service_date',
+        'starts_at',
+        'ends_at',
+        'status',
+        'participant_count',
+        'purpose',
+        'contact_name',
+        'contact_phone',
+        'buffer_before_minutes',
+        'buffer_after_minutes',
+        'cancellation_reason',
+        'rejection_reason',
+        'approved_by',
+        'approved_at',
+        'checked_in_at',
+        'cancelled_at',
+        'expires_at',
+        'completed_at',
+    ];
+
     /** @use HasFactory<ReservationFactory> */
     use HasFactory, SoftDeletes;
 

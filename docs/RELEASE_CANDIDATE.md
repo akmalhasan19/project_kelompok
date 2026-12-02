@@ -7,6 +7,7 @@ Status: **SIAP MASUK F12 (Deployment, Dokumentasi & Demo)**
 
 | Pemeriksaan | Perintah | Status | Ringkasan |
 |---|---|---|---|
+| Runtime PHP | `php -v` | LOLOS | PHP 8.2.12 (XAMPP), Laravel 12.75.0, Composer platform 8.2.12 |
 | Migrasi bersih + seed | `php artisan migrate:fresh --seed` | LOLOS | 21 migration (termasuk index performa F11) & 3 seeder selesai tanpa error |
 | Code style | `vendor/bin/pint --test` | LOLOS | 0 pelanggaran |
 | Static analysis | `vendor/bin/phpstan analyse` | LOLOS | 0 error (level 5) |
@@ -14,6 +15,8 @@ Status: **SIAP MASUK F12 (Deployment, Dokumentasi & Demo)**
 | Full test suite | `php artisan test` | LOLOS | 377 test, 2.070 assertion, 0 gagal |
 | Line coverage | `composer coverage` | LOLOS | Availability 90.5%, Booking/State 87.2%, Policy 91.9%, Controller/Req/MW 88.1%, Total 88.7% |
 | Production assets | `npm run build` | LOLOS | Vite build sukses (5.89s), manifest lengkap |
+
+> Catatan: laporan coverage dan concurrency historis dibuat pada PHP 8.6 sebelum migrasi. Setelah migrasi ke PHP 8.2 (XAMPP), seluruh test suite dan static analysis dijalankan ulang dan tetap lolos.
 
 ## 2. Audit Kebersihan Repository (F11.T04.S02)
 

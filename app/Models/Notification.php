@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,19 +13,21 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property Carbon|null $read_at
  * @property Carbon|null $emailed_at
  */
-#[Fillable([
-    'user_id',
-    'reservation_id',
-    'event_key',
-    'type',
-    'title',
-    'body',
-    'url',
-    'read_at',
-    'emailed_at',
-])]
 class Notification extends Model
 {
+    /** @var list<string> */
+    protected $fillable = [
+        'user_id',
+        'reservation_id',
+        'event_key',
+        'type',
+        'title',
+        'body',
+        'url',
+        'read_at',
+        'emailed_at',
+    ];
+
     /**
      * @return array<string, string>
      */

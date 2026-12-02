@@ -2,16 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Satu baris riwayat perubahan status reservasi.
  */
-#[Fillable(['reservation_id', 'from_status', 'to_status', 'changed_by', 'reason', 'metadata'])]
 class ReservationStatusHistory extends Model
 {
+    /** @var list<string> */
+    protected $fillable = ['reservation_id', 'from_status', 'to_status', 'changed_by', 'reason', 'metadata'];
+
     /**
      * Hanya memiliki `created_at`.
      */
