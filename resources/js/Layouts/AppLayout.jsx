@@ -5,16 +5,75 @@ import {
 } from '@/Components/ResponsiveNav';
 import Toast from '@/Components/UI/Toast';
 import { Head, Link, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+function getInitials(name = '') {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) {
+        return 'CS';
+    }
+    if (parts.length === 1) {
+        return parts[0].slice(0, 2).toUpperCase();
+    }
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
 
 export default function AppLayout({ title, children }) {
-    const { auth, flash, unreadNotificationsCount = 0 } = usePage().props;
+    const { url, props } = usePage();
+    const { auth, flash, unreadNotificationsCount = 0 } = props;
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const userMenuRef = useRef(null);
 
     const user = auth?.user ?? null;
     const roles = user?.roles ?? [];
     const isAdmin = roles.includes('Admin');
     const canApprove = isAdmin || roles.includes('Manager');
+
+    const isBackofficeRoute =
+        url.startsWith('/admin') || url.startsWith('/manager');
+
+    const isCanteenActive =
+        url.startsWith('/canteens') ||
+        (url.startsWith('/bookings/create') &&
+            url.includes('resource_type=table_slot'));
+
+    const isFacilitiesActive =
+        url.startsWith('/facilities') ||
+        (url.startsWith('/bookings/create') && !isCanteenActive);
+
+    const isBookingsActive =
+        url === '/bookings' ||
+        (url.startsWith('/bookings/') && !url.startsWith('/bookings/create'));
+
+    useEffect(() => {
+        if (!userMenuOpen) {
+            return undefined;
+        }
+
+        const handleClickOutside = (event) => {
+            if (
+                userMenuRef.current &&
+                !userMenuRef.current.contains(event.target)
+            ) {
+                setUserMenuOpen(false);
+            }
+        };
+
+        const handleEsc = (event) => {
+            if (event.key === 'Escape') {
+                setUserMenuOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        document.addEventListener('keydown', handleEsc);
+
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            document.removeEventListener('keydown', handleEsc);
+        };
+    }, [userMenuOpen]);
 
     return (
         <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
@@ -28,128 +87,347 @@ export default function AppLayout({ title, children }) {
             </a>
 
             <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur">
-                <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
-                    <div className="flex items-center gap-6">
+                <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+                    <div className="flex h-full items-center gap-8">
                         <Link
                             href="/"
-                            className="flex items-center gap-2 text-lg font-bold tracking-tight text-[#1D4ED8] hover:text-[#1E40AF]"
+                            className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0F172A] transition hover:opacity-90"
                         >
                             <span
                                 aria-hidden="true"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#1D4ED8] text-sm font-bold text-white"
+                                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm"
                             >
-                                CS
+                                <svg
+                                    className="h-5 w-5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z" />
+                                    <path d="M12 22V12" />
+                                    <path d="M20 7l-8 5-8-5" />
+                                    <path d="M8.5 9.5v4.5" />
+                                    <path d="M15.5 9.5v4.5" />
+                                </svg>
                             </span>
-                            <span>CampusSpace</span>
+                            <span>
+                                Campus
+                                <span className="text-[#1D4ED8]">Space</span>
+                            </span>
                         </Link>
 
                         <nav
                             aria-label="Navigasi utama"
-                            className="hidden items-center gap-2 text-sm font-medium text-[#475569] md:flex lg:hidden"
+                            className="hidden h-full items-center gap-1 md:flex"
                         >
                             <Link
-                                href="/"
-                                className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                            >
-                                Beranda
-                            </Link>
-                            <Link
                                 href={route('facilities.index')}
-                                className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                aria-current={
+                                    isFacilitiesActive ? 'page' : undefined
+                                }
+                                className={`relative inline-flex h-full items-center gap-2 px-3.5 text-sm font-semibold transition ${
+                                    isFacilitiesActive
+                                        ? 'text-[#1D4ED8]'
+                                        : 'text-[#475569] hover:text-[#0F172A]'
+                                }`}
                             >
-                                Fasilitas
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                                </svg>
+                                <span>Ruangan</span>
+                                {isFacilitiesActive && (
+                                    <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#1D4ED8]" />
+                                )}
                             </Link>
+
                             <Link
                                 href={route('canteens.index')}
-                                className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                aria-current={
+                                    isCanteenActive ? 'page' : undefined
+                                }
+                                className={`relative inline-flex h-full items-center gap-2 px-3.5 text-sm font-semibold transition ${
+                                    isCanteenActive
+                                        ? 'text-[#0F766E]'
+                                        : 'text-[#475569] hover:text-[#0F172A]'
+                                }`}
                             >
-                                Kantin
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                                    <path d="M7 2v20" />
+                                    <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                                </svg>
+                                <span>Kantin</span>
+                                {isCanteenActive && (
+                                    <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#0F766E]" />
+                                )}
                             </Link>
+
                             {user && (
                                 <Link
                                     href={route('bookings.index')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                    aria-current={
+                                        isBookingsActive ? 'page' : undefined
+                                    }
+                                    className={`relative inline-flex h-full items-center gap-2 px-3.5 text-sm font-semibold transition ${
+                                        isBookingsActive
+                                            ? 'text-[#1D4ED8]'
+                                            : 'text-[#475569] hover:text-[#0F172A]'
+                                    }`}
                                 >
-                                    Reservasi
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-4 w-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <rect
+                                            x="3"
+                                            y="4"
+                                            width="18"
+                                            height="18"
+                                            rx="2"
+                                        />
+                                        <path d="M16 2v4" />
+                                        <path d="M8 2v4" />
+                                        <path d="M3 10h18" />
+                                        <path d="M9 16l2 2 4-4" />
+                                    </svg>
+                                    <span>Booking Saya</span>
+                                    {isBookingsActive && (
+                                        <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#1D4ED8]" />
+                                    )}
                                 </Link>
                             )}
+
                             {canApprove && (
                                 <Link
                                     href={route('manager.index')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                    className={`relative inline-flex h-full items-center px-3 text-sm font-semibold transition ${
+                                        url.startsWith('/manager')
+                                            ? 'text-[#1D4ED8]'
+                                            : 'text-[#475569] hover:text-[#0F172A]'
+                                    }`}
                                 >
                                     Manager
+                                    {url.startsWith('/manager') && (
+                                        <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#1D4ED8]" />
+                                    )}
                                 </Link>
                             )}
+
                             {isAdmin && (
                                 <Link
                                     href={route('admin.index')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                    className={`relative inline-flex h-full items-center px-3 text-sm font-semibold transition ${
+                                        url.startsWith('/admin')
+                                            ? 'text-[#1D4ED8]'
+                                            : 'text-[#475569] hover:text-[#0F172A]'
+                                    }`}
                                 >
                                     Admin
+                                    {url.startsWith('/admin') && (
+                                        <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#1D4ED8]" />
+                                    )}
                                 </Link>
                             )}
                         </nav>
-
-                        {!user && (
-                            <nav
-                                aria-label="Navigasi publik"
-                                className="hidden items-center gap-3 text-sm font-medium text-[#475569] lg:flex"
-                            >
-                                <Link
-                                    href="/"
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                                >
-                                    Beranda
-                                </Link>
-                                <Link
-                                    href={route('facilities.index')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                                >
-                                    Fasilitas
-                                </Link>
-                                <Link
-                                    href={route('canteens.index')}
-                                    className="rounded-md px-2.5 py-1.5 transition hover:bg-slate-100 hover:text-[#0F172A]"
-                                >
-                                    Kantin
-                                </Link>
-                            </nav>
-                        )}
                     </div>
 
                     <div className="hidden items-center gap-3 md:flex">
                         {user ? (
-                            <div className="flex items-center gap-3">
-                                <span className="text-sm font-medium text-[#475569]">
-                                    {user.name}
-                                </span>
+                            <>
                                 <Link
-                                    href={route('profile.edit')}
-                                    className="rounded-lg px-3 py-1.5 text-sm font-medium text-[#475569] transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                    href={route('notifications.index')}
+                                    aria-label={
+                                        unreadNotificationsCount > 0
+                                            ? `Notifikasi (${unreadNotificationsCount} belum dibaca)`
+                                            : 'Notifikasi'
+                                    }
+                                    className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-[#334155] transition hover:bg-slate-100 hover:text-[#0F172A]"
                                 >
-                                    Profil
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-5 w-5"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.9"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                                    </svg>
+                                    {unreadNotificationsCount > 0 && (
+                                        <span className="absolute right-2 top-2 h-2.5 w-2.5 rounded-full bg-[#EF4444] ring-2 ring-white" />
+                                    )}
                                 </Link>
-                                <Link
-                                    href={route('logout')}
-                                    method="post"
-                                    as="button"
-                                    className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-sm font-medium text-[#0F172A] transition hover:bg-slate-50"
-                                >
-                                    Keluar
-                                </Link>
-                            </div>
+
+                                <div ref={userMenuRef} className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setUserMenuOpen((open) => !open)
+                                        }
+                                        aria-expanded={userMenuOpen}
+                                        aria-haspopup="menu"
+                                        className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2"
+                                    >
+                                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0F766E] to-[#1D4ED8] text-xs font-bold text-white shadow-sm ring-2 ring-white">
+                                            {getInitials(user.name)}
+                                        </span>
+                                        <svg
+                                            aria-hidden="true"
+                                            className={`h-4 w-4 text-[#64748B] transition-transform ${
+                                                userMenuOpen ? 'rotate-180' : ''
+                                            }`}
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        >
+                                            <path d="M6 9l6 6 6-6" />
+                                        </svg>
+                                    </button>
+
+                                    {userMenuOpen && (
+                                        <div
+                                            role="menu"
+                                            className="absolute right-0 mt-2 w-56 origin-top-right rounded-2xl border border-[#E2E8F0] bg-white py-2 shadow-tokenMd"
+                                        >
+                                            <div className="border-b border-[#E2E8F0] px-4 py-2.5">
+                                                <p className="truncate text-sm font-bold text-[#0F172A]">
+                                                    {user.name}
+                                                </p>
+                                                <p className="truncate text-xs text-[#64748B]">
+                                                    {user.email}
+                                                </p>
+                                            </div>
+
+                                            <div className="py-1">
+                                                <Link
+                                                    href={route('dashboard')}
+                                                    role="menuitem"
+                                                    onClick={() =>
+                                                        setUserMenuOpen(false)
+                                                    }
+                                                    className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#0F172A]"
+                                                >
+                                                    Dashboard
+                                                </Link>
+                                                <Link
+                                                    href={route('bookings.index')}
+                                                    role="menuitem"
+                                                    onClick={() =>
+                                                        setUserMenuOpen(false)
+                                                    }
+                                                    className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#0F172A]"
+                                                >
+                                                    Booking Saya
+                                                </Link>
+                                                <Link
+                                                    href={route('profile.edit')}
+                                                    role="menuitem"
+                                                    onClick={() =>
+                                                        setUserMenuOpen(false)
+                                                    }
+                                                    className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#0F172A]"
+                                                >
+                                                    Profil
+                                                </Link>
+                                                {canApprove && (
+                                                    <Link
+                                                        href={route(
+                                                            'manager.index',
+                                                        )}
+                                                        role="menuitem"
+                                                        onClick={() =>
+                                                            setUserMenuOpen(
+                                                                false,
+                                                            )
+                                                        }
+                                                        className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#0F172A]"
+                                                    >
+                                                        Panel Manager
+                                                    </Link>
+                                                )}
+                                                {isAdmin && (
+                                                    <Link
+                                                        href={route(
+                                                            'admin.index',
+                                                        )}
+                                                        role="menuitem"
+                                                        onClick={() =>
+                                                            setUserMenuOpen(
+                                                                false,
+                                                            )
+                                                        }
+                                                        className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#0F172A]"
+                                                    >
+                                                        Panel Admin
+                                                    </Link>
+                                                )}
+                                            </div>
+
+                                            <div className="border-t border-[#E2E8F0] pt-1">
+                                                <Link
+                                                    href={route('logout')}
+                                                    method="post"
+                                                    as="button"
+                                                    role="menuitem"
+                                                    onClick={() =>
+                                                        setUserMenuOpen(false)
+                                                    }
+                                                    className="block w-full px-4 py-2 text-left text-sm font-semibold text-[#B91C1C] transition hover:bg-red-50"
+                                                >
+                                                    Keluar
+                                                </Link>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            </>
                         ) : (
                             <>
                                 <Link
                                     href={route('login')}
-                                    className="rounded-lg px-3 py-1.5 text-sm font-medium text-[#475569] transition hover:bg-slate-100 hover:text-[#0F172A]"
+                                    className="rounded-lg px-3.5 py-2 text-sm font-semibold text-[#475569] transition hover:bg-slate-100 hover:text-[#0F172A]"
                                 >
                                     Masuk
                                 </Link>
                                 <Link
                                     href={route('register')}
-                                    className="rounded-lg bg-[#1D4ED8] px-3.5 py-1.5 text-sm font-medium text-white shadow-sm transition hover:bg-[#1E40AF]"
+                                    className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
                                 >
                                     Daftar
                                 </Link>
@@ -157,37 +435,64 @@ export default function AppLayout({ title, children }) {
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        onClick={() => setMobileMenuOpen((open) => !open)}
-                        aria-expanded={mobileMenuOpen}
-                        aria-controls="mobile-nav"
-                        aria-label="Toggle navigasi"
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:bg-slate-100 hover:text-[#0F172A] md:hidden"
-                    >
-                        <svg
-                            aria-hidden="true"
-                            className="h-5 w-5"
-                            fill="none"
-                            viewBox="0 0 24 24"
-                            stroke="currentColor"
-                            strokeWidth="2"
+                    <div className="flex items-center gap-2 md:hidden">
+                        {user && (
+                            <Link
+                                href={route('notifications.index')}
+                                aria-label="Notifikasi"
+                                className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#475569] hover:bg-slate-100"
+                            >
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-5 w-5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="1.9"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                                </svg>
+                                {unreadNotificationsCount > 0 && (
+                                    <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#EF4444]" />
+                                )}
+                            </Link>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => setMobileMenuOpen((open) => !open)}
+                            aria-expanded={mobileMenuOpen}
+                            aria-controls="mobile-nav"
+                            aria-label="Toggle navigasi"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]"
                         >
-                            {mobileMenuOpen ? (
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M6 18L18 6M6 6l12 12"
-                                />
-                            ) : (
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    d="M4 6h16M4 12h16M4 18h16"
-                                />
-                            )}
-                        </svg>
-                    </button>
+                            <svg
+                                aria-hidden="true"
+                                className="h-5 w-5"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
+                                {mobileMenuOpen ? (
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M6 18L18 6M6 6l12 12"
+                                    />
+                                ) : (
+                                    <path
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                        d="M4 6h16M4 12h16M4 18h16"
+                                    />
+                                )}
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <MobileDrawer
@@ -201,12 +506,14 @@ export default function AppLayout({ title, children }) {
             </header>
 
             <div className="mx-auto flex w-full max-w-7xl flex-1">
-                <DesktopSidebar
-                    user={user}
-                    isAdmin={isAdmin}
-                    canApprove={canApprove}
-                    unreadNotificationsCount={unreadNotificationsCount}
-                />
+                {isBackofficeRoute && (
+                    <DesktopSidebar
+                        user={user}
+                        isAdmin={isAdmin}
+                        canApprove={canApprove}
+                        unreadNotificationsCount={unreadNotificationsCount}
+                    />
+                )}
 
                 <div className="flex min-w-0 flex-1 flex-col">
                     {(flash?.success || flash?.error || flash?.warning) && (
