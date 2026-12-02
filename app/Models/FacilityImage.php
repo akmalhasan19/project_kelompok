@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Services\FacilityImageService;
 use Database\Factories\FacilityImageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 class FacilityImage extends Model
 {
@@ -39,13 +41,13 @@ class FacilityImage extends Model
     }
 
     /**
-     * URL publik gambar pada disk `public`.
+     * URL publik gambar pada disk yang dipakai FacilityImageService.
      *
-     * Memakai path relatif agar tetap benar di host/port mana pun
-     * (mis. artisan serve, test, atau deployment).
+     * Disk lokal menghasilkan URL di bawah APP_URL, sedangkan disk S3
+     * menghasilkan URL bucket publik (Supabase Storage di produksi).
      */
     public function publicUrl(): string
     {
-        return '/storage/'.ltrim($this->path, '/');
+        return Storage::disk(FacilityImageService::DISK)->url($this->path);
     }
 }

@@ -38,10 +38,25 @@ return [
             'report' => false,
         ],
 
-        'public' => [
+        // Di produksi, FACILITY_IMAGE_DISK=s3 mengarahkan disk "public" ke
+        // Supabase Storage (S3-compatible) tanpa mengubah kode aplikasi.
+        'public' => env('FACILITY_IMAGE_DISK') === 's3' ? [
+            'driver' => 's3',
+            'key' => env('AWS_ACCESS_KEY_ID'),
+            'secret' => env('AWS_SECRET_ACCESS_KEY'),
+            'region' => env('AWS_DEFAULT_REGION'),
+            'bucket' => env('AWS_BUCKET'),
+            'url' => env('AWS_URL'),
+            'endpoint' => env('AWS_ENDPOINT'),
+            'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', true),
+            // Supabase tidak mendukung ACL per objek; bucket dibuat public.
+            'visibility' => 'private',
+            'throw' => true,
+            'report' => true,
+        ] : [
             'driver' => 'local',
             'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            'url' => rtrim((string) (env('APP_URL') ?: env('RENDER_EXTERNAL_URL', 'http://localhost')), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

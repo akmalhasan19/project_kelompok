@@ -52,7 +52,21 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    'url' => env('APP_URL') ?: env('RENDER_EXTERNAL_URL', 'http://localhost'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Bootstrap Administrator Account
+    |--------------------------------------------------------------------------
+    |
+    | Dipakai AdminUserSeeder saat aplikasi pertama kali berjalan di produksi.
+    | Kosongkan untuk melewati pembuatan akun.
+    |
+    */
+
+    'admin_email' => env('ADMIN_EMAIL'),
+    'admin_name' => env('ADMIN_NAME', 'Admin CampusSpace'),
+    'admin_password' => env('ADMIN_PASSWORD'),
 
     /*
     |--------------------------------------------------------------------------
