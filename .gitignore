@@ -16,6 +16,9 @@
 /.vscode
 /.workbuddy-ai/
 /.zed
+/AGENTS.md
+/CLAUDE.md
+/IMPLEMENTATION_PLAN.md
 /auth.json
 /database/*.sqlite
 /database/*.sqlite-journal
