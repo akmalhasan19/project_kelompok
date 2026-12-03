@@ -12,6 +12,15 @@ php artisan migrate --force --no-interaction
 php artisan db:seed --class=RolePermissionSeeder --force --no-interaction
 php artisan db:seed --class=AdminUserSeeder --force --no-interaction
 
+# Worker antrean email/notifikasi. Jalankan di container yang sama dengan web;
+# loop sederhana menyalakan ulang worker jika prosesnya berhenti.
+(
+    while true; do
+        php artisan queue:work --timeout=60 --sleep=3
+        sleep 1
+    done
+) > /dev/stdout 2>&1 &
+
 export PORT="${PORT:-10000}"
 envsubst '${PORT}' < /nginx.conf.template > /etc/nginx/http.d/default.conf
 

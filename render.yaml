@@ -67,17 +67,19 @@ services:
       - key: MAIL_MAILER
         value: smtp
       - key: MAIL_HOST
-        sync: false
-      # Render Free memblokir port SMTP 25, 465, dan 587.
-      # Isi port alternatif provider (mis. 2525 / 2465), atau upgrade ke paid.
+        value: smtp-relay.brevo.com
+      # Brevo menyediakan port 2525 tanpa enkripsi. Render Free memblokir 25/465/587.
       - key: MAIL_PORT
-        sync: false
+        value: "2525"
       - key: MAIL_SCHEME
-        value: tls
+        value: "null"
+      # Brevo > Settings > SMTP & API > tab SMTP (pakai SMTP key, bukan API key).
+      # Nonaktifkan blocking IP untuk SMTP key: Render memakai IP keluar dinamis.
       - key: MAIL_USERNAME
         sync: false
       - key: MAIL_PASSWORD
         sync: false
+      # Alamat sender yang sudah diverifikasi di Brevo (Senders & Domains).
       - key: MAIL_FROM_ADDRESS
         sync: false
       - key: MAIL_FROM_NAME
