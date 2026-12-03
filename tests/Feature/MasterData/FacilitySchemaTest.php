@@ -3,11 +3,16 @@
 use App\Models\BlackoutDate;
 use App\Models\Building;
 use App\Models\Facility;
+use App\Models\FacilityImage;
 use App\Models\FacilityType;
 use App\Models\OperatingHour;
 use Carbon\Carbon;
 use Database\Seeders\FacilitySeeder;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Storage;
+
+use function Pest\Laravel\mock;
 
 test('facility code is unique within a building', function () {
     $building = Building::factory()->create();
@@ -149,4 +154,17 @@ test('the facility seeder is idempotent', function () {
 
     expect(Facility::query()->count())->toBe($facilityCount)
         ->and(Facility::query()->where('code', 'C-AULA')->sole()->images()->count())->toBe($imageCount);
+});
+
+test('the facility seeder keeps the catalog when image storage is unavailable', function () {
+    $disk = mock(Filesystem::class);
+    $disk->shouldReceive('exists')->andReturn(false);
+    $disk->shouldReceive('put')->andThrow(new RuntimeException('storage unavailable'));
+
+    Storage::shouldReceive('disk')->with('public')->andReturn($disk);
+
+    $this->seed(FacilitySeeder::class);
+
+    expect(Facility::query()->count())->toBe(6)
+        ->and(FacilityImage::query()->count())->toBe(0);
 });

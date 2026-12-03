@@ -12,6 +12,10 @@ php artisan migrate --force --no-interaction
 php artisan db:seed --class=RolePermissionSeeder --force --no-interaction
 php artisan db:seed --class=AdminUserSeeder --force --no-interaction
 
+# Katalog demo untuk tugas kuliah: aman dijalankan ulang (updateOrCreate).
+php artisan db:seed --class=FacilitySeeder --force --no-interaction
+php artisan db:seed --class=CanteenSeeder --force --no-interaction
+
 # Worker antrean email/notifikasi. Jalankan di container yang sama dengan web;
 # loop sederhana menyalakan ulang worker jika prosesnya berhenti.
 (

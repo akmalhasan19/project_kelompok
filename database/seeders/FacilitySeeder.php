@@ -10,6 +10,7 @@ use App\Models\FacilityType;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 class FacilitySeeder extends Seeder
 {
@@ -249,7 +250,9 @@ class FacilitySeeder extends Seeder
             $path = "facilities/demo/{$facility->code}-".($index + 1).'.png';
             [$red, $green, $blue] = $colors[$index % count($colors)];
 
-            $this->storePlaceholder($path, $red, $green, $blue);
+            if (! $this->storePlaceholder($path, $red, $green, $blue)) {
+                continue;
+            }
 
             FacilityImage::updateOrCreate(
                 ['facility_id' => $facility->id, 'path' => $path],
@@ -282,51 +285,59 @@ class FacilitySeeder extends Seeder
 
     /**
      * Buat gambar placeholder demo pada disk publik.
+     *
+     * @return bool False bila disk tidak tersedia, agar seeding katalog tetap berjalan.
      */
-    private function storePlaceholder(string $path, int $red, int $green, int $blue): void
+    private function storePlaceholder(string $path, int $red, int $green, int $blue): bool
     {
-        $disk = Storage::disk('public');
+        try {
+            $disk = Storage::disk('public');
 
-        if ($disk->exists($path)) {
-            return;
-        }
+            if ($disk->exists($path)) {
+                return true;
+            }
 
-        if (! function_exists('imagecreatetruecolor')) {
-            $disk->put($path, (string) base64_decode(
+            $fallback = (string) base64_decode(
                 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
                 true,
-            ));
-
-            return;
-        }
-
-        $image = imagecreatetruecolor(960, 540);
-
-        if ($image === false) {
-            return;
-        }
-
-        for ($y = 0; $y < 540; $y++) {
-            $ratio = $y / 540;
-            $color = imagecolorallocate(
-                $image,
-                (int) round($red * (1 - $ratio) + 248 * $ratio),
-                (int) round($green * (1 - $ratio) + 250 * $ratio),
-                (int) round($blue * (1 - $ratio) + 252 * $ratio),
             );
 
-            if ($color !== false) {
-                imageline($image, 0, $y, 960, $y, $color);
+            if (! function_exists('imagecreatetruecolor')) {
+                return $disk->put($path, $fallback);
             }
-        }
 
-        ob_start();
-        imagepng($image);
-        $binary = ob_get_clean();
-        imagedestroy($image);
+            $image = imagecreatetruecolor(960, 540);
 
-        if (is_string($binary)) {
-            $disk->put($path, $binary);
+            if ($image === false) {
+                return $disk->put($path, $fallback);
+            }
+
+            for ($y = 0; $y < 540; $y++) {
+                $ratio = $y / 540;
+                $color = imagecolorallocate(
+                    $image,
+                    (int) round($red * (1 - $ratio) + 248 * $ratio),
+                    (int) round($green * (1 - $ratio) + 250 * $ratio),
+                    (int) round($blue * (1 - $ratio) + 252 * $ratio),
+                );
+
+                if ($color !== false) {
+                    imageline($image, 0, $y, 960, $y, $color);
+                }
+            }
+
+            ob_start();
+            imagepng($image);
+            $binary = ob_get_clean();
+            imagedestroy($image);
+
+            if (! is_string($binary)) {
+                return false;
+            }
+
+            return $disk->put($path, $binary);
+        } catch (Throwable) {
+            return false;
         }
     }
 }
