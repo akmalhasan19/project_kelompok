@@ -1,311 +1,465 @@
-import BadgeStatus from '@/Components/BadgeStatus';
 import TrendChart from '@/Components/TrendChart';
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 
+function getInitial(name = '') {
+    const trimmed = name.trim();
+    return trimmed ? trimmed[0].toUpperCase() : 'S';
+}
+
+function ActionBadge({ action = '' }) {
+    const lower = action.toLowerCase();
+    let iconColor = 'text-[#1D4ED8]';
+    let iconPath =
+        'M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z';
+
+    if (lower.includes('approve') || lower.includes('check_in')) {
+        iconColor = 'text-[#059669]';
+        iconPath =
+            'M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4L12 14.01l-3-3';
+    } else if (
+        lower.includes('reject') ||
+        lower.includes('cancel') ||
+        lower.includes('delete')
+    ) {
+        iconColor = 'text-[#DC2626]';
+        iconPath =
+            'M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM15 9l-6 6M9 9l6 6';
+    } else if (lower.includes('create') || lower.includes('blackout')) {
+        iconColor = 'text-[#1D4ED8]';
+        iconPath =
+            'M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10zM12 8v8M8 12h8';
+    }
+
+    return (
+        <span className="inline-flex items-center gap-2 font-medium text-[#0F172A]">
+            <svg
+                aria-hidden="true"
+                className={`h-4 w-4 shrink-0 ${iconColor}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                <path d={iconPath} />
+            </svg>
+            <span>{action}</span>
+        </span>
+    );
+}
+
 export default function AdminDashboard({
     days = 14,
     periodLabel = '',
+    exportParams = {},
     metrics = {},
     dailyTrend = [],
     facilityUtilization = [],
-    recentPending = [],
     recentAuditLogs = [],
 }) {
-    const primaryCards = [
-        {
-            label: 'Total reservasi',
-            value: metrics.total ?? 0,
-            unit: 'reservasi',
-            note: `Aktif: ${metrics.active ?? 0}`,
-            accent: 'border-blue-200 bg-blue-50/70 text-[#1D4ED8]',
-        },
-        {
-            label: 'Menunggu persetujuan',
-            value: metrics.pending ?? 0,
-            unit: 'antrean',
-            note: `Disetujui: ${metrics.approved ?? 0}`,
-            accent: 'border-amber-200 bg-amber-50/70 text-[#B45309]',
-        },
-        {
-            label: 'Approval rate',
-            value: `${metrics.approval_rate ?? 0}%`,
-            unit: 'dari keputusan',
-            note: `Ditolak: ${metrics.rejected ?? 0}`,
-            accent: 'border-teal-200 bg-teal-50/70 text-[#0F766E]',
-        },
-        {
-            label: 'Cancellation rate',
-            value: `${metrics.cancellation_rate ?? 0}%`,
-            unit: 'dari total',
-            note: `Dibatalkan: ${metrics.cancelled ?? 0}`,
-            accent: 'border-slate-200 bg-slate-50 text-[#475569]',
-        },
-        {
-            label: 'No-show rate',
-            value: `${metrics.no_show_rate ?? 0}%`,
-            unit: 'dari slot lewat',
-            note: `No-show: ${metrics.no_show ?? 0}`,
-            accent: 'border-red-200 bg-red-50/70 text-[#B91C1C]',
-        },
-        {
-            label: 'Check-in & selesai',
-            value: (metrics.checked_in ?? 0) + (metrics.completed ?? 0),
-            unit: 'terlaksana',
-            note: `Check-in: ${metrics.checked_in ?? 0} · Selesai: ${metrics.completed ?? 0}`,
-            accent: 'border-green-200 bg-green-50/70 text-[#15803D]',
-        },
-    ];
-
     function handlePeriodChange(nextDays) {
         router.get(
             route('admin.index'),
-            { days: nextDays },
+            { days: Number(nextDays) },
             { preserveState: true, preserveScroll: true },
         );
     }
 
-    return (
-        <AppLayout title="Dashboard Admin">
-            <Head title="Dashboard Admin" />
+    const exportUrl = route('admin.reports.export', exportParams);
 
-            <div className="flex flex-wrap items-start justify-between gap-4">
+    const totalReservations = Math.max(1, metrics.total ?? 0);
+    const barColors = [
+        'bg-[#1D4ED8]',
+        'bg-[#0F766E]',
+        'bg-[#10B981]',
+        'bg-[#6366F1]',
+        'bg-[#64748B]',
+    ];
+
+    return (
+        <AppLayout title="Ringkasan Sistem & Laporan">
+            <Head title="Ringkasan Sistem & Laporan" />
+
+            {/* Header */}
+            <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#1D4ED8]">
-                        Panel Admin · {periodLabel}
-                    </p>
-                    <h1 className="mt-1 text-2xl font-bold text-[#0F172A]">
-                        Dashboard Admin
+                    <h1 className="text-2xl font-bold tracking-tight text-[#0F172A]">
+                        Ringkasan Sistem &amp; Laporan
                     </h1>
-                    <p className="mt-1 text-sm text-[#475569]">
-                        Ringkasan utilisasi fasilitas, status reservasi, antrean
-                        persetujuan, dan aktivitas audit terbaru.
-                    </p>
+                    {periodLabel && (
+                        <p className="mt-0.5 text-xs font-medium text-[#64748B]">
+                            Periode aktif: {periodLabel}
+                        </p>
+                    )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                    <div
-                        role="group"
-                        aria-label="Pilih periode ringkasan"
-                        className="inline-flex rounded-lg border border-[#E2E8F0] bg-white p-0.5"
+                <div className="flex flex-wrap items-center gap-2.5">
+                    <div className="relative flex items-center">
+                        <svg
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3 h-4 w-4 text-[#64748B]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <rect
+                                x="3"
+                                y="4"
+                                width="18"
+                                height="18"
+                                rx="2"
+                            />
+                            <path d="M16 2v4M8 2v4M3 10h18" />
+                        </svg>
+                        <label htmlFor="admin-period" className="sr-only">
+                            Pilih periode ringkasan
+                        </label>
+                        <select
+                            id="admin-period"
+                            value={days}
+                            onChange={(e) => handlePeriodChange(e.target.value)}
+                            className="rounded-xl border-[#E2E8F0] bg-white py-2 pl-9 pr-8 text-sm font-medium text-[#0F172A] shadow-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                        >
+                            <option value={7}>7 Hari Terakhir</option>
+                            <option value={14}>14 Hari Terakhir</option>
+                            <option value={30}>30 Hari Terakhir</option>
+                        </select>
+                    </div>
+
+                    <a
+                        href={exportUrl}
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
                     >
-                        {[7, 14, 30].map((option) => (
-                            <button
-                                key={option}
-                                type="button"
-                                onClick={() => handlePeriodChange(option)}
-                                aria-pressed={days === option}
-                                className={`rounded-md px-3 py-1.5 text-xs font-semibold transition ${
-                                    days === option
-                                        ? 'bg-[#1D4ED8] text-white'
-                                        : 'text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]'
-                                }`}
-                            >
-                                {option} Hari
-                            </button>
-                        ))}
+                        <svg
+                            aria-hidden="true"
+                            className="h-4 w-4"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                            <polyline points="7 10 12 15 17 10" />
+                            <line x1="12" y1="15" x2="12" y2="3" />
+                        </svg>
+                        <span>Export CSV</span>
+                    </a>
+                </div>
+            </div>
+
+            {/* 4 KPI Cards */}
+            <section
+                aria-label="Ringkasan metrik reservasi"
+                className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+            >
+                {/* Total Reservasi */}
+                <article className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1D4ED8]">
+                        <svg
+                            aria-hidden="true"
+                            className="h-6 w-6"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <rect x="3" y="4" width="18" height="18" rx="2" />
+                            <path d="M16 2v4M8 2v4M3 10h18" />
+                        </svg>
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#64748B]">
+                            Total Reservasi
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                            <span className="text-2xl font-bold text-[#0F172A]">
+                                {metrics.total ?? 0}
+                            </span>
+                            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#059669]">
+                                {metrics.approval_rate ?? 0}% disetujui
+                            </span>
+                        </div>
+                    </div>
+                </article>
+
+                {/* Tingkat Utilisasi Ruangan */}
+                <article className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-[#0F766E]">
+                        <svg
+                            aria-hidden="true"
+                            className="h-6 w-6"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <path d="M3 21h18" />
+                            <path d="M5 21V7l8-4v18" />
+                            <path d="M19 21V11l-6-4" />
+                        </svg>
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#64748B]">
+                            Tingkat Utilisasi Ruangan
+                        </p>
+                        <p className="mt-1 text-2xl font-bold text-[#0F172A]">
+                            {metrics.room_utilization_rate ?? 0}%
+                        </p>
+                    </div>
+                </article>
+
+                {/* Okupansi Meja Kantin */}
+                <article className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-[#059669]">
+                        <svg
+                            aria-hidden="true"
+                            className="h-6 w-6"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                            <path d="M7 2v20" />
+                            <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                        </svg>
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#64748B]">
+                            Okupansi Meja Kantin
+                        </p>
+                        <p className="mt-1 text-2xl font-bold text-[#0F172A]">
+                            {metrics.canteen_occupancy_rate ?? 0}%
+                        </p>
+                    </div>
+                </article>
+
+                {/* Tingkat No-Show */}
+                <article className="flex items-center gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-red-50 text-[#DC2626]">
+                        <svg
+                            aria-hidden="true"
+                            className="h-6 w-6"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="12" y1="8" x2="12" y2="12" />
+                            <line x1="12" y1="16" x2="12.01" y2="16" />
+                        </svg>
+                    </div>
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium text-[#64748B]">
+                            Tingkat No-Show
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-baseline gap-2">
+                            <span className="text-2xl font-bold text-[#0F172A]">
+                                {metrics.no_show_rate ?? 0}%
+                            </span>
+                            <span className="inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-[#DC2626]">
+                                {metrics.no_show ?? 0} kasus
+                            </span>
+                        </div>
+                    </div>
+                </article>
+            </section>
+
+            {/* Middle Grid: Dual-line Chart & Fasilitas Paling Populer */}
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.65fr_1fr]">
+                <TrendChart
+                    data={dailyTrend}
+                    title="Tren Reservasi Harian: Ruangan vs Kantin"
+                    periodLabel={periodLabel}
+                    mode="dual-line"
+                />
+
+                <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                    <div className="flex items-center gap-2">
+                        <svg
+                            aria-hidden="true"
+                            className="h-5 w-5 text-[#1D4ED8]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                        </svg>
+                        <h2 className="text-base font-bold text-[#0F172A]">
+                            Fasilitas Paling Populer
+                        </h2>
+                    </div>
+
+                    {facilityUtilization.length === 0 ? (
+                        <div className="mt-5 rounded-xl border border-dashed border-[#E2E8F0] bg-slate-50 p-6 text-center text-sm text-[#64748B]">
+                            Belum ada data reservasi fasilitas pada periode ini.
+                        </div>
+                    ) : (
+                        <ol className="mt-5 space-y-4">
+                            {facilityUtilization.slice(0, 4).map((item, idx) => {
+                                const sharePct = Math.min(
+                                    100,
+                                    Math.round(
+                                        ((item.total_reservations ?? 0) /
+                                            totalReservations) *
+                                            1000,
+                                    ) / 10,
+                                );
+
+                                return (
+                                    <li
+                                        key={item.facility_id}
+                                        className="flex items-center gap-3"
+                                    >
+                                        <span className="w-4 shrink-0 text-sm font-bold text-[#475569]">
+                                            {idx + 1}.
+                                        </span>
+
+                                        <div className="h-11 w-14 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                                            {item.cover_url ? (
+                                                <img
+                                                    src={item.cover_url}
+                                                    alt={item.facility_name}
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center bg-blue-50 text-[#1D4ED8]/60">
+                                                    <svg
+                                                        aria-hidden="true"
+                                                        className="h-5 w-5"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeWidth="1.8"
+                                                    >
+                                                        <path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4" />
+                                                    </svg>
+                                                </div>
+                                            )}
+                                        </div>
+
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-sm font-bold text-[#0F172A]">
+                                                {item.facility_name}
+                                            </p>
+                                            <p className="text-xs text-[#64748B]">
+                                                {sharePct}% dari total (
+                                                {item.total_reservations})
+                                            </p>
+                                            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                                <div
+                                                    className={`h-full rounded-full ${barColors[idx % barColors.length]}`}
+                                                    style={{
+                                                        width: `${Math.max(8, sharePct)}%`,
+                                                    }}
+                                                />
+                                            </div>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ol>
+                    )}
+                </section>
+            </div>
+
+            {/* Bottom Section: Aktivitas & Audit Log Terbaru */}
+            <section className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                        <svg
+                            aria-hidden="true"
+                            className="h-5 w-5 text-[#1D4ED8]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <h2 className="text-base font-bold text-[#0F172A]">
+                            Aktivitas &amp; Audit Log Terbaru
+                        </h2>
                     </div>
 
                     <Link
                         href={route('admin.reports.index')}
-                        className="rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+                        className="text-xs font-semibold text-[#1D4ED8] transition hover:text-[#1E40AF] sm:text-sm"
                     >
-                        Laporan &amp; Export CSV
+                        Lihat Semua →
                     </Link>
                 </div>
-            </div>
 
-            <section
-                aria-label="Ringkasan metrik reservasi"
-                className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-            >
-                {primaryCards.map((card) => (
-                    <article
-                        key={card.label}
-                        className={`rounded-2xl border p-5 shadow-sm ${card.accent}`}
-                    >
-                        <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-semibold uppercase tracking-wide opacity-85">
-                                {card.label}
-                            </p>
-                            <span className="text-[11px] font-medium opacity-75">
-                                {days} hari
-                            </span>
-                        </div>
-                        <div className="mt-2 flex items-baseline gap-2">
-                            <p className="text-3xl font-bold">{card.value}</p>
-                            <span className="text-xs font-medium opacity-80">
-                                {card.unit}
-                            </span>
-                        </div>
-                        <p className="mt-2 text-xs opacity-80">{card.note}</p>
-                    </article>
-                ))}
-            </section>
-
-            <div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-                <TrendChart
-                    data={dailyTrend}
-                    title="Tren Reservasi Harian"
-                    periodLabel={periodLabel}
-                />
-
-                <section className="min-w-0 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                    <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-base font-bold text-[#0F172A]">
-                            Utilisasi Fasilitas Teratas
-                        </h2>
-                        <Link
-                            href={route('admin.reports.index')}
-                            className="text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
-                        >
-                            Rincian →
-                        </Link>
-                    </div>
-
-                    {facilityUtilization.length === 0 ? (
-                        <div className="mt-4 rounded-xl border border-dashed border-[#E2E8F0] bg-slate-50 p-6 text-center">
-                            <p className="text-sm font-semibold text-[#0F172A]">
-                                Belum ada utilisasi ruangan
-                            </p>
-                            <p className="mt-1 text-xs text-[#475569]">
-                                Reservasi ruangan pada periode ini akan tampil
-                                di sini.
-                            </p>
-                        </div>
-                    ) : (
-                        <ul className="mt-4 space-y-3">
-                            {facilityUtilization.map((item) => (
-                                <li
-                                    key={item.facility_id}
-                                    className="rounded-xl border border-[#E2E8F0] p-3"
-                                >
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <p className="text-sm font-semibold text-[#0F172A]">
-                                                {item.facility_name}
-                                            </p>
-                                            <p className="text-xs text-[#475569]">
-                                                {item.facility_code} ·{' '}
-                                                {item.building_name} · Kapasitas{' '}
-                                                {item.capacity}
-                                            </p>
-                                        </div>
-                                        <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-[#1D4ED8]">
-                                            {item.total_reservations} booking
-                                        </span>
-                                    </div>
-                                    <p className="mt-1.5 text-xs text-[#475569]">
-                                        Terkonfirmasi:{' '}
-                                        <strong className="text-[#0F766E]">
-                                            {item.confirmed_reservations}
-                                        </strong>{' '}
-                                        · Total peserta:{' '}
-                                        <strong className="text-[#0F172A]">
-                                            {item.total_participants}
-                                        </strong>
-                                    </p>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
-            </div>
-
-            <div className="mt-6 grid gap-6 lg:grid-cols-2">
-                <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                    <div className="flex items-center justify-between gap-2">
-                        <h2 className="text-base font-bold text-[#0F172A]">
-                            Antrean Pending Terbaru
-                        </h2>
-                        <Link
-                            href={route('manager.reservations.index')}
-                            className="text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
-                        >
-                            Kelola antrean →
-                        </Link>
-                    </div>
-
-                    {recentPending.length === 0 ? (
-                        <div className="mt-4 rounded-xl border border-dashed border-[#E2E8F0] bg-slate-50 p-6 text-center">
-                            <p className="text-sm font-semibold text-[#0F172A]">
-                                Tidak ada antrean pending
-                            </p>
-                            <p className="mt-1 text-xs text-[#475569]">
-                                Semua permintaan reservasi telah diproses.
-                            </p>
-                        </div>
-                    ) : (
-                        <ul className="mt-4 divide-y divide-[#E2E8F0]">
-                            {recentPending.map((item) => (
-                                <li
-                                    key={item.id}
-                                    className="flex flex-wrap items-center justify-between gap-3 py-3"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="font-mono text-xs font-semibold text-[#475569]">
-                                            {item.code}
-                                        </p>
-                                        <p className="truncate text-sm font-bold text-[#0F172A]">
-                                            {item.resource_name}
-                                        </p>
-                                        <p className="text-xs text-[#475569]">
-                                            {item.user_name} ·{' '}
-                                            {item.service_date_label} ·{' '}
-                                            {item.time_range_label}
-                                        </p>
-                                    </div>
-                                    <BadgeStatus
-                                        status={item.status}
-                                        label={item.status_label}
-                                    />
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
-
-                <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                    <h2 className="text-base font-bold text-[#0F172A]">
-                        Aktivitas Audit Terbaru
-                    </h2>
-
-                    {recentAuditLogs.length === 0 ? (
-                        <div className="mt-4 rounded-xl border border-dashed border-[#E2E8F0] bg-slate-50 p-6 text-center">
-                            <p className="text-sm font-semibold text-[#0F172A]">
-                                Belum ada catatan audit
-                            </p>
-                            <p className="mt-1 text-xs text-[#475569]">
-                                Perubahan status reservasi dan aksi admin akan
-                                tercatat di sini.
-                            </p>
-                        </div>
-                    ) : (
-                        <ul className="mt-4 divide-y divide-[#E2E8F0]">
-                            {recentAuditLogs.map((log) => (
-                                <li
-                                    key={log.id}
-                                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="font-semibold text-[#0F172A]">
-                                            {log.action}
-                                        </p>
-                                        <p className="text-[#475569]">
-                                            {log.actor_name} ·{' '}
+                {recentAuditLogs.length === 0 ? (
+                    <p className="mt-4 text-sm text-[#64748B]">
+                        Belum ada aktivitas audit yang tercatat.
+                    </p>
+                ) : (
+                    <div className="mt-4 overflow-x-auto">
+                        <table className="min-w-full divide-y divide-[#E2E8F0] text-sm">
+                            <thead>
+                                <tr className="text-left text-xs font-semibold text-[#64748B]">
+                                    <th className="py-3 pr-4">Waktu</th>
+                                    <th className="px-4 py-3">Aktor</th>
+                                    <th className="px-4 py-3">Aksi</th>
+                                    <th className="px-4 py-3">
+                                        Target Resource
+                                    </th>
+                                    <th className="py-3 pl-4 text-right">
+                                        IP Address
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#F1F5F9]">
+                                {recentAuditLogs.map((log) => (
+                                    <tr
+                                        key={log.id}
+                                        className="transition hover:bg-slate-50/70"
+                                    >
+                                        <td className="whitespace-nowrap py-3.5 pr-4 text-xs font-medium text-[#475569] sm:text-sm">
+                                            {log.created_at_label}
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3.5">
+                                            <div className="flex items-center gap-2.5">
+                                                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-[#475569]">
+                                                    {getInitial(log.actor_name)}
+                                                </span>
+                                                <span className="font-medium text-[#0F172A]">
+                                                    {log.actor_name}
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3.5">
+                                            <ActionBadge action={log.action} />
+                                        </td>
+                                        <td className="whitespace-nowrap px-4 py-3.5 text-[#475569]">
                                             {log.auditable_type} #
                                             {log.auditable_id}
-                                        </p>
-                                    </div>
-                                    <span className="shrink-0 text-[#475569]">
-                                        {log.created_at_label}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                </section>
-            </div>
+                                        </td>
+                                        <td className="whitespace-nowrap py-3.5 pl-4 text-right">
+                                            <span className="inline-block rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs text-[#475569]">
+                                                {log.ip_address || '—'}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+            </section>
         </AppLayout>
     );
 }

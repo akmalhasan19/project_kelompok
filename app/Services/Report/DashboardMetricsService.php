@@ -4,6 +4,8 @@ namespace App\Services\Report;
 
 use App\Enums\ReservationStatus;
 use App\Models\AuditLog;
+use App\Models\CanteenTable;
+use App\Models\Facility;
 use App\Models\Reservation;
 use Carbon\CarbonImmutable;
 
@@ -52,6 +54,18 @@ class DashboardMetricsService
         /** @var object|null $row */
         $row = $query
             ->selectRaw('COUNT(*) as total_count')
+            ->selectRaw('SUM(CASE WHEN facility_id IS NOT NULL THEN 1 ELSE 0 END) as room_count')
+            ->selectRaw('SUM(CASE WHEN canteen_table_id IS NOT NULL THEN 1 ELSE 0 END) as canteen_count')
+            ->selectRaw('COUNT(DISTINCT CASE WHEN facility_id IS NOT NULL AND status IN (?, ?, ?) THEN facility_id ELSE NULL END) as used_facilities_count', [
+                ReservationStatus::Approved->value,
+                ReservationStatus::CheckedIn->value,
+                ReservationStatus::Completed->value,
+            ])
+            ->selectRaw('COUNT(DISTINCT CASE WHEN canteen_table_id IS NOT NULL AND status IN (?, ?, ?) THEN canteen_table_id ELSE NULL END) as used_tables_count', [
+                ReservationStatus::Approved->value,
+                ReservationStatus::CheckedIn->value,
+                ReservationStatus::Completed->value,
+            ])
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as pending_count', [ReservationStatus::Pending->value])
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as approved_count', [ReservationStatus::Approved->value])
             ->selectRaw('SUM(CASE WHEN status = ? THEN 1 ELSE 0 END) as checked_in_count', [ReservationStatus::CheckedIn->value])
@@ -87,6 +101,18 @@ class DashboardMetricsService
         $cancellationRate = $total > 0 ? round(($cancelled / $total) * 100, 1) : 0.0;
         $noShowRate = $noShowDenominator > 0 ? round(($noShow / $noShowDenominator) * 100, 1) : 0.0;
 
+        $totalActiveFacilities = Facility::query()->active()->count();
+        $totalActiveTables = CanteenTable::query()->where('is_active', true)->count();
+        $usedFacilitiesCount = (int) ($row->used_facilities_count ?? 0);
+        $usedTablesCount = (int) ($row->used_tables_count ?? 0);
+
+        $roomUtilizationRate = $totalActiveFacilities > 0
+            ? round(($usedFacilitiesCount / $totalActiveFacilities) * 100, 1)
+            : 0.0;
+        $canteenOccupancyRate = $totalActiveTables > 0
+            ? round(($usedTablesCount / $totalActiveTables) * 100, 1)
+            : 0.0;
+
         return [
             'total' => $total,
             'active' => $active,
@@ -101,6 +127,10 @@ class DashboardMetricsService
             'approval_rate' => $approvalRate,
             'cancellation_rate' => $cancellationRate,
             'no_show_rate' => $noShowRate,
+            'room_count' => (int) ($row->room_count ?? 0),
+            'canteen_count' => (int) ($row->canteen_count ?? 0),
+            'room_utilization_rate' => $roomUtilizationRate,
+            'canteen_occupancy_rate' => $canteenOccupancyRate,
         ];
     }
 
@@ -168,7 +198,8 @@ class DashboardMetricsService
                 'actor_name' => $log->user->name ?? 'Sistem',
                 'auditable_type' => class_basename($log->auditable_type),
                 'auditable_id' => $log->auditable_id,
-                'created_at_label' => $log->created_at?->setTimezone(ReportFilter::LOCAL_TIMEZONE)->format('d M Y H:i').' WIB',
+                'ip_address' => $log->ip_address,
+                'created_at_label' => $log->created_at?->setTimezone(ReportFilter::LOCAL_TIMEZONE)->format('d M Y, H:i'),
             ])
             ->values()
             ->all();

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\FacilityImage;
 use App\Services\Report\DashboardMetricsService;
 use App\Services\Report\ReportFilter;
 use App\Services\Report\ReportService;
@@ -31,13 +32,35 @@ class DashboardController extends Controller
         }
 
         $filter = ReportFilter::lastDays($days);
+        $facilityUtilization = $this->reportService->getFacilityUtilization($filter, 5);
+        $facilityIds = array_column($facilityUtilization, 'facility_id');
+
+        $coverUrls = $facilityIds !== []
+            ? FacilityImage::query()
+                ->whereIn('facility_id', $facilityIds)
+                ->where('is_cover', true)
+                ->get()
+                ->mapWithKeys(fn (FacilityImage $img): array => [$img->facility_id => $img->publicUrl()])
+                ->all()
+            : [];
+
+        $facilityUtilization = array_map(
+            fn (array $item): array => array_merge($item, [
+                'cover_url' => $coverUrls[$item['facility_id']] ?? null,
+            ]),
+            $facilityUtilization,
+        );
 
         return Inertia::render('Admin/Dashboard', [
             'days' => $days,
             'periodLabel' => $filter->periodLabel(),
+            'exportParams' => [
+                'from' => $filter->from,
+                'to' => $filter->to,
+            ],
             'metrics' => $this->metricsService->getSummary($filter),
             'dailyTrend' => $this->reportService->getDailyTrend($filter),
-            'facilityUtilization' => $this->reportService->getFacilityUtilization($filter, 5),
+            'facilityUtilization' => $facilityUtilization,
             'recentPending' => $this->metricsService->getRecentPending(5),
             'recentAuditLogs' => $this->metricsService->getRecentAuditLogs(8),
         ]);

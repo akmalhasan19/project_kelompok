@@ -86,9 +86,9 @@ export default function NotificationsIndex({
                 <button
                     type="button"
                     onClick={() => setFilter(false)}
-                    className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                         !filters.unread
-                            ? 'bg-[#1D4ED8] text-white'
+                            ? 'bg-[#1D4ED8] text-white shadow-sm'
                             : 'border border-[#E2E8F0] bg-white text-[#475569] hover:bg-slate-50'
                     }`}
                 >
@@ -97,9 +97,9 @@ export default function NotificationsIndex({
                 <button
                     type="button"
                     onClick={() => setFilter(true)}
-                    className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${
+                    className={`rounded-full px-4 py-2 text-xs font-semibold transition sm:text-sm ${
                         filters.unread
-                            ? 'bg-[#1D4ED8] text-white'
+                            ? 'bg-[#1D4ED8] text-white shadow-sm'
                             : 'border border-[#E2E8F0] bg-white text-[#475569] hover:bg-slate-50'
                     }`}
                 >

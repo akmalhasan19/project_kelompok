@@ -1,8 +1,76 @@
-import BadgeStatus from '@/Components/BadgeStatus';
 import CancelReservationModal from '@/Components/Booking/CancelReservationModal';
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
+
+const STATUS_BADGE_MAP = {
+    pending: {
+        label: 'Menunggu Persetujuan',
+        bg: 'bg-[#FEF3C7]',
+        text: 'text-[#B45309]',
+        dot: 'bg-[#F59E0B]',
+    },
+    approved: {
+        label: 'Disetujui',
+        bg: 'bg-[#DCFCE7]',
+        text: 'text-[#15803D]',
+        dot: 'bg-[#10B981]',
+    },
+    checked_in: {
+        label: 'Sedang Berlangsung',
+        bg: 'bg-[#DBEAFE]',
+        text: 'text-[#1D4ED8]',
+        dot: 'bg-[#2563EB]',
+    },
+    completed: {
+        label: 'Selesai',
+        bg: 'bg-[#D1FAE5]',
+        text: 'text-[#047857]',
+        dot: 'bg-[#10B981]',
+    },
+    cancelled: {
+        label: 'Dibatalkan',
+        bg: 'bg-slate-100',
+        text: 'text-[#475569]',
+        dot: 'bg-slate-400',
+    },
+    rejected: {
+        label: 'Ditolak',
+        bg: 'bg-red-50',
+        text: 'text-[#B91C1C]',
+        dot: 'bg-[#EF4444]',
+    },
+    expired: {
+        label: 'Kedaluwarsa',
+        bg: 'bg-orange-50',
+        text: 'text-[#C2410C]',
+        dot: 'bg-[#F97316]',
+    },
+    no_show: {
+        label: 'Tidak Hadir',
+        bg: 'bg-red-50',
+        text: 'text-[#991B1B]',
+        dot: 'bg-[#DC2626]',
+    },
+};
+
+function StatusPill({ status, fallbackLabel }) {
+    const cfg = STATUS_BADGE_MAP[status] ?? {
+        label: fallbackLabel ?? status,
+        bg: 'bg-slate-100',
+        text: 'text-[#475569]',
+        dot: 'bg-slate-400',
+    };
+
+    return (
+        <span
+            className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1 text-sm font-semibold ${cfg.bg} ${cfg.text}`}
+        >
+            <span className={`h-2 w-2 rounded-full ${cfg.dot}`} />
+            <span>{cfg.label}</span>
+        </span>
+    );
+}
 
 export default function BookingShow({
     reservation,
@@ -12,6 +80,9 @@ export default function BookingShow({
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [checkingIn, setCheckingIn] = useState(false);
     const isRoom = reservation.resource_type === 'interval';
+    const formattedCode = reservation.code?.startsWith('#')
+        ? reservation.code
+        : `#${reservation.code}`;
 
     const handleCheckIn = () => {
         if (checkingIn) {
@@ -29,164 +100,343 @@ export default function BookingShow({
         );
     };
 
-    return (
-        <AppLayout title={`Reservasi ${reservation.code}`}>
-            <Head title={`Reservasi ${reservation.code}`} />
+    const showWaitingCheckInStep =
+        reservation.status === 'approved' && !reservation.checked_in_at_local;
 
-            <nav className="mb-4 text-sm">
+    return (
+        <AppLayout title={`Detail Reservasi ${formattedCode}`}>
+            <Head title={`Detail Reservasi ${formattedCode}`} />
+
+            {/* Breadcrumb */}
+            <nav
+                aria-label="Breadcrumb"
+                className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#64748B] sm:text-sm"
+            >
+                <Link
+                    href={route('home')}
+                    aria-label="Beranda"
+                    className="inline-flex items-center text-[#64748B] transition hover:text-[#1D4ED8]"
+                >
+                    <svg
+                        aria-hidden="true"
+                        className="h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    >
+                        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
+                    </svg>
+                </Link>
+                <span aria-hidden="true" className="text-slate-300">
+                    ›
+                </span>
                 <Link
                     href={route('bookings.index')}
-                    className="font-medium text-[#1D4ED8] hover:text-[#1E40AF]"
+                    className="transition hover:text-[#1D4ED8]"
                 >
-                    ← Kembali ke Reservasi Saya
+                    Booking Saya
                 </Link>
+                <span aria-hidden="true" className="text-slate-300">
+                    ›
+                </span>
+                <span className="font-semibold text-[#0F172A]">
+                    Detail Reservasi
+                </span>
             </nav>
 
-            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div>
-                        <p className="font-mono text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                            {reservation.code}
-                        </p>
-                        <h1 className="mt-1 text-2xl font-bold text-[#0F172A]">
-                            {reservation.resource_name}
-                        </h1>
-                        {reservation.location && (
-                            <p className="mt-1 text-sm text-[#475569]">
-                                {reservation.location}
-                            </p>
-                        )}
-                    </div>
+            {/* Title & Top Action Bar */}
+            <div className="mt-3">
+                <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-[28px]">
+                    Detail Reservasi {formattedCode}
+                </h1>
 
-                    <div className="flex flex-col items-start gap-2 sm:items-end">
-                        <BadgeStatus
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <StatusPill
                             status={reservation.status}
-                            label={reservation.status_label}
-                            className="text-sm"
+                            fallbackLabel={reservation.status_label}
                         />
                         {reservation.status === 'pending' &&
                             reservation.expires_at_local && (
-                                <p className="text-xs text-[#B45309]">
-                                    Batas approval:{' '}
-                                    {reservation.expires_at_local}
-                                </p>
+                                <span className="text-xs font-medium text-[#B45309]">
+                                    Batas approval: {reservation.expires_at_local}
+                                </span>
                             )}
                     </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {permissions.can_check_in && (
+                            <button
+                                type="button"
+                                disabled={checkingIn}
+                                onClick={handleCheckIn}
+                                className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:opacity-60"
+                            >
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                    <polyline points="22 4 12 14.01 9 11.01" />
+                                </svg>
+                                <span>
+                                    {checkingIn
+                                        ? 'Memproses Check-in…'
+                                        : 'Check-in Sekarang'}
+                                </span>
+                            </button>
+                        )}
+
+                        {permissions.can_cancel && (
+                            <button
+                                type="button"
+                                onClick={() => setShowCancelModal(true)}
+                                className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#B91C1C] transition hover:bg-red-50"
+                            >
+                                {permissions.is_force_cancel
+                                    ? 'Force-Cancel Reservasi (Admin)'
+                                    : 'Batalkan Reservasi'}
+                            </button>
+                        )}
+                    </div>
                 </div>
-            </section>
+            </div>
 
-            <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-                <div className="space-y-6">
-                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                        <h2 className="text-base font-bold text-[#0F172A]">
-                            Detail jadwal &amp; peserta
-                        </h2>
+            {/* Main 2-Column Layout */}
+            <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1.15fr_1fr]">
+                {/* Left Column: Detail Info Card */}
+                <section className="flex flex-col justify-between rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+                    <div className="divide-y divide-[#F1F5F9]">
+                        {/* Fasilitas / Kantin */}
+                        <div className="flex items-start gap-4 pb-4">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D4ED8]">
+                                {isRoom ? (
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-5 w-5"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M3 21h18" />
+                                        <path d="M5 21V7l8-4v18" />
+                                        <path d="M19 21V11l-6-4" />
+                                    </svg>
+                                ) : (
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-5 w-5"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                                        <path d="M7 2v20" />
+                                        <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                                    </svg>
+                                )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                                <p className="text-xs font-medium text-[#64748B]">
+                                    {isRoom ? 'Fasilitas' : 'Kantin & Meja'}
+                                </p>
+                                <p className="mt-0.5 text-base font-bold text-[#0F172A]">
+                                    {reservation.resource_name}
+                                </p>
+                                {reservation.location && (
+                                    <p className="mt-0.5 text-sm text-[#475569]">
+                                        {reservation.location}
+                                    </p>
+                                )}
+                                {isRoom && reservation.facility && (
+                                    <p className="mt-1 text-xs text-[#64748B]">
+                                        Kode: {reservation.facility.code}
+                                        {reservation.facility.type
+                                            ? ` · ${reservation.facility.type}`
+                                            : ''}
+                                        {` · Kapasitas maks ${reservation.facility.capacity} orang`}
+                                    </p>
+                                )}
+                                {!isRoom && reservation.canteen && (
+                                    <p className="mt-1 text-xs text-[#64748B]">
+                                        Meja {reservation.canteen.table_code} (
+                                        {reservation.canteen.seat_count} kursi)
+                                        {reservation.canteen.zone
+                                            ? ` · ${reservation.canteen.zone}`
+                                            : ''}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
 
-                        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                            <div>
-                                <dt className="text-xs text-[#475569]">
-                                    Tanggal layanan
-                                </dt>
-                                <dd className="mt-0.5 font-semibold text-[#0F172A]">
-                                    {reservation.service_date_label}
-                                </dd>
+                        {/* Tanggal & Waktu */}
+                        <div className="flex items-start gap-4 py-4">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D4ED8]">
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-5 w-5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <rect
+                                        x="3"
+                                        y="4"
+                                        width="18"
+                                        height="18"
+                                        rx="2"
+                                    />
+                                    <path d="M16 2v4M8 2v4M3 10h18" />
+                                </svg>
                             </div>
                             <div>
-                                <dt className="text-xs text-[#475569]">
-                                    Waktu (Asia/Jakarta)
-                                </dt>
-                                <dd className="mt-0.5 font-semibold text-[#0F172A]">
+                                <p className="text-xs font-medium text-[#64748B]">
+                                    Tanggal &amp; Waktu
+                                </p>
+                                <p className="mt-0.5 text-base font-bold text-[#0F172A]">
+                                    {reservation.service_date_full_label ??
+                                        reservation.service_date_label}
+                                </p>
+                                <p className="mt-0.5 text-sm text-[#475569]">
                                     {reservation.time_range_label}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-[#475569]">
-                                    Jumlah peserta
-                                </dt>
-                                <dd className="mt-0.5 font-semibold text-[#0F172A]">
-                                    {reservation.participant_count} orang
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-xs text-[#475569]">
-                                    Penanggung jawab
-                                </dt>
-                                <dd className="mt-0.5 font-semibold text-[#0F172A]">
-                                    {reservation.contact_name ?? '—'}
-                                    {reservation.contact_phone
-                                        ? ` (${reservation.contact_phone})`
+                                    {reservation.duration_label
+                                        ? ` (${reservation.duration_label})`
                                         : ''}
-                                </dd>
+                                </p>
                             </div>
-                            {isRoom && reservation.facility && (
-                                <>
-                                    <div>
-                                        <dt className="text-xs text-[#475569]">
-                                            Kode &amp; tipe fasilitas
-                                        </dt>
-                                        <dd className="mt-0.5 font-semibold text-[#0F172A]">
-                                            {reservation.facility.code}
-                                            {reservation.facility.type
-                                                ? ` · ${reservation.facility.type}`
-                                                : ''}
-                                        </dd>
-                                    </div>
-                                    <div>
-                                        <dt className="text-xs text-[#475569]">
-                                            Kapasitas ruangan
-                                        </dt>
-                                        <dd className="mt-0.5 font-semibold text-[#0F172A]">
-                                            Maks {reservation.facility.capacity}{' '}
-                                            orang
-                                        </dd>
-                                    </div>
-                                </>
-                            )}
-                            {!isRoom && reservation.canteen && (
-                                <>
-                                    <div>
-                                        <dt className="text-xs text-[#475569]">
-                                            Meja &amp; zona
-                                        </dt>
-                                        <dd className="mt-0.5 font-semibold text-[#0F172A]">
-                                            Meja{' '}
-                                            {reservation.canteen.table_code} (
-                                            {reservation.canteen.seat_count}{' '}
-                                            kursi)
-                                            {reservation.canteen.zone
-                                                ? ` · ${reservation.canteen.zone}`
-                                                : ''}
-                                        </dd>
-                                    </div>
-                                    <div>
-                                        <dt className="text-xs text-[#475569]">
-                                            Grace no-show
-                                        </dt>
-                                        <dd className="mt-0.5 font-semibold text-[#0F172A]">
-                                            {
-                                                reservation.canteen
-                                                    .no_show_grace_minutes
-                                            }{' '}
-                                            menit setelah mulai
-                                        </dd>
-                                    </div>
-                                </>
-                            )}
-                        </dl>
+                        </div>
 
-                        {reservation.purpose && (
-                            <div className="mt-4 border-t border-[#E2E8F0] pt-4">
-                                <p className="text-xs text-[#475569]">
-                                    Tujuan / Catatan
+                        {/* Tujuan Kegiatan */}
+                        <div className="flex items-start gap-4 py-4">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D4ED8]">
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-5 w-5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <circle cx="12" cy="12" r="10" />
+                                    <circle cx="12" cy="12" r="6" />
+                                    <circle cx="12" cy="12" r="2" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p className="text-xs font-medium text-[#64748B]">
+                                    Tujuan Kegiatan
                                 </p>
-                                <p className="mt-1 text-sm text-[#0F172A]">
-                                    {reservation.purpose}
+                                <p className="mt-0.5 text-base font-bold text-[#0F172A]">
+                                    {reservation.purpose ||
+                                        'Reservasi fasilitas kampus'}
                                 </p>
+                            </div>
+                        </div>
+
+                        {/* Kontak & Peserta */}
+                        <div className="flex items-start gap-4 pt-4">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D4ED8]">
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-5 w-5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                            </div>
+                            <div>
+                                <p className="text-xs font-medium text-[#64748B]">
+                                    Kontak &amp; Peserta
+                                </p>
+                                <p className="mt-0.5 text-base font-bold text-[#0F172A]">
+                                    {reservation.contact_phone ||
+                                        reservation.contact_name ||
+                                        '—'}
+                                </p>
+                                <p className="mt-0.5 text-xs text-[#475569]">
+                                    {reservation.contact_name
+                                        ? `${reservation.contact_name} · `
+                                        : ''}
+                                    {reservation.participant_count} orang
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Bottom Info / Status Banner */}
+                    <div className="mt-5 space-y-3">
+                        {reservation.checked_in_at_local && (
+                            <div className="flex items-start gap-3 rounded-xl border border-indigo-200 bg-indigo-50/80 p-4 text-sm text-indigo-900">
+                                <svg
+                                    aria-hidden="true"
+                                    className="mt-0.5 h-5 w-5 shrink-0 text-indigo-600"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                    <polyline points="22 4 12 14.01 9 11.01" />
+                                </svg>
+                                <div>
+                                    <p className="font-semibold">
+                                        Sudah Check-in
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-indigo-700">
+                                        Dicatat pada{' '}
+                                        {reservation.checked_in_at_local}
+                                    </p>
+                                </div>
                             </div>
                         )}
 
+                        {!permissions.can_check_in &&
+                            permissions.check_in_blocked_reason && (
+                                <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-[#1E3A8A]">
+                                    <svg
+                                        aria-hidden="true"
+                                        className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                    </svg>
+                                    <div>
+                                        <p className="font-semibold text-[#1D4ED8]">
+                                            Status Check-in
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-[#475569]">
+                                            {
+                                                permissions.check_in_blocked_reason
+                                            }
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
                         {reservation.cancellation_reason && (
-                            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+                            <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm">
                                 <p className="text-xs font-semibold text-[#475569]">
                                     Alasan pembatalan
                                     {reservation.cancelled_at_local
@@ -200,7 +450,7 @@ export default function BookingShow({
                         )}
 
                         {reservation.rejection_reason && (
-                            <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm">
+                            <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm">
                                 <p className="text-xs font-semibold text-[#B91C1C]">
                                     Alasan penolakan
                                 </p>
@@ -209,155 +459,188 @@ export default function BookingShow({
                                 </p>
                             </div>
                         )}
-                    </section>
 
-                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                        <h2 className="text-base font-bold text-[#0F172A]">
-                            Riwayat status
-                        </h2>
-
-                        {histories.length === 0 ? (
-                            <p className="mt-3 text-sm text-[#475569]">
-                                Belum ada catatan riwayat status.
-                            </p>
-                        ) : (
-                            <ol className="mt-4 space-y-4 border-l-2 border-[#E2E8F0] pl-4">
-                                {histories.map((entry) => (
-                                    <li key={entry.id} className="relative">
-                                        <span
-                                            aria-hidden="true"
-                                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-[#1D4ED8]"
+                        {!reservation.checked_in_at_local &&
+                            !permissions.check_in_blocked_reason &&
+                            !reservation.cancellation_reason &&
+                            !reservation.rejection_reason && (
+                                <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-xs text-[#475569]">
+                                    <svg
+                                        aria-hidden="true"
+                                        className="mt-0.5 h-4 w-4 shrink-0 text-[#1D4ED8]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <circle cx="12" cy="12" r="10" />
+                                        <line x1="12" y1="16" x2="12" y2="12" />
+                                        <line
+                                            x1="12"
+                                            y1="8"
+                                            x2="12.01"
+                                            y2="8"
                                         />
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <BadgeStatus
-                                                status={entry.to_status}
-                                                label={entry.to_label}
-                                            />
-                                            <span className="text-xs text-[#475569]">
-                                                {entry.created_at_local}
-                                            </span>
-                                        </div>
-                                        <p className="mt-1 text-xs text-[#475569]">
-                                            Oleh:{' '}
-                                            <strong className="text-[#0F172A]">
-                                                {entry.actor_name}
-                                            </strong>
-                                        </p>
-                                        {entry.reason && (
-                                            <p className="mt-1 text-sm text-[#0F172A]">
-                                                {entry.reason}
-                                            </p>
-                                        )}
-                                    </li>
-                                ))}
-                            </ol>
-                        )}
-                    </section>
-                </div>
-
-                <aside className="space-y-5">
-                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                        <h2 className="text-base font-bold text-[#0F172A]">
-                            Tindakan reservasi
-                        </h2>
-
-                        <div className="mt-4 space-y-3">
-                            {permissions.can_check_in && (
-                                <button
-                                    type="button"
-                                    disabled={checkingIn}
-                                    onClick={handleCheckIn}
-                                    className="w-full rounded-lg bg-[#15803D] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 disabled:opacity-60"
-                                >
-                                    {checkingIn
-                                        ? 'Memproses check-in…'
-                                        : 'Check-in Sekarang'}
-                                </button>
-                            )}
-
-                            {!permissions.can_check_in &&
-                                permissions.check_in_blocked_reason && (
-                                    <div className="rounded-xl border border-blue-200 bg-blue-50/60 p-3 text-xs text-[#1D4ED8]">
-                                        <p className="font-semibold">
-                                            Status Check-in
-                                        </p>
-                                        <p className="mt-1 text-[#475569]">
-                                            {
-                                                permissions.check_in_blocked_reason
-                                            }
-                                        </p>
-                                    </div>
-                                )}
-
-                            {reservation.checked_in_at_local && (
-                                <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-xs text-indigo-800">
-                                    <p className="font-semibold">
-                                        Sudah Check-in
-                                    </p>
-                                    <p className="mt-0.5">
-                                        Dicatat pada{' '}
-                                        {reservation.checked_in_at_local}
+                                    </svg>
+                                    <p>
+                                        Simpan kode{' '}
+                                        <strong className="font-mono text-[#0F172A]">
+                                            {formattedCode}
+                                        </strong>{' '}
+                                        sebagai bukti reservasi. Pembatalan
+                                        diperbolehkan maksimal{' '}
+                                        {permissions.cutoff_hours ?? 2} jam
+                                        sebelum jadwal mulai.
                                     </p>
                                 </div>
                             )}
+                    </div>
+                </section>
 
-                            {permissions.can_cancel ? (
-                                <button
-                                    type="button"
-                                    onClick={() => setShowCancelModal(true)}
-                                    className="w-full rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm font-semibold text-[#B91C1C] transition hover:bg-red-100"
-                                >
-                                    {permissions.is_force_cancel
-                                        ? 'Force-Cancel Reservasi (Admin)'
-                                        : 'Batalkan Reservasi'}
-                                </button>
-                            ) : (
-                                permissions.cancel_blocked_reason && (
-                                    <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-[#475569]">
-                                        <p className="font-semibold text-[#0F172A]">
-                                            Pembatalan tidak tersedia
-                                        </p>
-                                        <p className="mt-1">
-                                            {permissions.cancel_blocked_reason}
-                                        </p>
-                                    </div>
-                                )
-                            )}
+                {/* Right Column: Riwayat Status & Cover Photo */}
+                <div className="space-y-5">
+                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
+                        <h2 className="text-base font-bold text-[#0F172A]">
+                            Riwayat Status
+                        </h2>
 
-                            <Link
-                                href={route('bookings.create', {
-                                    resource_type: isRoom
-                                        ? 'interval'
-                                        : 'table_slot',
+                        {histories.length === 0 ? (
+                            <p className="mt-4 text-sm text-[#64748B]">
+                                Belum ada catatan riwayat status.
+                            </p>
+                        ) : (
+                            <ol className="mt-5 space-y-5">
+                                {histories.map((entry, idx) => {
+                                    const hasNext =
+                                        idx < histories.length - 1 ||
+                                        showWaitingCheckInStep;
+                                    const titleText =
+                                        entry.from_status === null
+                                            ? `Dibuat oleh ${entry.actor_name}`
+                                            : `${entry.to_label} oleh ${entry.actor_name}`;
+
+                                    return (
+                                        <li
+                                            key={entry.id}
+                                            className="relative flex items-start gap-3.5"
+                                        >
+                                            {hasNext && (
+                                                <span
+                                                    aria-hidden="true"
+                                                    className="absolute left-[11px] top-7 h-[calc(100%+4px)] w-0.5 bg-[#10B981]/40"
+                                                />
+                                            )}
+                                            <span
+                                                aria-hidden="true"
+                                                className="relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#059669] text-white shadow-sm"
+                                            >
+                                                <svg
+                                                    className="h-3.5 w-3.5"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="3"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                >
+                                                    <polyline points="20 6 9 17 4 12" />
+                                                </svg>
+                                            </span>
+                                            <div className="min-w-0 flex-1">
+                                                <p className="text-sm font-bold text-[#0F172A]">
+                                                    {titleText}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-[#64748B]">
+                                                    {entry.created_at_local}
+                                                </p>
+                                                {entry.reason && (
+                                                    <p className="mt-1 rounded-lg bg-slate-50 px-2.5 py-1.5 text-xs text-[#475569]">
+                                                        {entry.reason}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </li>
+                                    );
                                 })}
-                                className="block w-full rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-center text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50"
-                            >
-                                Buat Reservasi Baru
-                            </Link>
-                        </div>
+
+                                {showWaitingCheckInStep && (
+                                    <li className="relative flex items-start gap-3.5">
+                                        <span
+                                            aria-hidden="true"
+                                            className="relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[#1D4ED8] bg-white"
+                                        >
+                                            <span className="h-2 w-2 rounded-full bg-[#1D4ED8]" />
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="text-sm font-bold text-[#0F172A]">
+                                                Menunggu Check-in
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-[#64748B]">
+                                                Check-in dapat dilakukan mulai
+                                                30 menit sebelum jadwal.
+                                            </p>
+                                        </div>
+                                    </li>
+                                )}
+                            </ol>
+                        )}
                     </section>
 
-                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 text-xs text-[#475569] shadow-sm">
-                        <h3 className="text-sm font-bold text-[#0F172A]">
-                            Informasi penting
-                        </h3>
-                        <ul className="mt-2.5 space-y-2">
-                            <li>
-                                • Simpan kode{' '}
-                                <strong className="font-mono text-[#0F172A]">
-                                    {reservation.code}
-                                </strong>{' '}
-                                sebagai bukti reservasi saat datang ke lokasi.
-                            </li>
-                            <li>
-                                • Pembatalan oleh pengguna hanya diperbolehkan
-                                sebelum check-in dan minimal{' '}
-                                {permissions.cutoff_hours ?? 2} jam sebelum
-                                waktu mulai.
-                            </li>
-                        </ul>
+                    {/* Facility / Canteen Photo Card */}
+                    <section className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+                        {reservation.cover_url ? (
+                            <img
+                                src={reservation.cover_url}
+                                alt={reservation.resource_name}
+                                className="h-52 w-full object-cover"
+                            />
+                        ) : (
+                            <div
+                                className={`flex h-44 w-full flex-col items-center justify-center gap-2 p-6 text-center ${
+                                    isRoom
+                                        ? 'bg-gradient-to-br from-slate-100 via-blue-50 to-slate-100 text-[#1D4ED8]/60'
+                                        : 'bg-gradient-to-br from-emerald-50 via-teal-50 to-slate-100 text-[#0F766E]/60'
+                                }`}
+                            >
+                                {isRoom ? (
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-12 w-12"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                    >
+                                        <path d="M3 21h18" />
+                                        <path d="M5 21V7l8-4v18" />
+                                        <path d="M19 21V11l-6-4" />
+                                    </svg>
+                                ) : (
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-12 w-12"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.5"
+                                    >
+                                        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                                        <path d="M7 2v20" />
+                                        <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                                    </svg>
+                                )}
+                                <p className="text-sm font-semibold text-[#0F172A]">
+                                    {reservation.resource_name}
+                                </p>
+                                {reservation.location && (
+                                    <p className="text-xs text-[#64748B]">
+                                        {reservation.location}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                     </section>
-                </aside>
+                </div>
             </div>
 
             <CancelReservationModal

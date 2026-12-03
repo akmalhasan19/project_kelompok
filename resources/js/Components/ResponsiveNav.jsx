@@ -49,44 +49,87 @@ export function DesktopSidebar({
     };
 
     const primaryLinks = [
-        { label: 'Dashboard', href: route('dashboard') },
-        { label: 'Katalog Fasilitas', href: route('facilities.index') },
-        { label: 'Katalog Kantin', href: route('canteens.index') },
-        { label: 'Reservasi Saya', href: route('bookings.index') },
+        {
+            label: 'Dashboard',
+            href: route('dashboard'),
+            icon: 'M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z',
+        },
+        {
+            label: 'Katalog Fasilitas',
+            href: route('facilities.index'),
+            icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4',
+        },
+        {
+            label: 'Katalog Kantin',
+            href: route('canteens.index'),
+            icon: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
+        },
+        {
+            label: 'Reservasi Saya',
+            href: route('bookings.index'),
+            icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+        },
         {
             label: 'Notifikasi',
             href: route('notifications.index'),
             badge: unreadNotificationsCount,
+            icon: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
         },
     ];
 
     const managerLinks = canApprove
         ? [
-              { label: 'Dashboard Manager', href: route('manager.index') },
+              {
+                  label: 'Dashboard Manager',
+                  href: route('manager.index'),
+                  icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+              },
               {
                   label: 'Antrean Approval',
                   href: route('manager.reservations.index'),
+                  icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
               },
-              { label: 'Kalender', href: route('manager.calendar.index') },
-              { label: 'Blackout', href: route('manager.blackouts.index') },
+              {
+                  label: 'Kalender',
+                  href: route('manager.calendar.index'),
+                  icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+              },
+              {
+                  label: 'Blackout',
+                  href: route('manager.blackouts.index'),
+                  icon: 'M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728L5.636 5.636',
+              },
           ]
         : [];
 
     const adminLinks = isAdmin
         ? [
-              { label: 'Dashboard Admin', href: route('admin.index') },
               {
-                  label: 'Master Fasilitas',
-                  href: route('admin.facilities.index'),
+                  label: 'Overview',
+                  href: route('admin.index'),
+                  icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
               },
-              { label: 'Master Kantin', href: route('admin.canteens.index') },
-              { label: 'Laporan & CSV', href: route('admin.reports.index') },
+              {
+                  label: 'Kelola Ruangan',
+                  href: route('admin.facilities.index'),
+                  icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4',
+              },
+              {
+                  label: 'Kelola Kantin',
+                  href: route('admin.canteens.index'),
+                  icon: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
+              },
+              {
+                  label: 'Laporan & CSV',
+                  href: route('admin.reports.index'),
+                  icon: 'M18 20V10M12 20V4M6 20v-6',
+              },
           ]
         : [];
 
     const renderGroup = (heading, items) => (
         <div className="space-y-1">
-            <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#475569]">
+            <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
                 {heading}
             </p>
             {items.map((item) => {
@@ -97,13 +140,25 @@ export function DesktopSidebar({
                         key={item.href}
                         href={item.href}
                         aria-current={active ? 'page' : undefined}
-                        className={`flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm font-medium transition ${
+                        className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
                             active
-                                ? 'bg-blue-50 font-semibold text-[#1D4ED8]'
+                                ? 'bg-[#EFF6FF] font-semibold text-[#1D4ED8]'
                                 : 'text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]'
                         }`}
                     >
-                        <span className="truncate">{item.label}</span>
+                        <span className="flex min-w-0 items-center gap-2.5">
+                            {item.icon && (
+                                <NavIcon
+                                    path={item.icon}
+                                    className={`h-4 w-4 shrink-0 ${
+                                        active
+                                            ? 'text-[#1D4ED8]'
+                                            : 'text-[#64748B]'
+                                    }`}
+                                />
+                            )}
+                            <span className="truncate">{item.label}</span>
+                        </span>
                         {item.badge > 0 && (
                             <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
                                 {item.badge}
@@ -118,13 +173,38 @@ export function DesktopSidebar({
     return (
         <aside
             aria-label="Navigasi samping"
-            className="hidden w-60 shrink-0 border-r border-[#E2E8F0] bg-white lg:block"
+            className="hidden w-60 shrink-0 border-r border-[#E2E8F0] bg-white lg:flex lg:flex-col lg:justify-between"
         >
-            <nav className="sticky top-[61px] max-h-[calc(100vh-61px)] space-y-6 overflow-y-auto p-4">
-                {renderGroup('Menu Utama', primaryLinks)}
-                {managerLinks.length > 0 &&
-                    renderGroup('Pengelola', managerLinks)}
-                {adminLinks.length > 0 && renderGroup('Admin', adminLinks)}
+            <nav className="sticky top-[61px] flex max-h-[calc(100vh-61px)] flex-1 flex-col justify-between overflow-y-auto p-4">
+                <div className="space-y-6">
+                    {adminLinks.length > 0 && renderGroup('Admin', adminLinks)}
+                    {managerLinks.length > 0 &&
+                        renderGroup('Pengelola', managerLinks)}
+                    {renderGroup('Menu Utama', primaryLinks)}
+                </div>
+
+                <div className="mt-6 rounded-2xl border border-[#E2E8F0]/80 bg-[#F8FAFC] p-4 text-center">
+                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#1D4ED8]">
+                        <svg
+                            aria-hidden="true"
+                            className="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.8"
+                        >
+                            <path d="M3 21h18" />
+                            <path d="M5 21V7l8-4v18" />
+                            <path d="M19 21V11l-6-4" />
+                        </svg>
+                    </div>
+                    <p className="mt-2 text-xs font-bold text-[#0F172A]">
+                        CampusSpace
+                    </p>
+                    <p className="mt-0.5 text-[11px] leading-tight text-[#64748B]">
+                        Smart Booking, Better Campus Life
+                    </p>
+                </div>
             </nav>
         </aside>
     );

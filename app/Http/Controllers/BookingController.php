@@ -38,21 +38,28 @@ class BookingController extends Controller
     /**
      * Daftar riwayat reservasi milik pengguna yang sedang login.
      */
-    public function index(Request $request): Response
-    {
+    public function index(
+        Request $request,
+        CancelReservationAction $cancelAction,
+        CheckInReservationAction $checkInAction,
+    ): Response {
+        $user = $request->user();
         $statusFilter = $this->validStatusFilter($request->query('status'));
         $fromFilter = $this->validDateFilter($request->query('from'));
         $toFilter = $this->validDateFilter($request->query('to'));
 
+        $baseRelations = [
+            'facility:id,building_id,code,name,capacity',
+            'facility.building:id,name',
+            'facility.coverImage',
+            'canteenTable:id,canteen_id,code,seat_count,zone',
+            'canteenTable.canteen:id,code,name,location,no_show_grace_minutes',
+            'timeSlot:id,label,start_time,end_time',
+        ];
+
         $query = Reservation::query()
-            ->where('user_id', $request->user()->getKey())
-            ->with([
-                'facility:id,building_id,code,name,capacity',
-                'facility.building:id,name',
-                'canteenTable:id,canteen_id,code,seat_count,zone',
-                'canteenTable.canteen:id,code,name,location',
-                'timeSlot:id,label,start_time,end_time',
-            ])
+            ->where('user_id', $user->getKey())
+            ->with($baseRelations)
             ->latest('starts_at');
 
         if ($statusFilter !== null) {
@@ -70,7 +77,83 @@ class BookingController extends Controller
         $reservations = $query
             ->paginate(15)
             ->withQueryString()
-            ->through(fn (Reservation $reservation): array => $this->summaryPayload($reservation));
+            ->through(function (Reservation $reservation) use ($user, $cancelAction, $checkInAction): array {
+                $payload = $this->summaryPayload($reservation);
+                $cancelCheck = $cancelAction->canCancel($reservation, $user);
+                $checkInCheck = $checkInAction->canCheckIn($reservation);
+
+                return array_merge($payload, [
+                    'can_cancel' => $user->can('cancel', $reservation) && $cancelCheck['allowed'],
+                    'can_check_in' => $user->can('checkIn', $reservation) && $checkInCheck['allowed'],
+                ]);
+            });
+
+        $rawCounts = Reservation::query()
+            ->where('user_id', $user->getKey())
+            ->selectRaw('status, COUNT(*) as total')
+            ->groupBy('status')
+            ->pluck('total', 'status')
+            ->map(fn ($count): int => (int) $count)
+            ->all();
+
+        $statusCounts = [
+            'all' => array_sum($rawCounts),
+            ReservationStatus::Pending->value => $rawCounts[ReservationStatus::Pending->value] ?? 0,
+            ReservationStatus::Approved->value => $rawCounts[ReservationStatus::Approved->value] ?? 0,
+            ReservationStatus::CheckedIn->value => $rawCounts[ReservationStatus::CheckedIn->value] ?? 0,
+            ReservationStatus::Completed->value => $rawCounts[ReservationStatus::Completed->value] ?? 0,
+            ReservationStatus::Cancelled->value => $rawCounts[ReservationStatus::Cancelled->value] ?? 0,
+            ReservationStatus::Rejected->value => $rawCounts[ReservationStatus::Rejected->value] ?? 0,
+            ReservationStatus::Expired->value => $rawCounts[ReservationStatus::Expired->value] ?? 0,
+            ReservationStatus::NoShow->value => $rawCounts[ReservationStatus::NoShow->value] ?? 0,
+        ];
+
+        $nowLocal = CarbonImmutable::now(self::LOCAL_TIMEZONE);
+        $weekStartUtc = $nowLocal->startOfWeek()->utc();
+        $weekEndUtc = $nowLocal->endOfWeek()->utc();
+
+        $weeklyActiveCount = Reservation::query()
+            ->where('user_id', $user->getKey())
+            ->whereIn('status', [
+                ReservationStatus::Pending->value,
+                ReservationStatus::Approved->value,
+                ReservationStatus::CheckedIn->value,
+            ])
+            ->whereBetween('starts_at', [$weekStartUtc, $weekEndUtc])
+            ->count();
+
+        $nearestModel = Reservation::query()
+            ->where('user_id', $user->getKey())
+            ->whereIn('status', [
+                ReservationStatus::Approved->value,
+                ReservationStatus::CheckedIn->value,
+                ReservationStatus::Pending->value,
+            ])
+            ->where('ends_at', '>=', CarbonImmutable::now('UTC'))
+            ->with($baseRelations)
+            ->orderByRaw("CASE status WHEN 'approved' THEN 0 WHEN 'checked_in' THEN 1 ELSE 2 END")
+            ->orderBy('starts_at')
+            ->first();
+
+        $nearestReservation = null;
+
+        if ($nearestModel !== null) {
+            $nearestSummary = $this->summaryPayload($nearestModel);
+            $nearestStartLocal = $nearestModel->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
+            $nearestCheckIn = $checkInAction->canCheckIn($nearestModel);
+
+            $nearestReservation = [
+                'id' => $nearestModel->getKey(),
+                'code' => $nearestModel->code,
+                'resource_name' => $nearestSummary['resource_name'],
+                'service_date_label' => $nearestSummary['service_date_label'],
+                'time_range_label' => $nearestSummary['time_range_label'],
+                'is_today' => $nearestStartLocal?->isSameDay($nowLocal) ?? false,
+                'start_time_label' => $nearestStartLocal?->format('H:i').' WIB',
+                'status' => $nearestModel->status->value,
+                'can_check_in' => $user->can('checkIn', $nearestModel) && $nearestCheckIn['allowed'],
+            ];
+        }
 
         return Inertia::render('Bookings/Index', [
             'reservations' => $reservations,
@@ -86,6 +169,13 @@ class BookingController extends Controller
                 ])
                 ->values()
                 ->all(),
+            'summary' => [
+                'status_counts' => $statusCounts,
+                'active_count' => $weeklyActiveCount,
+                'weekly_quota_limit' => 3,
+                'pending_count' => $statusCounts[ReservationStatus::Pending->value],
+                'nearest_reservation' => $nearestReservation,
+            ],
         ]);
     }
 
@@ -180,6 +270,7 @@ class BookingController extends Controller
             'facility:id,building_id,facility_type_id,code,name,capacity,buffer_minutes,requires_approval',
             'facility.building:id,name,address',
             'facility.facilityType:id,name',
+            'facility.coverImage',
             'canteenTable:id,canteen_id,code,seat_count,zone',
             'canteenTable.canteen:id,code,name,location,no_show_grace_minutes',
             'timeSlot:id,label,start_time,end_time',
@@ -377,6 +468,18 @@ class BookingController extends Controller
         $startLocal = $reservation->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
         $endLocal = $reservation->ends_at?->setTimezone(self::LOCAL_TIMEZONE);
 
+        $durationMinutes = $startLocal && $endLocal
+            ? (int) $startLocal->diffInMinutes($endLocal)
+            : null;
+        $durationLabel = null;
+        if ($durationMinutes !== null && $durationMinutes > 0) {
+            $hours = intdiv($durationMinutes, 60);
+            $mins = $durationMinutes % 60;
+            $durationLabel = $hours > 0 && $mins === 0
+                ? "{$hours} Jam"
+                : ($hours > 0 ? "{$hours} Jam {$mins} Menit" : "{$mins} Menit");
+        }
+
         return [
             'id' => $reservation->getKey(),
             'code' => $reservation->code,
@@ -384,18 +487,22 @@ class BookingController extends Controller
             'resource_name' => $isRoom
                 ? ($reservation->facility->name ?? 'Fasilitas')
                 : sprintf(
-                    '%s — Meja %s',
+                    '%s · Meja %s',
                     $reservation->canteenTable->canteen->name ?? 'Kantin',
                     $reservation->canteenTable->code ?? '-',
                 ),
             'location' => $isRoom
                 ? $reservation->facility?->building?->name
                 : $reservation->canteenTable?->canteen?->location,
+            'cover_url' => $isRoom ? $reservation->facility?->coverImage?->publicUrl() : null,
             'service_date' => $reservation->service_date?->toDateString(),
             'service_date_label' => $startLocal?->format('d M Y') ?? $reservation->service_date?->format('d M Y'),
+            'service_date_full_label' => $startLocal?->locale('id')->translatedFormat('l, j M Y')
+                ?? $reservation->service_date?->locale('id')->translatedFormat('l, j M Y'),
             'time_range_label' => $startLocal && $endLocal
-                ? $startLocal->format('H:i').'–'.$endLocal->format('H:i').' WIB'
+                ? $startLocal->format('H:i').' – '.$endLocal->format('H:i').' WIB'
                 : ($reservation->timeSlot->label ?? '—'),
+            'duration_label' => $durationLabel,
             'participant_count' => $reservation->participant_count,
             'status' => $reservation->status->value,
             'status_label' => $reservation->status->label(),

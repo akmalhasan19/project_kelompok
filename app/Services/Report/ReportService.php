@@ -72,6 +72,8 @@ class ReportService
                     ReservationStatus::Completed->value,
                 ],
             )
+            ->selectRaw('SUM(CASE WHEN reservations.facility_id IS NOT NULL THEN 1 ELSE 0 END) as room_count')
+            ->selectRaw('SUM(CASE WHEN reservations.canteen_table_id IS NOT NULL THEN 1 ELSE 0 END) as canteen_count')
             ->selectRaw('SUM(CASE WHEN reservations.status = ? THEN 1 ELSE 0 END) as cancelled_count', [ReservationStatus::Cancelled->value])
             ->selectRaw('SUM(CASE WHEN reservations.status = ? THEN 1 ELSE 0 END) as no_show_count', [ReservationStatus::NoShow->value])
             ->groupBy(DB::raw('DATE(reservations.service_date)'))
@@ -85,6 +87,8 @@ class ReportService
             $byDate[$dateKey] = [
                 'total' => (int) $row->total_count,
                 'confirmed' => (int) $row->confirmed_count,
+                'room_count' => (int) $row->room_count,
+                'canteen_count' => (int) $row->canteen_count,
                 'cancelled' => (int) $row->cancelled_count,
                 'no_show' => (int) $row->no_show_count,
             ];
@@ -99,12 +103,14 @@ class ReportService
                 $series = [];
                 for ($cursor = $start; $cursor->lte($end); $cursor = $cursor->addDay()) {
                     $key = $cursor->toDateString();
-                    $entry = $byDate[$key] ?? ['total' => 0, 'confirmed' => 0, 'cancelled' => 0, 'no_show' => 0];
+                    $entry = $byDate[$key] ?? ['total' => 0, 'confirmed' => 0, 'room_count' => 0, 'canteen_count' => 0, 'cancelled' => 0, 'no_show' => 0];
                     $series[] = [
                         'date' => $key,
                         'label' => $cursor->format('d M'),
                         'total' => $entry['total'],
                         'confirmed' => $entry['confirmed'],
+                        'room_count' => $entry['room_count'],
+                        'canteen_count' => $entry['canteen_count'],
                         'cancelled' => $entry['cancelled'],
                         'no_show' => $entry['no_show'],
                     ];
@@ -121,6 +127,8 @@ class ReportService
                 'label' => CarbonImmutable::parse($dateKey, ReportFilter::LOCAL_TIMEZONE)->format('d M'),
                 'total' => $entry['total'],
                 'confirmed' => $entry['confirmed'],
+                'room_count' => $entry['room_count'],
+                'canteen_count' => $entry['canteen_count'],
                 'cancelled' => $entry['cancelled'],
                 'no_show' => $entry['no_show'],
             ];

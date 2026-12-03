@@ -42,43 +42,79 @@ export default function CancelReservationModal({
     return (
         <Modal show={show} maxWidth="md" onClose={handleClose}>
             <form onSubmit={handleSubmit} className="p-6">
-                <h2 className="text-lg font-bold text-[#0F172A]">
-                    {isForceCancel
-                        ? 'Force-Cancel Reservasi (Admin)'
-                        : 'Batalkan Reservasi'}
-                </h2>
+                <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                        <svg
+                            aria-hidden="true"
+                            className="h-5 w-5 shrink-0 text-[#DC2626]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                            <line x1="12" y1="9" x2="12" y2="13" />
+                            <line x1="12" y1="17" x2="12.01" y2="17" />
+                        </svg>
+                        <h2 className="text-lg font-bold text-[#0F172A]">
+                            {isForceCancel
+                                ? 'Force-Cancel Reservasi (Admin)'
+                                : 'Batalkan Reservasi'}
+                        </h2>
+                    </div>
 
-                <p className="mt-2 text-sm text-[#475569]">
-                    Anda akan membatalkan reservasi{' '}
-                    <strong className="text-[#0F172A]">
-                        {reservation.code}
-                    </strong>{' '}
-                    ({reservation.resource_name}).
+                    <button
+                        type="button"
+                        onClick={handleClose}
+                        disabled={processing}
+                        aria-label="Tutup modal"
+                        className="rounded-lg p-1 text-[#64748B] transition hover:bg-slate-100 hover:text-[#0F172A] disabled:opacity-50"
+                    >
+                        <svg
+                            aria-hidden="true"
+                            className="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+
+                <p className="mt-3 text-sm leading-relaxed text-[#475569]">
+                    Apakah Anda yakin ingin membatalkan reservasi ini? Reservasi
+                    yang dibatalkan tidak dapat dikembalikan.
                 </p>
 
-                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-[#B45309]">
-                    <p className="font-semibold">Konsekuensi pembatalan:</p>
-                    <ul className="mt-1 list-disc space-y-1 pl-4">
-                        <li>
-                            Status reservasi akan berubah menjadi{' '}
-                            <strong>Dibatalkan</strong> dan tidak dapat
-                            dikembalikan.
-                        </li>
-                        <li>
-                            Slot ruangan atau klaim meja kantin akan langsung
-                            dilepas agar dapat dipakai pengguna lain.
-                        </li>
-                        <li>
-                            Alasan pembatalan dicatat pada riwayat status dan
-                            audit log.
-                        </li>
-                    </ul>
-                </div>
+                {reservation?.code && (
+                    <div className="mt-2.5 inline-flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-[#334155]">
+                        <span className="font-mono font-semibold text-[#0F172A]">
+                            {reservation.code.startsWith('#')
+                                ? reservation.code
+                                : `#${reservation.code}`}
+                        </span>
+                        {reservation.resource_name && (
+                            <>
+                                <span>·</span>
+                                <span className="truncate">
+                                    {reservation.resource_name}
+                                </span>
+                            </>
+                        )}
+                    </div>
+                )}
 
                 {errors.booking && (
                     <div
                         role="alert"
-                        className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[#B91C1C]"
+                        className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[#B91C1C]"
                     >
                         {errors.booking}
                     </div>
@@ -87,10 +123,10 @@ export default function CancelReservationModal({
                 <div className="mt-4">
                     <label
                         htmlFor="cancel_reason"
-                        className="block text-sm font-medium text-[#0F172A]"
+                        className="block text-sm font-semibold text-[#0F172A]"
                     >
                         Alasan pembatalan{' '}
-                        <span className="text-[#B91C1C]">*</span>
+                        <span className="text-[#DC2626]">*</span>
                     </label>
                     <textarea
                         id="cancel_reason"
@@ -99,36 +135,36 @@ export default function CancelReservationModal({
                         required
                         minLength={5}
                         maxLength={255}
-                        placeholder="Jelaskan alasan pembatalan (minimal 5 karakter)…"
+                        placeholder="Contoh: Ada perubahan jadwal kegiatan..."
                         value={data.reason}
                         onChange={(e) => setData('reason', e.target.value)}
-                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#B91C1C] focus:ring-[#B91C1C]"
+                        className="mt-1.5 block w-full rounded-xl border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#DC2626] focus:ring-[#DC2626]"
                     />
-                    <div className="mt-1 flex items-center justify-between text-xs text-[#475569]">
+                    <div className="mt-1.5 flex items-center justify-between text-xs text-[#64748B]">
                         <span>Minimal 5 karakter</span>
                         <span>{data.reason.trim().length}/255</span>
                     </div>
                     <InputError message={errors.reason} className="mt-1" />
                 </div>
 
-                <div className="mt-6 flex items-center justify-end gap-3">
+                <div className="mt-6 grid grid-cols-2 gap-3">
                     <button
                         type="button"
                         onClick={handleClose}
                         disabled={processing}
-                        className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-medium text-[#0F172A] hover:bg-slate-50 disabled:opacity-60"
+                        className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 disabled:opacity-60"
                     >
-                        Tutup
+                        Batal
                     </button>
                     <button
                         type="submit"
                         disabled={processing || data.reason.trim().length < 5}
-                        className="rounded-lg bg-[#B91C1C] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="rounded-xl bg-[#DC2626] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                         {processing
                             ? 'Membatalkan…'
                             : isForceCancel
-                              ? 'Konfirmasi Force-Cancel'
+                              ? 'Force-Cancel'
                               : 'Ya, Batalkan Reservasi'}
                     </button>
                 </div>
