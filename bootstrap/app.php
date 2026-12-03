@@ -62,6 +62,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // agar Laravel menghasilkan URL dan cookie HTTPS.
         $middleware->trustProxies(at: '*');
 
+        $middleware->encryptCookies(except: [
+            'p10_tema',
+        ]);
+
         $middleware->web(append: [
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,

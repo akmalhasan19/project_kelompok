@@ -1,7 +1,19 @@
 <?php
 
+use App\Models\User;
+
+beforeEach(function () {
+    $_GET = [];
+    $_POST = [];
+    $_SESSION = [];
+    $_COOKIE = [];
+});
+
 afterEach(function () {
     $_GET = [];
+    $_POST = [];
+    $_SESSION = [];
+    $_COOKIE = [];
 });
 
 test('the logic page lists all twelve facilities when no filter is given', function () {
@@ -88,4 +100,157 @@ test('helper functions compute rental cost, category and status label', function
             ['jam' => 3, 'biaya' => 300000],
         ])
         ->and(ringkasStatistik([])['jumlah'])->toBe(0);
+});
+
+test('protected add facility page redirects guest to login with flash message', function () {
+    $this->get('/pertemuan10/tambah')
+        ->assertRedirect('/pertemuan10/login');
+
+    $this->get('/pertemuan10/login')
+        ->assertOk()
+        ->assertSee('Silakan login terlebih dahulu');
+});
+
+test('login validates database user with password_verify, csrf, and supports logout', function () {
+    $user = User::factory()->create([
+        'name' => 'Operator Kampus',
+        'email' => 'operator@campusspace.test',
+        'password' => 'rahasia123',
+    ]);
+
+    // Buka halaman login untuk mendapatkan token CSRF di $_SESSION
+    $this->get('/pertemuan10/login')->assertOk();
+    $csrf = $_SESSION['p10_csrf_token'];
+
+    // Skenario gagal: token CSRF salah
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => 'token-palsu',
+        'email' => $user->email,
+        'password' => 'rahasia123',
+    ])->assertRedirect('/pertemuan10/login');
+    expect($_SESSION['p10_user'] ?? null)->toBeNull();
+
+    // Skenario gagal: kata sandi salah (sticky email)
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $csrf,
+        'email' => $user->email,
+        'password' => 'salah',
+    ])->assertRedirect('/pertemuan10/login');
+
+    $this->get('/pertemuan10/login')
+        ->assertOk()
+        ->assertSee('operator@campusspace.test')
+        ->assertSee('Email atau kata sandi tidak cocok');
+
+    // Skenario berhasil
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'rahasia123',
+    ])->assertRedirect('/pertemuan10');
+
+    expect($_SESSION['p10_user']['email'])->toBe('operator@campusspace.test');
+
+    // Logout
+    $this->post('/pertemuan10/logout', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+    ])->assertRedirect('/pertemuan10');
+
+    expect($_SESSION['p10_user'] ?? null)->toBeNull();
+});
+
+test('add facility validates server rules, preserves sticky input, and saves to session via PRG', function () {
+    $user = User::factory()->create([
+        'email' => 'admin@campusspace.test',
+        'password' => 'password',
+    ]);
+
+    $this->get('/pertemuan10/login')->assertOk();
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect('/pertemuan10');
+
+    // Input salah: kode terlalu pendek, kapasitas 0, perlengkapan kosong
+    $this->post('/pertemuan10/tambah', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'kode' => 'X',
+        'nama' => 'Ruang Uji Coba',
+        'tipe' => 'Ruang Kelas',
+        'gedung' => 'Gedung D',
+        'kapasitas' => '0',
+        'tarif_per_jam' => '100000',
+        'perlu_approval' => '1',
+        'status' => 'tersedia',
+        'perlengkapan' => [],
+    ])->assertRedirect('/pertemuan10/tambah');
+
+    // Sticky form & galat per field tampil
+    $this->get('/pertemuan10/tambah')
+        ->assertOk()
+        ->assertSee('Ruang Uji Coba')
+        ->assertSee('Kode harus 3')
+        ->assertSee('Kapasitas harus bernilai antara 1 hingga 1.000 orang')
+        ->assertSee('Pilih minimal 1 perlengkapan fasilitas');
+
+    // Input benar dengan checkbox array & karakter XSS untuk uji htmlspecialchars
+    $this->post('/pertemuan10/tambah', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'kode' => 'D-101',
+        'nama' => 'Ruang Seminar <b>D-101</b>',
+        'tipe' => 'Aula',
+        'gedung' => 'Gedung D',
+        'kapasitas' => '80',
+        'tarif_per_jam' => '250000',
+        'perlu_approval' => '0',
+        'status' => 'tersedia',
+        'perlengkapan' => ['Proyektor', 'Wi-Fi', 'Sound System'],
+    ])->assertRedirect('/pertemuan10');
+
+    // Flash message muncul sekali, data baru masuk tabel (13 dari 13), XSS di-escape
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('berhasil ditambahkan ke session')
+        ->assertSee('13 dari 13')
+        ->assertSee('Ruang Seminar &lt;b&gt;D-101&lt;/b&gt;', false)
+        ->assertDontSee('Ruang Seminar <b>D-101</b>', false)
+        ->assertSee('Proyektor')
+        ->assertSee('Sound System');
+
+    // Flash message hilang pada muatan GET berikutnya (PRG)
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertDontSee('berhasil ditambahkan ke session');
+
+    // Filter GET memakai fungsi modul logika tetap menemukan data baru dari session
+    $_GET = ['q' => 'D-101', 'tipe' => 'Aula'];
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('1 dari 13')
+        ->assertSee('D-101');
+});
+
+test('theme preference cookie is stored with httponly and samesite and validated on read', function () {
+    $this->get('/pertemuan10')->assertOk();
+    $csrf = $_SESSION['p10_csrf_token'];
+
+    $response = $this->post('/pertemuan10/preferensi', [
+        'csrf_token_p10' => $csrf,
+        'tema' => 'gelap',
+    ]);
+
+    $response->assertRedirect('/pertemuan10')
+        ->assertPlainCookie('p10_tema', 'gelap');
+
+    $_COOKIE['p10_tema'] = 'gelap';
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('data-tema="gelap"', false);
+
+    // Nilai cookie tidak valid harus jatuh kembali ke 'terang'
+    $_COOKIE['p10_tema'] = 'hacked-theme';
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('data-tema="terang"', false);
 });

@@ -60,8 +60,16 @@ Route::get('/facilities/{facility}', [FacilityController::class, 'show'])
     ->whereNumber('facility')
     ->name('facilities.show');
 
-Route::get('/pertemuan10', [Pertemuan10Controller::class, 'katalog'])
-    ->name('pertemuan10.katalog');
+Route::prefix('pertemuan10')->name('pertemuan10.')->group(function () {
+    Route::get('/', [Pertemuan10Controller::class, 'katalog'])->name('katalog');
+    Route::get('/login', [Pertemuan10Controller::class, 'tampilLogin'])->name('login');
+    Route::post('/login', [Pertemuan10Controller::class, 'prosesLogin'])->name('login.proses');
+    Route::post('/logout', [Pertemuan10Controller::class, 'logout'])->name('logout');
+    Route::get('/tambah', [Pertemuan10Controller::class, 'tampilTambah'])->name('tambah');
+    Route::post('/tambah', [Pertemuan10Controller::class, 'simpanTambah'])->name('tambah.simpan');
+    Route::post('/preferensi', [Pertemuan10Controller::class, 'simpanPreferensi'])->name('preferensi');
+    Route::post('/reset', [Pertemuan10Controller::class, 'resetData'])->name('reset');
+});
 
 Route::get('/availability', [AvailabilityController::class, 'show'])
     ->middleware('throttle:availability')
