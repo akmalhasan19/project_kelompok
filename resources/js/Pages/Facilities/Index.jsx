@@ -1,6 +1,6 @@
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 function paginationLabel(label) {
     return label
@@ -10,236 +10,599 @@ function paginationLabel(label) {
         .replace('Next', 'Berikutnya');
 }
 
-export default function FacilityCatalog({ facilities, filters, buildings, types }) {
+function TypeIcon({ slug = '', className = 'h-3.5 w-3.5' }) {
+    const key = slug.toLowerCase();
+    if (key.includes('lab')) {
+        return (
+            <svg
+                aria-hidden="true"
+                className={className}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                <rect x="2" y="4" width="20" height="14" rx="2" />
+                <path d="M8 20h8" />
+                <path d="M12 18v2" />
+            </svg>
+        );
+    }
+    if (key.includes('rapat') || key.includes('meeting') || key.includes('seminar')) {
+        return (
+            <svg
+                aria-hidden="true"
+                className={className}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+        );
+    }
+    if (key.includes('aula') || key.includes('auditorium')) {
+        return (
+            <svg
+                aria-hidden="true"
+                className={className}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            >
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+            </svg>
+        );
+    }
+    return (
+        <svg
+            aria-hidden="true"
+            className={className}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+        >
+            <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+        </svg>
+    );
+}
+
+export default function FacilityCatalog({
+    facilities,
+    filters,
+    buildings = [],
+    types = [],
+    canteens = [],
+}) {
     const [values, setValues] = useState({
         q: filters.q ?? '',
         type: filters.type ?? '',
         building: filters.building ?? '',
         capacity: filters.capacity ?? '',
     });
+    const [sortBy, setSortBy] = useState('default');
 
-    const applyFilters = (event) => {
-        event.preventDefault();
-
-        router.get(route('facilities.index'), values, {
+    const submitFilters = (nextValues) => {
+        router.get(route('facilities.index'), nextValues, {
             preserveState: true,
             preserveScroll: true,
             replace: true,
         });
     };
 
+    const applyFilters = (event) => {
+        event.preventDefault();
+        submitFilters(values);
+    };
+
+    const handleTypePill = (slug) => {
+        const nextValues = {
+            ...values,
+            type: values.type === slug ? '' : slug,
+        };
+        setValues(nextValues);
+        submitFilters(nextValues);
+    };
+
     const resetFilters = () => {
-        setValues({ q: '', type: '', building: '', capacity: '' });
+        const empty = { q: '', type: '', building: '', capacity: '' };
+        setValues(empty);
+        setSortBy('default');
         router.get(route('facilities.index'), {}, { replace: true });
     };
+
+    const hasActiveFilters = Boolean(
+        values.q || values.type || values.building || values.capacity,
+    );
+
+    const sortedItems = useMemo(() => {
+        const items = facilities?.data ?? [];
+        if (sortBy === 'capacity_desc') {
+            return [...items].sort(
+                (a, b) => Number(b.capacity) - Number(a.capacity),
+            );
+        }
+        if (sortBy === 'capacity_asc') {
+            return [...items].sort(
+                (a, b) => Number(a.capacity) - Number(b.capacity),
+            );
+        }
+        if (sortBy === 'name_asc') {
+            return [...items].sort((a, b) =>
+                (a.name ?? '').localeCompare(b.name ?? '', 'id'),
+            );
+        }
+        return items;
+    }, [facilities?.data, sortBy]);
+
+    const featuredCanteens = canteens.slice(0, 2);
 
     return (
         <AppLayout title="Katalog Fasilitas">
             <Head title="Katalog Fasilitas" />
 
-            <section className="rounded-2xl bg-[#1D4ED8] px-5 py-8 text-white sm:px-8">
-                <p className="text-xs font-semibold uppercase tracking-widest text-blue-200">
-                    Katalog
-                </p>
-                <h1 className="mt-1 text-2xl font-bold sm:text-3xl">
-                    Cari ruangan dan fasilitas kampus
-                </h1>
-                <p className="mt-2 max-w-2xl text-sm text-blue-100">
-                    Lihat kapasitas, jam operasional, dan aturan pemakaian
-                    sebelum mengajukan reservasi.
-                </p>
+            {/* Hero Banner + Floating Filter Bar */}
+            <section className="relative overflow-hidden rounded-3xl border border-[#DBEAFE]/80 bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFC] to-[#DBEAFE]/60 px-5 py-7 shadow-[0_2px_12px_rgba(29,78,216,0.05)] sm:px-8 sm:py-9">
+                <div className="max-w-3xl">
+                    <h1 className="text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+                        Katalog Ruangan &amp;{' '}
+                        <span className="text-[#1D4ED8]">
+                            Fasilitas Kampus.
+                        </span>
+                    </h1>
+                    <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#475569] sm:text-base">
+                        Temukan ruang kelas, laboratorium, ruang rapat, dan
+                        auditorium. Cek kapasitas, jam operasional, dan jadwal
+                        tersedia secara real-time.
+                    </p>
+                </div>
+
+                <form
+                    onSubmit={applyFilters}
+                    className="mt-5 flex flex-col gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-[0_10px_28px_rgba(15,23,42,0.08)] lg:flex-row lg:items-center"
+                >
+                    {/* Segmented Mode Switcher */}
+                    <div className="grid shrink-0 grid-cols-2 rounded-xl bg-[#F1F5F9] p-1">
+                        <span className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3.5 py-2 text-xs font-bold text-white shadow-sm">
+                            <svg
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
+                                <path d="M3 21h18" />
+                                <path d="M5 21V7l8-4v18" />
+                                <path d="M19 21V11l-6-4" />
+                            </svg>
+                            <span>Ruangan</span>
+                        </span>
+                        <Link
+                            href={route('canteens.index')}
+                            className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-[#475569] transition hover:text-[#0F172A]"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
+                                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                                <path d="M7 2v20" />
+                                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                            </svg>
+                            <span>Kantin</span>
+                        </Link>
+                    </div>
+
+                    {/* Search Keyword */}
+                    <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-3 py-1.5 lg:rounded-none lg:border-l lg:border-[#E2E8F0]">
+                        <svg
+                            aria-hidden="true"
+                            className="h-4 w-4 shrink-0 text-[#64748B]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <circle cx="11" cy="11" r="8" />
+                            <path d="m21 21-4.35-4.35" />
+                        </svg>
+                        <label htmlFor="catalog-q" className="sr-only">
+                            Cari fasilitas
+                        </label>
+                        <input
+                            id="catalog-q"
+                            type="search"
+                            value={values.q}
+                            onChange={(event) =>
+                                setValues({ ...values, q: event.target.value })
+                            }
+                            placeholder="Cari nama ruangan, kode, atau gedung..."
+                            className="w-full border-0 bg-transparent p-0 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-0"
+                        />
+                    </div>
+
+                    {/* Building & Capacity */}
+                    <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:gap-0">
+                        <div className="relative flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 py-2 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
+                            <svg
+                                aria-hidden="true"
+                                className="h-4 w-4 shrink-0 text-[#64748B]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
+                                <path d="M3 21h18" />
+                                <path d="M5 21V7l8-4v18" />
+                                <path d="M19 21V11l-6-4" />
+                            </svg>
+                            <label
+                                htmlFor="catalog-building"
+                                className="sr-only"
+                            >
+                                Gedung
+                            </label>
+                            <select
+                                id="catalog-building"
+                                value={values.building}
+                                onChange={(event) =>
+                                    setValues({
+                                        ...values,
+                                        building: event.target.value,
+                                    })
+                                }
+                                className="w-full appearance-none border-0 bg-transparent py-0 pl-0 pr-5 text-xs font-semibold text-[#334155] focus:outline-none focus:ring-0"
+                            >
+                                <option value="">Semua Gedung</option>
+                                {buildings.map((building) => (
+                                    <option
+                                        key={building.id}
+                                        value={building.code}
+                                    >
+                                        {building.name}
+                                    </option>
+                                ))}
+                            </select>
+                            <svg
+                                aria-hidden="true"
+                                className="pointer-events-none absolute right-2.5 h-3.5 w-3.5 text-[#64748B]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
+                                <path d="M6 9l6 6 6-6" />
+                            </svg>
+                        </div>
+
+                        <div className="relative flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 py-2 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
+                            <svg
+                                aria-hidden="true"
+                                className="h-4 w-4 shrink-0 text-[#64748B]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                            </svg>
+                            <label
+                                htmlFor="catalog-capacity"
+                                className="sr-only"
+                            >
+                                Kapasitas minimal
+                            </label>
+                            <input
+                                id="catalog-capacity"
+                                type="number"
+                                min={1}
+                                value={values.capacity}
+                                onChange={(event) =>
+                                    setValues({
+                                        ...values,
+                                        capacity: event.target.value,
+                                    })
+                                }
+                                placeholder="Min. org"
+                                className="w-full max-w-[96px] border-0 bg-transparent p-0 text-xs font-semibold text-[#334155] placeholder:text-[#64748B] focus:outline-none focus:ring-0"
+                            />
+                        </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-1.5">
+                        {hasActiveFilters && (
+                            <button
+                                type="button"
+                                onClick={resetFilters}
+                                className="rounded-xl border border-[#E2E8F0] px-3 py-2.5 text-xs font-semibold text-[#475569] transition hover:bg-slate-50"
+                            >
+                                Reset
+                            </button>
+                        )}
+                        <button
+                            type="submit"
+                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#1E40AF] lg:flex-none"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                className="h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.4"
+                            >
+                                <circle cx="11" cy="11" r="8" />
+                                <path d="m21 21-4.35-4.35" />
+                            </svg>
+                            <span>Cari</span>
+                        </button>
+                    </div>
+                </form>
             </section>
 
-            <form
-                onSubmit={applyFilters}
-                className="mt-5 grid gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm sm:grid-cols-5"
-            >
-                <div className="sm:col-span-2">
-                    <label
-                        htmlFor="catalog-q"
-                        className="block text-xs font-semibold text-[#475569]"
-                    >
-                        Cari fasilitas
-                    </label>
-                    <input
-                        id="catalog-q"
-                        type="search"
-                        value={values.q}
-                        onChange={(event) =>
-                            setValues({ ...values, q: event.target.value })
-                        }
-                        placeholder="Nama, kode, atau deskripsi"
-                        className="mt-1 block w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
-                    />
-                </div>
-
-                <div>
-                    <label
-                        htmlFor="catalog-type"
-                        className="block text-xs font-semibold text-[#475569]"
-                    >
-                        Tipe
-                    </label>
-                    <select
-                        id="catalog-type"
-                        value={values.type}
-                        onChange={(event) =>
-                            setValues({ ...values, type: event.target.value })
-                        }
-                        className="mt-1 block w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
-                    >
-                        <option value="">Semua tipe</option>
-                        {types.map((type) => (
-                            <option key={type.id} value={type.slug}>
-                                {type.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-
-                <div>
-                    <label
-                        htmlFor="catalog-building"
-                        className="block text-xs font-semibold text-[#475569]"
-                    >
-                        Gedung
-                    </label>
-                    <select
-                        id="catalog-building"
-                        value={values.building}
-                        onChange={(event) =>
-                            setValues({
-                                ...values,
-                                building: event.target.value,
-                            })
-                        }
-                        className="mt-1 block w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
-                    >
-                        <option value="">Semua gedung</option>
-                        {buildings.map((building) => (
-                            <option key={building.id} value={building.code}>
-                                {building.code} — {building.name}
-                            </option>
-                        ))}
-                    </select>
-                </div>
-
-                <div>
-                    <label
-                        htmlFor="catalog-capacity"
-                        className="block text-xs font-semibold text-[#475569]"
-                    >
-                        Kapasitas minimal
-                    </label>
-                    <input
-                        id="catalog-capacity"
-                        type="number"
-                        min={1}
-                        value={values.capacity}
-                        onChange={(event) =>
-                            setValues({
-                                ...values,
-                                capacity: event.target.value,
-                            })
-                        }
-                        placeholder="mis. 30"
-                        className="mt-1 block w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
-                    />
-                </div>
-
-                <div className="flex items-center gap-2 sm:col-span-5">
-                    <button
-                        type="submit"
-                        className="rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-                    >
-                        Cari fasilitas
-                    </button>
+            {/* Category Filter Pills & Sort */}
+            <section className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-1">
                     <button
                         type="button"
-                        onClick={resetFilters}
-                        className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+                        onClick={() => handleTypePill('')}
+                        aria-pressed={values.type === ''}
+                        className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-bold transition ${
+                            values.type === ''
+                                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
+                                : 'border-[#E2E8F0] bg-white text-[#334155] hover:border-[#93C5FD] hover:text-[#1D4ED8]'
+                        }`}
                     >
-                        Reset
+                        <svg
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                        </svg>
+                        <span>Semua</span>
                     </button>
-                </div>
-            </form>
 
-            {facilities.data.length === 0 ? (
-                <div className="mt-6 rounded-2xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center">
-                    <p className="text-base font-semibold text-[#0F172A]">
+                    {types.map((type) => {
+                        const isSelected = values.type === type.slug;
+                        return (
+                            <button
+                                key={type.id}
+                                type="button"
+                                onClick={() => handleTypePill(type.slug)}
+                                aria-pressed={isSelected}
+                                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-semibold transition ${
+                                    isSelected
+                                        ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
+                                        : 'border-[#E2E8F0] bg-white text-[#334155] hover:border-[#93C5FD] hover:text-[#1D4ED8]'
+                                }`}
+                            >
+                                <TypeIcon slug={type.slug} />
+                                <span>{type.name}</span>
+                            </button>
+                        );
+                    })}
+                </div>
+
+                <div className="relative flex shrink-0 items-center rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                    <svg
+                        aria-hidden="true"
+                        className="mr-1.5 h-3.5 w-3.5 text-[#475569]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                    >
+                        <path d="M3 6h18" />
+                        <path d="M7 12h10" />
+                        <path d="M10 18h4" />
+                    </svg>
+                    <label htmlFor="catalog-sort" className="sr-only">
+                        Urutkan fasilitas
+                    </label>
+                    <select
+                        id="catalog-sort"
+                        value={sortBy}
+                        onChange={(e) => setSortBy(e.target.value)}
+                        className="appearance-none border-0 bg-transparent py-0.5 pl-0 pr-5 text-xs font-semibold text-[#0F172A] focus:outline-none focus:ring-0"
+                    >
+                        <option value="default">Urutan Default</option>
+                        <option value="capacity_desc">
+                            Kapasitas Terbesar
+                        </option>
+                        <option value="capacity_asc">
+                            Kapasitas Terkecil
+                        </option>
+                        <option value="name_asc">Nama A–Z</option>
+                    </select>
+                    <svg
+                        aria-hidden="true"
+                        className="pointer-events-none absolute right-3 h-3.5 w-3.5 text-[#64748B]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                    >
+                        <path d="M6 9l6 6 6-6" />
+                    </svg>
+                </div>
+            </section>
+
+            {/* Facility Grid */}
+            {sortedItems.length === 0 ? (
+                <div className="mt-6 rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-10 text-center">
+                    <p className="text-base font-bold text-[#0F172A]">
                         Fasilitas tidak ditemukan
                     </p>
-                    <p className="mt-1 text-sm text-[#475569]">
+                    <p className="mt-1 text-sm text-[#64748B]">
                         Coba kata kunci lain atau reset filter untuk melihat
                         semua fasilitas aktif.
                     </p>
                     <button
                         type="button"
                         onClick={resetFilters}
-                        className="mt-4 rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF]"
+                        className="mt-4 rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1E40AF]"
                     >
                         Lihat semua fasilitas
                     </button>
                 </div>
             ) : (
                 <>
-                    <ul className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                        {facilities.data.map((facility) => (
+                    <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                        {sortedItems.map((facility) => (
                             <li
                                 key={facility.id}
-                                className="overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-sm transition hover:shadow-md"
+                                className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-tokenMd"
                             >
                                 <Link
                                     href={route('facilities.show', facility.id)}
-                                    className="block"
+                                    className="relative block h-48 w-full overflow-hidden bg-slate-100"
                                 >
                                     {facility.cover_url ? (
                                         <img
                                             src={facility.cover_url}
                                             alt={`Foto ${facility.name}`}
-                                            className="h-40 w-full object-cover"
+                                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                                         />
                                     ) : (
-                                        <div className="flex h-40 w-full items-center justify-center bg-gradient-to-br from-[#1D4ED8] to-[#0EA5E9] text-lg font-bold text-white">
-                                            {facility.code}
+                                        <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#3B82F6] text-white">
+                                            <span className="text-xl font-extrabold tracking-tight">
+                                                {facility.code}
+                                            </span>
+                                            <span className="mt-0.5 text-xs text-blue-100">
+                                                {facility.type?.name ??
+                                                    'Ruangan Kampus'}
+                                            </span>
                                         </div>
                                     )}
+
+                                    {facility.building?.name && (
+                                        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm backdrop-blur-sm">
+                                            <svg
+                                                aria-hidden="true"
+                                                className="h-3 w-3 text-[#475569]"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                            >
+                                                <path d="M3 21h18" />
+                                                <path d="M5 21V7l8-4v18" />
+                                                <path d="M19 21V11l-6-4" />
+                                            </svg>
+                                            {facility.building.name}
+                                        </span>
+                                    )}
+
+                                    <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm backdrop-blur-sm">
+                                        <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
+                                        Tersedia
+                                    </span>
                                 </Link>
-                                <div className="p-4">
-                                    <p className="text-xs font-semibold uppercase tracking-wide text-[#1D4ED8]">
-                                        {facility.type?.name ?? 'Fasilitas'}
-                                    </p>
-                                    <h2 className="mt-1 text-base font-bold text-[#0F172A]">
+
+                                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                                    <div>
+                                        <span className="inline-flex rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#1D4ED8]">
+                                            {facility.type?.name ?? 'Fasilitas'}
+                                        </span>
+                                    </div>
+
+                                    <h2 className="mt-2 text-lg font-extrabold tracking-tight text-[#0F172A]">
                                         <Link
                                             href={route(
                                                 'facilities.show',
                                                 facility.id,
                                             )}
-                                            className="hover:text-[#1D4ED8]"
+                                            className="transition hover:text-[#1D4ED8]"
                                         >
                                             {facility.name}
                                         </Link>
                                     </h2>
-                                    <p className="mt-1 text-xs text-[#475569]">
-                                        {facility.building?.name ?? '—'}
-                                    </p>
-                                    {facility.description && (
-                                        <p className="mt-2 line-clamp-2 text-sm text-[#475569]">
-                                            {facility.description}
-                                        </p>
-                                    )}
-                                    <div className="mt-3 flex items-center justify-between">
-                                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-[#475569]">
-                                            {facility.capacity} orang
+
+                                    <div className="mt-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-xs font-medium text-[#475569]">
+                                        <span className="inline-flex items-center gap-1">
+                                            <svg
+                                                aria-hidden="true"
+                                                className="h-3.5 w-3.5 text-[#64748B]"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                            >
+                                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                                <circle cx="9" cy="7" r="4" />
+                                            </svg>
+                                            {facility.capacity} Orang
                                         </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <svg
+                                                aria-hidden="true"
+                                                className="h-3.5 w-3.5 text-[#64748B]"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                            >
+                                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                                <path d="m9 12 2 2 4-4" />
+                                            </svg>
+                                            {facility.requires_approval
+                                                ? 'Perlu Approval'
+                                                : 'Tersedia Langsung'}
+                                        </span>
+                                        <span className="inline-flex items-center gap-1">
+                                            <svg
+                                                aria-hidden="true"
+                                                className="h-3.5 w-3.5 text-[#64748B]"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                            >
+                                                <circle cx="12" cy="12" r="9" />
+                                                <polyline points="12 7 12 12 15 15" />
+                                            </svg>
+                                            {facility.code}
+                                        </span>
+                                    </div>
+
+                                    <div className="mt-auto pt-4">
                                         <Link
                                             href={route(
                                                 'facilities.show',
                                                 facility.id,
                                             )}
-                                            className="text-sm font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
+                                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-white px-4 py-2.5 text-xs font-bold text-[#1D4ED8] transition hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white"
                                         >
-                                            Lihat detail →
+                                            <span>Cek Jadwal</span>
+                                            <span aria-hidden="true">→</span>
                                         </Link>
                                     </div>
                                 </div>
@@ -250,7 +613,7 @@ export default function FacilityCatalog({ facilities, filters, buildings, types 
                     {facilities.links.length > 3 && (
                         <nav
                             aria-label="Pagination katalog"
-                            className="mt-6 flex flex-wrap items-center gap-1"
+                            className="mt-6 flex flex-wrap items-center justify-center gap-1.5"
                         >
                             {facilities.links.map((link, index) =>
                                 link.url ? (
@@ -258,10 +621,10 @@ export default function FacilityCatalog({ facilities, filters, buildings, types 
                                         key={index}
                                         href={link.url}
                                         preserveScroll
-                                        className={`rounded-lg border px-3 py-1.5 text-sm ${
+                                        className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                                             link.active
-                                                ? 'border-[#1D4ED8] bg-[#1D4ED8] font-semibold text-white'
-                                                : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50'
+                                                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
+                                                : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#93C5FD] hover:bg-blue-50/50'
                                         }`}
                                     >
                                         {paginationLabel(link.label)}
@@ -269,7 +632,7 @@ export default function FacilityCatalog({ facilities, filters, buildings, types 
                                 ) : (
                                     <span
                                         key={index}
-                                        className="rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-sm text-slate-400"
+                                        className="rounded-xl border border-[#E2E8F0] bg-slate-50 px-3.5 py-2 text-xs text-slate-400"
                                     >
                                         {paginationLabel(link.label)}
                                     </span>
@@ -278,6 +641,91 @@ export default function FacilityCatalog({ facilities, filters, buildings, types 
                         </nav>
                     )}
                 </>
+            )}
+
+            {/* Bottom Canteen Highlight Banner */}
+            {featuredCanteens.length > 0 && (
+                <section className="mt-8 rounded-2xl border border-[#CCFBF1] bg-[#F0FDFA] p-5 shadow-[0_1px_3px_rgba(15,118,110,0.06)]">
+                    <div className="grid items-center gap-5 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
+                        <div className="flex items-start gap-4">
+                            <span
+                                aria-hidden="true"
+                                className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#CCFBF1] text-[#0F766E]"
+                            >
+                                <svg
+                                    className="h-6 w-6"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                                    <path d="M7 2v20" />
+                                    <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                                </svg>
+                            </span>
+                            <div>
+                                <h2 className="text-base font-extrabold text-[#0F172A]">
+                                    Kantin Kampus (Auto-Approve)
+                                </h2>
+                                <p className="mt-0.5 text-xs leading-relaxed text-[#475569]">
+                                    Pesan meja dengan cepat, langsung dapat
+                                    konfirmasi!
+                                </p>
+                                <Link
+                                    href={route('canteens.index')}
+                                    className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#115E59]"
+                                >
+                                    <span>Lihat Denah Kantin</span>
+                                    <span aria-hidden="true">→</span>
+                                </Link>
+                            </div>
+                        </div>
+
+                        <div className="grid gap-3 border-t border-[#99F6E4]/60 pt-4 sm:grid-cols-2 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0">
+                            {featuredCanteens.map((canteen) => (
+                                <Link
+                                    key={canteen.id}
+                                    href={route('canteens.show', canteen.id)}
+                                    className="group flex items-center gap-3.5 rounded-xl border border-[#E2E8F0] bg-white p-2.5 shadow-sm transition hover:border-[#0F766E]/50 hover:shadow-md"
+                                >
+                                    <div className="flex h-16 w-24 shrink-0 flex-col items-center justify-center rounded-lg bg-gradient-to-br from-[#0F766E] to-[#14B8A6] text-white">
+                                        <svg
+                                            aria-hidden="true"
+                                            className="h-5 w-5 opacity-90"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                        >
+                                            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+                                            <path d="M7 2v20" />
+                                            <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+                                        </svg>
+                                        <span className="mt-1 text-[10px] font-bold tracking-wide text-teal-100">
+                                            {canteen.code}
+                                        </span>
+                                    </div>
+                                    <div className="min-w-0">
+                                        <p className="truncate text-sm font-bold text-[#0F172A] transition group-hover:text-[#0F766E]">
+                                            {canteen.name}
+                                        </p>
+                                        <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-[#0F766E]">
+                                            <span className="h-2 w-2 shrink-0 rounded-full bg-[#10B981]" />
+                                            <span className="truncate">
+                                                {canteen.tables_count} meja
+                                                aktif · {canteen.open_time}–
+                                                {canteen.close_time}
+                                            </span>
+                                        </p>
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                </section>
             )}
         </AppLayout>
     );

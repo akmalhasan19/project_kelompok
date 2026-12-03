@@ -33,6 +33,8 @@ export default function AppLayout({ title, children }) {
     const isBackofficeRoute =
         url.startsWith('/admin') || url.startsWith('/manager');
 
+    const isHomeActive = url === '/' || url.startsWith('/?');
+
     const isCanteenActive =
         url.startsWith('/canteens') ||
         (url.startsWith('/bookings/create') &&
@@ -123,6 +125,33 @@ export default function AppLayout({ title, children }) {
                             aria-label="Navigasi utama"
                             className="hidden h-full items-center gap-1 md:flex"
                         >
+                            <Link
+                                href="/"
+                                aria-current={isHomeActive ? 'page' : undefined}
+                                className={`relative inline-flex h-full items-center gap-2 px-3.5 text-sm font-semibold transition ${
+                                    isHomeActive
+                                        ? 'text-[#1D4ED8]'
+                                        : 'text-[#475569] hover:text-[#0F172A]'
+                                }`}
+                            >
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
+                                </svg>
+                                <span>Beranda</span>
+                                {isHomeActive && (
+                                    <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#1D4ED8]" />
+                                )}
+                            </Link>
+
                             <Link
                                 href={route('facilities.index')}
                                 aria-current={

@@ -59,6 +59,7 @@ class FacilityController extends Controller
                 'name' => $facility->name,
                 'description' => $facility->description,
                 'capacity' => $facility->capacity,
+                'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType?->requires_approval ?? true),
                 'building' => $facility->building?->only(['code', 'name']),
                 'type' => $facility->facilityType?->only(['name', 'slug']),
                 'cover_url' => $facility->coverImage?->publicUrl(),
@@ -69,6 +70,7 @@ class FacilityController extends Controller
             'filters' => $filters,
             'buildings' => $catalogCache->activeBuildings(),
             'types' => $catalogCache->activeFacilityTypes(),
+            'canteens' => $catalogCache->activeCanteenCatalog(),
         ]);
     }
 
