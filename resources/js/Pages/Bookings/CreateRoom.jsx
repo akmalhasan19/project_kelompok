@@ -9,40 +9,85 @@ export default function CreateRoom({
     initialAvailability,
     defaultContact,
 }) {
+    const initialFacility =
+        facilities.find(
+            (item) => Number(item.id) === Number(selectedFacilityId),
+        ) ??
+        facilities[0] ??
+        null;
+
     return (
         <AppLayout title="Booking Ruangan">
             <Head title="Booking Ruangan" />
 
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <nav className="text-xs font-medium text-[#475569]">
-                        <Link
-                            href={route('facilities.index')}
-                            className="text-[#1D4ED8] hover:text-[#1E40AF]"
-                        >
-                            Katalog Fasilitas
-                        </Link>{' '}
-                        / Booking Ruangan
-                    </nav>
-                    <h1 className="mt-1 text-2xl font-bold text-[#0F172A]">
-                        Booking Ruangan Kampus
-                    </h1>
-                    <p className="mt-1 text-sm text-[#475569]">
-                        Pilih jadwal tersedia pada zona waktu Asia/Jakarta
-                        (WIB). Slot yang bentrok atau di luar jam operasional
-                        otomatis dinonaktifkan.
-                    </p>
-                </div>
-
+            {/* Breadcrumb */}
+            <nav
+                aria-label="Breadcrumb"
+                className="mb-4 flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#64748B]"
+            >
                 <Link
-                    href={route('bookings.create', {
-                        resource_type: 'table_slot',
-                    })}
-                    className="rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#0F766E] transition hover:bg-teal-50"
+                    href="/"
+                    aria-label="Beranda"
+                    className="inline-flex items-center text-[#64748B] transition hover:text-[#0F172A]"
                 >
-                    Booking Meja Kantin →
+                    <svg
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    >
+                        <path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z" />
+                    </svg>
                 </Link>
-            </div>
+                <svg
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 text-[#94A3B8]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                >
+                    <path d="M9 18l6-6-6-6" />
+                </svg>
+                <Link
+                    href={route('facilities.index')}
+                    className="transition hover:text-[#1D4ED8]"
+                >
+                    Katalog Fasilitas
+                </Link>
+                {initialFacility?.building && (
+                    <>
+                        <svg
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 text-[#94A3B8]"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                        >
+                            <path d="M9 18l6-6-6-6" />
+                        </svg>
+                        <span>{initialFacility.building}</span>
+                    </>
+                )}
+                <svg
+                    aria-hidden="true"
+                    className="h-3.5 w-3.5 text-[#94A3B8]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                >
+                    <path d="M9 18l6-6-6-6" />
+                </svg>
+                <span className="font-semibold text-[#0F172A]">
+                    {initialFacility?.name ?? 'Booking Ruangan'}
+                </span>
+            </nav>
 
             <BookingWizard
                 facilities={facilities}

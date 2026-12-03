@@ -3,19 +3,61 @@ import InputError from '@/Components/InputError';
 import useAvailability from '@/Hooks/useAvailability';
 import { useFocusFirstError } from '@/Hooks/useFocus';
 import { Link, useForm } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef } from 'react';
 
-function formatMinutes(minutes) {
+function formatCompactMinutes(minutes) {
     const value = Number(minutes) || 0;
 
     if (value >= 60) {
         const hours = Math.floor(value / 60);
         const rest = value % 60;
 
-        return rest === 0 ? `${hours} jam` : `${hours} jam ${rest} menit`;
+        return rest === 0 ? `${hours} jam` : `${hours} jam ${rest} mnt`;
     }
 
-    return `${value} menit`;
+    return `${value} mnt`;
+}
+
+function formatDurationLabel(startsAt, endsAt) {
+    if (!startsAt || !endsAt) {
+        return '';
+    }
+    const [sh, sm] = startsAt.split(':').map(Number);
+    const [eh, em] = endsAt.split(':').map(Number);
+    if ([sh, sm, eh, em].some(Number.isNaN)) {
+        return '';
+    }
+    let diff = eh * 60 + em - (sh * 60 + sm);
+    if (diff <= 0) {
+        diff += 24 * 60;
+    }
+    const hours = Math.floor(diff / 60);
+    const mins = diff % 60;
+    if (hours > 0 && mins > 0) {
+        return `${hours} Jam ${mins} Mnt`;
+    }
+    if (hours > 0) {
+        return `${hours} Jam`;
+    }
+    return `${mins} Menit`;
+}
+
+function formatIndonesianDate(isoDate) {
+    if (!isoDate) {
+        return 'Pilih tanggal';
+    }
+    const parts = isoDate.split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return isoDate;
+    }
+    const [year, month, day] = parts;
+    const date = new Date(year, month - 1, day);
+    return new Intl.DateTimeFormat('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+    }).format(date);
 }
 
 export default function BookingWizard({
@@ -25,7 +67,7 @@ export default function BookingWizard({
     initialAvailability = null,
     defaultContact = { name: '', phone: '' },
 }) {
-    const [step, setStep] = useState(1);
+    const dateInputRef = useRef(null);
 
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         resource_type: 'interval',
@@ -59,20 +101,37 @@ export default function BookingWizard({
 
     const slots = availability.data?.slots ?? [];
     const rules = selectedFacility?.rules ?? {};
+    const maxCapacity = selectedFacility?.capacity ?? 1;
     const hasSelectedTime = Boolean(data.starts_at && data.ends_at);
     const conflictError = errors.booking;
+    const formattedDate = useMemo(
+        () => formatIndonesianDate(data.service_date),
+        [data.service_date],
+    );
+    const durationLabel = useMemo(
+        () => formatDurationLabel(data.starts_at, data.ends_at),
+        [data.starts_at, data.ends_at],
+    );
 
     const handleSelectFacility = (facilityId) => {
+        const nextFacility = facilities.find(
+            (item) => Number(item.id) === Number(facilityId),
+        );
+        const nextMax = nextFacility?.capacity ?? 1;
         setData((prev) => ({
             ...prev,
             resource_id: Number(facilityId),
             starts_at: '',
             ends_at: '',
+            participant_count: Math.min(prev.participant_count || 1, nextMax),
         }));
-        clearErrors('booking', 'starts_at', 'ends_at');
+        clearErrors('booking', 'starts_at', 'ends_at', 'resource_id');
     };
 
     const handleSelectDate = (nextDate) => {
+        if (!nextDate) {
+            return;
+        }
         setData((prev) => ({
             ...prev,
             service_date: nextDate,
@@ -89,6 +148,15 @@ export default function BookingWizard({
             ends_at: slot.local_end,
         }));
         clearErrors('booking', 'starts_at', 'ends_at');
+    };
+
+    const handleParticipantsChange = (nextCount) => {
+        const clamped = Math.min(
+            maxCapacity,
+            Math.max(1, Number(nextCount) || 1),
+        );
+        setData('participant_count', clamped);
+        clearErrors('participant_count');
     };
 
     const handleSubmit = (event) => {
@@ -114,16 +182,16 @@ export default function BookingWizard({
 
     if (facilities.length === 0) {
         return (
-            <div className="rounded-2xl border border-dashed border-[#E2E8F0] bg-white p-8 text-center">
-                <p className="text-base font-semibold text-[#0F172A]">
+            <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-10 text-center">
+                <p className="text-base font-bold text-[#0F172A]">
                     Belum ada fasilitas aktif untuk dibooking
                 </p>
-                <p className="mt-1 text-sm text-[#475569]">
+                <p className="mt-1 text-sm text-[#64748B]">
                     Silakan kembali lagi setelah admin mengaktifkan ruangan.
                 </p>
                 <Link
                     href={route('facilities.index')}
-                    className="mt-4 inline-block rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#1E40AF]"
+                    className="mt-4 inline-flex items-center rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1E40AF]"
                 >
                     Kembali ke katalog
                 </Link>
@@ -132,112 +200,342 @@ export default function BookingWizard({
     }
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-6">
-            <ol
-                aria-label="Tahapan booking ruangan"
-                className="flex items-center gap-2 text-xs font-semibold"
-            >
-                <li
-                    className={`flex items-center gap-2 rounded-full px-3 py-1.5 ${
-                        step === 1
-                            ? 'bg-[#1D4ED8] text-white'
-                            : 'bg-blue-50 text-[#1D4ED8]'
-                    }`}
-                >
-                    <span>1</span>
-                    <span>Pilih Ruangan &amp; Waktu</span>
-                </li>
-                <span aria-hidden="true" className="text-slate-300">
-                    /
-                </span>
-                <li
-                    className={`flex items-center gap-2 rounded-full px-3 py-1.5 ${
-                        step === 2
-                            ? 'bg-[#1D4ED8] text-white'
-                            : 'bg-slate-100 text-[#475569]'
-                    }`}
-                >
-                    <span>2</span>
-                    <span>Detail Peserta &amp; Konfirmasi</span>
-                </li>
-            </ol>
+        <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Hero Facility Card */}
+            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-5">
+                <div className="grid gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:items-center">
+                    {/* Left Visual / Room Selector Panel */}
+                    <div className="flex h-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#2563EB] p-5 text-white">
+                        <div className="flex items-start justify-between gap-3">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-3.5 w-3.5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <path d="M3 21h18" />
+                                    <path d="M5 21V7l8-4v18" />
+                                    <path d="M19 21V11l-6-4" />
+                                </svg>
+                                {selectedFacility?.code ?? 'RUANG'}
+                            </span>
+                            {selectedFacility && (
+                                <Link
+                                    href={route(
+                                        'facilities.show',
+                                        selectedFacility.id,
+                                    )}
+                                    className="text-xs font-semibold text-blue-100 underline-offset-2 transition hover:text-white hover:underline"
+                                >
+                                    Lihat foto &amp; detail →
+                                </Link>
+                            )}
+                        </div>
 
-            {conflictError && (
-                <div
-                    role="alert"
-                    className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-[#B91C1C]"
-                >
-                    <p className="font-semibold">
-                        Slot tidak dapat diproses (konflik ketersediaan)
-                    </p>
-                    <p className="mt-1">{conflictError}</p>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setStep(1);
-                                availability.refresh();
-                            }}
-                            className="rounded-lg bg-[#B91C1C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-800"
-                        >
-                            Pilih slot lain &amp; segarkan ketersediaan
-                        </button>
+                        <div className="mt-6">
+                            <label
+                                htmlFor="facility_id"
+                                className="block text-[11px] font-semibold uppercase tracking-wider text-blue-100"
+                            >
+                                Ganti Ruangan
+                            </label>
+                            <div className="relative mt-1.5">
+                                <select
+                                    id="facility_id"
+                                    name="resource_id"
+                                    value={data.resource_id}
+                                    onChange={(e) =>
+                                        handleSelectFacility(e.target.value)
+                                    }
+                                    className="w-full appearance-none rounded-xl border border-white/25 bg-white/10 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-white backdrop-blur-sm transition focus:border-white focus:bg-white/20 focus:outline-none focus:ring-0"
+                                >
+                                    {facilities.map((facility) => (
+                                        <option
+                                            key={facility.id}
+                                            value={facility.id}
+                                            className="text-[#0F172A]"
+                                        >
+                                            {facility.name} (
+                                            {facility.building ?? facility.code}{' '}
+                                            · maks {facility.capacity} org)
+                                        </option>
+                                    ))}
+                                </select>
+                                <svg
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-blue-100"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                >
+                                    <path d="M6 9l6 6 6-6" />
+                                </svg>
+                            </div>
+                            <InputError
+                                message={errors.resource_id}
+                                className="mt-1 text-red-200"
+                            />
+                        </div>
+                    </div>
+
+                    {/* Right Info & 4 Spec Cards */}
+                    <div>
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#1D4ED8] px-3 py-1 text-xs font-semibold text-white">
+                            <svg
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                <circle cx="9" cy="7" r="4" />
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                            </svg>
+                            <span>
+                                {selectedFacility?.type ?? 'Ruangan'} ·{' '}
+                                {selectedFacility?.code}
+                            </span>
+                        </span>
+
+                        <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-[28px]">
+                            {selectedFacility?.name}
+                        </h1>
+
+                        <p className="mt-1 flex items-center gap-1.5 text-sm font-medium text-[#475569]">
+                            <svg
+                                aria-hidden="true"
+                                className="h-4 w-4 shrink-0 text-[#64748B]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                                <circle cx="12" cy="10" r="3" />
+                            </svg>
+                            <span>
+                                {selectedFacility?.building ??
+                                    'Gedung Kampus'}
+                            </span>
+                        </p>
+
+                        {/* 4 Spec Cards */}
+                        <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                            <div className="flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 px-3 py-2.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#334155] shadow-sm"
+                                >
+                                    <svg
+                                        className="h-4 w-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                        <circle cx="9" cy="7" r="4" />
+                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                    </svg>
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-[11px] font-medium text-[#64748B]">
+                                        Kapasitas
+                                    </p>
+                                    <p className="truncate text-xs font-bold text-[#0F172A]">
+                                        {maxCapacity} Orang
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 px-3 py-2.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#334155] shadow-sm"
+                                >
+                                    <svg
+                                        className="h-4 w-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                        <path d="m9 12 2 2 4-4" />
+                                    </svg>
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-[11px] font-medium text-[#64748B]">
+                                        Persetujuan
+                                    </p>
+                                    <p className="truncate text-xs font-bold text-[#0F172A]">
+                                        {rules.requires_approval
+                                            ? 'Perlu Approval'
+                                            : 'Otomatis'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 px-3 py-2.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#334155] shadow-sm"
+                                >
+                                    <svg
+                                        className="h-4 w-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <circle cx="12" cy="12" r="9" />
+                                        <polyline points="12 7 12 12 15 15" />
+                                    </svg>
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-[11px] font-medium text-[#64748B]">
+                                        Buffer
+                                    </p>
+                                    <p className="truncate text-xs font-bold text-[#0F172A]">
+                                        {rules.buffer_minutes ?? 0} Menit
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 px-3 py-2.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#334155] shadow-sm"
+                                >
+                                    <svg
+                                        className="h-4 w-4"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <rect
+                                            x="3"
+                                            y="4"
+                                            width="18"
+                                            height="18"
+                                            rx="2"
+                                        />
+                                        <path d="M16 2v4" />
+                                        <path d="M8 2v4" />
+                                        <path d="M3 10h18" />
+                                    </svg>
+                                </span>
+                                <div className="min-w-0">
+                                    <p className="text-[11px] font-medium text-[#64748B]">
+                                        Durasi
+                                    </p>
+                                    <p className="truncate text-xs font-bold text-[#0F172A]">
+                                        {formatCompactMinutes(
+                                            rules.min_duration_minutes,
+                                        )}{' '}
+                                        –{' '}
+                                        {formatCompactMinutes(
+                                            rules.max_duration_minutes,
+                                        )}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            )}
+            </section>
 
-            <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-                <div className="space-y-6">
-                    {step === 1 ? (
-                        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                            <h2 className="text-base font-bold text-[#0F172A]">
-                                1. Pilih ruangan, tanggal, dan slot waktu
-                            </h2>
-
-                            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label
-                                        htmlFor="facility_id"
-                                        className="block text-sm font-medium text-[#0F172A]"
-                                    >
-                                        Fasilitas / Ruangan
-                                    </label>
-                                    <select
-                                        id="facility_id"
-                                        name="resource_id"
-                                        value={data.resource_id}
-                                        onChange={(e) =>
-                                            handleSelectFacility(e.target.value)
-                                        }
-                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
-                                    >
-                                        {facilities.map((facility) => (
-                                            <option
-                                                key={facility.id}
-                                                value={facility.id}
-                                            >
-                                                {facility.name} (
-                                                {facility.building ??
-                                                    facility.code}{' '}
-                                                · maks {facility.capacity}{' '}
-                                                orang)
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <InputError
-                                        message={errors.resource_id}
-                                        className="mt-1"
+            {/* Main 2-Column Workspace */}
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_370px] xl:grid-cols-[minmax(0,1fr)_395px]">
+                {/* Left Column: Schedule Grid + Rules */}
+                <div className="space-y-5">
+                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-5">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex items-center gap-2">
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-5 w-5 text-[#1D4ED8]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <rect
+                                        x="3"
+                                        y="4"
+                                        width="18"
+                                        height="18"
+                                        rx="2"
                                     />
-                                </div>
+                                    <path d="M16 2v4" />
+                                    <path d="M8 2v4" />
+                                    <path d="M3 10h18" />
+                                    <path d="m9 16 2 2 4-4" />
+                                </svg>
+                                <h2 className="text-base font-bold text-[#0F172A]">
+                                    Pilih Jadwal Tersedia · WIB
+                                </h2>
+                            </div>
 
-                                <div>
+                            <div className="flex items-center gap-2">
+                                <div className="relative">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            if (
+                                                dateInputRef.current?.showPicker
+                                            ) {
+                                                dateInputRef.current.showPicker();
+                                            } else {
+                                                dateInputRef.current?.focus();
+                                            }
+                                        }}
+                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#CBD5E1] hover:bg-slate-100"
+                                    >
+                                        <svg
+                                            aria-hidden="true"
+                                            className="h-3.5 w-3.5"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                        >
+                                            <rect
+                                                x="3"
+                                                y="4"
+                                                width="18"
+                                                height="18"
+                                                rx="2"
+                                            />
+                                            <path d="M16 2v4" />
+                                            <path d="M8 2v4" />
+                                            <path d="M3 10h18" />
+                                        </svg>
+                                        <span>Pilih Tanggal</span>
+                                    </button>
                                     <label
                                         htmlFor="service_date"
-                                        className="block text-sm font-medium text-[#0F172A]"
+                                        className="sr-only"
                                     >
                                         Tanggal layanan (WIB)
                                     </label>
                                     <input
+                                        ref={dateInputRef}
                                         id="service_date"
                                         name="service_date"
                                         type="date"
@@ -245,208 +543,434 @@ export default function BookingWizard({
                                         onChange={(e) =>
                                             handleSelectDate(e.target.value)
                                         }
-                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                                     />
-                                    <InputError
-                                        message={errors.service_date}
-                                        className="mt-1"
-                                    />
+                                </div>
+
+                                <button
+                                    type="button"
+                                    onClick={availability.refresh}
+                                    className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1D4ED8] transition hover:bg-blue-50"
+                                >
+                                    Segarkan
+                                </button>
+                            </div>
+                        </div>
+
+                        <InputError
+                            message={errors.service_date}
+                            className="mb-3"
+                        />
+
+                        <TimeGrid
+                            slots={slots}
+                            loading={availability.loading}
+                            error={availability.error}
+                            selectedStart={data.starts_at}
+                            selectedEnd={data.ends_at}
+                            onSelectSlot={handleSelectSlot}
+                            onRetry={availability.refresh}
+                            serviceDate={data.service_date}
+                            onSelectDate={handleSelectDate}
+                            bufferMinutes={rules.buffer_minutes ?? 15}
+                            maxDurationMinutes={
+                                rules.max_duration_minutes ?? 240
+                            }
+                        />
+
+                        <InputError
+                            message={errors.starts_at || errors.ends_at}
+                            className="mt-2"
+                        />
+
+                        {/* Manual time fine-tuning row */}
+                        <div className="mt-4 grid gap-3 border-t border-[#E2E8F0] pt-4 sm:grid-cols-2">
+                            <div>
+                                <label
+                                    htmlFor="starts_at"
+                                    className="block text-xs font-semibold text-[#475569]"
+                                >
+                                    Waktu Mulai (WIB)
+                                </label>
+                                <input
+                                    id="starts_at"
+                                    name="starts_at"
+                                    type="time"
+                                    value={data.starts_at}
+                                    onChange={(e) =>
+                                        setData('starts_at', e.target.value)
+                                    }
+                                    className="mt-1 block w-full rounded-xl border-[#CBD5E1] text-sm font-medium text-[#0F172A] focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                                />
+                            </div>
+                            <div>
+                                <label
+                                    htmlFor="ends_at"
+                                    className="block text-xs font-semibold text-[#475569]"
+                                >
+                                    Waktu Selesai (WIB)
+                                </label>
+                                <input
+                                    id="ends_at"
+                                    name="ends_at"
+                                    type="time"
+                                    value={data.ends_at}
+                                    onChange={(e) =>
+                                        setData('ends_at', e.target.value)
+                                    }
+                                    className="mt-1 block w-full rounded-xl border-[#CBD5E1] text-sm font-medium text-[#0F172A] focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                                />
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Aturan Booking Card */}
+                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-5">
+                        <div className="mb-4 flex items-center gap-2">
+                            <svg
+                                aria-hidden="true"
+                                className="h-5 w-5 text-[#1D4ED8]"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                            >
+                                <circle cx="12" cy="12" r="9" />
+                                <polyline points="12 7 12 12 15 15" />
+                            </svg>
+                            <h2 className="text-base font-bold text-[#0F172A]">
+                                Aturan Booking Ruangan
+                            </h2>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            <div className="flex items-start gap-2.5">
+                                <svg
+                                    aria-hidden="true"
+                                    className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <circle cx="12" cy="12" r="9" />
+                                    <polyline points="12 7 12 12 15 15" />
+                                </svg>
+                                <div>
+                                    <p className="text-xs font-medium text-[#64748B]">
+                                        Minimal Notice
+                                    </p>
+                                    <p className="text-sm font-bold text-[#0F172A]">
+                                        {rules.min_notice_hours ?? 0} Jam
+                                    </p>
                                 </div>
                             </div>
 
-                            <div className="mt-5">
-                                <div className="mb-2 flex items-center justify-between">
-                                    <p className="text-sm font-medium text-[#0F172A]">
-                                        Slot tersedia pada {data.service_date}
+                            <div className="flex items-start gap-2.5">
+                                <svg
+                                    aria-hidden="true"
+                                    className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <rect
+                                        x="3"
+                                        y="4"
+                                        width="18"
+                                        height="18"
+                                        rx="2"
+                                    />
+                                    <path d="M16 2v4" />
+                                    <path d="M8 2v4" />
+                                    <path d="M3 10h18" />
+                                </svg>
+                                <div>
+                                    <p className="text-xs font-medium text-[#64748B]">
+                                        Maks. Reservasi
                                     </p>
+                                    <p className="text-sm font-bold text-[#0F172A]">
+                                        {rules.max_advance_days ?? 14} Hari ke
+                                        Depan
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-start gap-2.5">
+                                <svg
+                                    aria-hidden="true"
+                                    className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                </svg>
+                                <div>
+                                    <p className="text-xs font-medium text-[#64748B]">
+                                        Kuota Mingguan
+                                    </p>
+                                    <p className="text-sm font-bold text-[#0F172A]">
+                                        {rules.weekly_quota ?? 3} Reservasi
+                                        Aktif
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="flex items-start gap-2.5">
+                                <svg
+                                    aria-hidden="true"
+                                    className="mt-0.5 h-4 w-4 shrink-0 text-[#475569]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                </svg>
+                                <div>
+                                    <p className="text-xs font-medium text-[#64748B]">
+                                        Pembatalan
+                                    </p>
+                                    <p className="text-sm font-bold text-[#0F172A]">
+                                        Maks. 2 Jam Sebelum
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+
+                {/* Right Column: Sticky Reservation Form Card */}
+                <aside className="lg:sticky lg:top-20">
+                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-6">
+                        <div className="flex items-center gap-2.5">
+                            <span
+                                aria-hidden="true"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#CCFBF1]/80 text-[#0F766E]"
+                            >
+                                <svg
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <rect
+                                        x="3"
+                                        y="4"
+                                        width="18"
+                                        height="18"
+                                        rx="2"
+                                    />
+                                    <path d="M16 2v4" />
+                                    <path d="M8 2v4" />
+                                    <path d="M3 10h18" />
+                                    <path d="m9 16 2 2 4-4" />
+                                </svg>
+                            </span>
+                            <h2 className="text-lg font-bold text-[#0F172A]">
+                                Form Reservasi Ruangan
+                            </h2>
+                        </div>
+
+                        {/* Conflict Error Banner */}
+                        {conflictError && (
+                            <div
+                                role="alert"
+                                className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3.5 text-xs text-[#B91C1C]"
+                            >
+                                <p className="font-bold">
+                                    Slot tidak dapat diproses (konflik
+                                    ketersediaan)
+                                </p>
+                                <p className="mt-1 leading-relaxed">
+                                    {conflictError}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={availability.refresh}
+                                    className="mt-2.5 rounded-lg bg-[#B91C1C] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800"
+                                >
+                                    Segarkan ketersediaan
+                                </button>
+                            </div>
+                        )}
+
+                        {/* Selected Slot Status Banner */}
+                        {hasSelectedTime ? (
+                            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200/90 bg-[#ECFDF5] p-3.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#10B981] text-white"
+                                >
+                                    <svg
+                                        className="h-3 w-3"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="3"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                </span>
+                                <div className="min-w-0 text-xs">
+                                    <p className="font-bold leading-snug text-[#0F172A]">
+                                        {formattedDate} · {data.starts_at} –{' '}
+                                        {data.ends_at} WIB
+                                        {durationLabel
+                                            ? ` · ${durationLabel}`
+                                            : ''}
+                                    </p>
+                                    <p className="mt-1 flex items-center gap-1.5 font-semibold text-[#15803D]">
+                                        <span className="h-2 w-2 rounded-full bg-[#10B981]" />
+                                        Slot tersedia, tidak bentrok
+                                    </p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="mt-4 rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-3.5 text-xs text-[#475569]">
+                                <p className="font-semibold text-[#0F172A]">
+                                    Belum ada jadwal dipilih
+                                </p>
+                                <p className="mt-0.5">
+                                    Klik slot tersedia pada grid jadwal di
+                                    samping untuk menentukan waktu reservasi.
+                                </p>
+                            </div>
+                        )}
+
+                        {/* Form Fields */}
+                        <div className="mt-5 space-y-4">
+                            {/* Jumlah Peserta Stepper */}
+                            <div>
+                                <label
+                                    htmlFor="participant_count"
+                                    className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]"
+                                >
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 text-[#475569]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                                        <circle cx="9" cy="7" r="4" />
+                                        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                                        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                                    </svg>
+                                    <span>
+                                        Jumlah Peserta{' '}
+                                        <span className="text-[#DC2626]">*</span>
+                                    </span>
+                                </label>
+                                <div className="mt-1.5 flex items-center justify-between rounded-xl border border-[#CBD5E1] bg-white px-2.5 py-1.5">
                                     <button
                                         type="button"
-                                        onClick={availability.refresh}
-                                        className="text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
+                                        onClick={() =>
+                                            handleParticipantsChange(
+                                                Number(data.participant_count) -
+                                                    1,
+                                            )
+                                        }
+                                        disabled={
+                                            Number(data.participant_count) <= 1
+                                        }
+                                        aria-label="Kurangi jumlah peserta"
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F5F9] text-base font-bold text-[#334155] transition hover:bg-[#E2E8F0] disabled:cursor-not-allowed disabled:opacity-40"
                                     >
-                                        Segarkan slot
+                                        −
                                     </button>
-                                </div>
-
-                                <TimeGrid
-                                    slots={slots}
-                                    loading={availability.loading}
-                                    error={availability.error}
-                                    selectedStart={data.starts_at}
-                                    selectedEnd={data.ends_at}
-                                    onSelectSlot={handleSelectSlot}
-                                    onRetry={availability.refresh}
-                                />
-
-                                <InputError
-                                    message={errors.starts_at || errors.ends_at}
-                                    className="mt-2"
-                                />
-                            </div>
-
-                            <div className="mt-5 grid gap-4 border-t border-[#E2E8F0] pt-4 sm:grid-cols-2">
-                                <div>
-                                    <label
-                                        htmlFor="starts_at"
-                                        className="block text-xs font-medium text-[#475569]"
-                                    >
-                                        Waktu mulai (WIB)
-                                    </label>
-                                    <input
-                                        id="starts_at"
-                                        name="starts_at"
-                                        type="time"
-                                        value={data.starts_at}
-                                        onChange={(e) =>
-                                            setData('starts_at', e.target.value)
-                                        }
-                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
-                                    />
-                                </div>
-                                <div>
-                                    <label
-                                        htmlFor="ends_at"
-                                        className="block text-xs font-medium text-[#475569]"
-                                    >
-                                        Waktu selesai (WIB)
-                                    </label>
-                                    <input
-                                        id="ends_at"
-                                        name="ends_at"
-                                        type="time"
-                                        value={data.ends_at}
-                                        onChange={(e) =>
-                                            setData('ends_at', e.target.value)
-                                        }
-                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="mt-6 flex justify-end">
-                                <button
-                                    type="button"
-                                    disabled={!hasSelectedTime}
-                                    onClick={() => setStep(2)}
-                                    className="rounded-lg bg-[#1D4ED8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    Lanjut ke Konfirmasi →
-                                </button>
-                            </div>
-                        </section>
-                    ) : (
-                        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                            <div className="flex items-center justify-between gap-2">
-                                <h2 className="text-base font-bold text-[#0F172A]">
-                                    2. Detail peserta &amp; konfirmasi reservasi
-                                </h2>
-                                <button
-                                    type="button"
-                                    onClick={() => setStep(1)}
-                                    className="text-xs font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
-                                >
-                                    ← Ubah waktu
-                                </button>
-                            </div>
-
-                            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                                <div>
-                                    <label
-                                        htmlFor="participant_count"
-                                        className="block text-sm font-medium text-[#0F172A]"
-                                    >
-                                        Jumlah peserta (maks{' '}
-                                        {selectedFacility?.capacity ?? 1} orang)
-                                    </label>
                                     <input
                                         id="participant_count"
                                         name="participant_count"
                                         type="number"
                                         min="1"
-                                        max={selectedFacility?.capacity ?? 1000}
+                                        max={maxCapacity}
                                         value={data.participant_count}
                                         onChange={(e) =>
-                                            setData(
-                                                'participant_count',
-                                                Number(e.target.value),
-                                            )
-                                        }
-                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
-                                    />
-                                    <InputError
-                                        message={errors.participant_count}
-                                        className="mt-1"
-                                    />
-                                </div>
-
-                                <div>
-                                    <label
-                                        htmlFor="contact_phone"
-                                        className="block text-sm font-medium text-[#0F172A]"
-                                    >
-                                        Nomor kontak
-                                    </label>
-                                    <input
-                                        id="contact_phone"
-                                        name="contact_phone"
-                                        type="tel"
-                                        placeholder="081234567890"
-                                        value={data.contact_phone}
-                                        onChange={(e) =>
-                                            setData(
-                                                'contact_phone',
+                                            handleParticipantsChange(
                                                 e.target.value,
                                             )
                                         }
-                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                                        className="w-20 border-0 bg-transparent text-center text-sm font-bold text-[#0F172A] focus:outline-none focus:ring-0"
                                     />
-                                    <InputError
-                                        message={errors.contact_phone}
-                                        className="mt-1"
-                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            handleParticipantsChange(
+                                                Number(data.participant_count) +
+                                                    1,
+                                            )
+                                        }
+                                        disabled={
+                                            Number(data.participant_count) >=
+                                            maxCapacity
+                                        }
+                                        aria-label="Tambah jumlah peserta"
+                                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F5F9] text-base font-bold text-[#334155] transition hover:bg-[#E2E8F0] disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                        +
+                                    </button>
                                 </div>
-                            </div>
-
-                            <div className="mt-4">
-                                <label
-                                    htmlFor="contact_name"
-                                    className="block text-sm font-medium text-[#0F172A]"
-                                >
-                                    Nama penanggung jawab
-                                </label>
-                                <input
-                                    id="contact_name"
-                                    name="contact_name"
-                                    type="text"
-                                    value={data.contact_name}
-                                    onChange={(e) =>
-                                        setData('contact_name', e.target.value)
-                                    }
-                                    className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
-                                />
+                                <p className="mt-1 text-[11px] font-medium text-[#64748B]">
+                                    Maks. {maxCapacity} orang
+                                </p>
                                 <InputError
-                                    message={errors.contact_name}
+                                    message={errors.participant_count}
                                     className="mt-1"
                                 />
                             </div>
 
-                            <div className="mt-4">
+                            {/* Tujuan / Nama Kegiatan */}
+                            <div>
                                 <label
                                     htmlFor="purpose"
-                                    className="block text-sm font-medium text-[#0F172A]"
+                                    className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]"
                                 >
-                                    Tujuan penggunaan
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 text-[#475569]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                                        <rect
+                                            x="8"
+                                            y="2"
+                                            width="8"
+                                            height="4"
+                                            rx="1"
+                                        />
+                                    </svg>
+                                    <span>
+                                        Tujuan / Nama Kegiatan{' '}
+                                        <span className="text-[#DC2626]">*</span>
+                                    </span>
                                 </label>
-                                <textarea
+                                <input
                                     id="purpose"
                                     name="purpose"
-                                    rows="3"
-                                    placeholder="Contoh: Kuliah praktikum, rapat himpunan, seminar tugas akhir"
+                                    type="text"
+                                    placeholder="Contoh: Presentasi Proyek Pemrograman Web"
                                     value={data.purpose}
                                     onChange={(e) =>
                                         setData('purpose', e.target.value)
                                     }
-                                    className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                                    className="mt-1.5 block w-full rounded-xl border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
                                 />
                                 <InputError
                                     message={errors.purpose}
@@ -454,119 +978,102 @@ export default function BookingWizard({
                                 />
                             </div>
 
-                            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">
-                                <button
-                                    type="button"
-                                    onClick={() => setStep(1)}
-                                    className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-medium text-[#0F172A] hover:bg-slate-50"
+                            {/* Nomor Kontak (WhatsApp) */}
+                            <div>
+                                <label
+                                    htmlFor="contact_phone"
+                                    className="flex items-center gap-1.5 text-xs font-bold text-[#0F172A]"
                                 >
-                                    ← Kembali
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={processing || !hasSelectedTime}
-                                    className="rounded-lg bg-[#1D4ED8] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:cursor-not-allowed disabled:opacity-60"
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 text-[#475569]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                                    </svg>
+                                    <span>
+                                        Nomor Kontak (WhatsApp){' '}
+                                        <span className="text-[#DC2626]">*</span>
+                                    </span>
+                                </label>
+                                <input
+                                    id="contact_phone"
+                                    name="contact_phone"
+                                    type="tel"
+                                    placeholder="0812 3456 7890"
+                                    value={data.contact_phone}
+                                    onChange={(e) =>
+                                        setData('contact_phone', e.target.value)
+                                    }
+                                    className="mt-1.5 block w-full rounded-xl border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                                />
+                                <InputError
+                                    message={errors.contact_phone}
+                                    className="mt-1"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Approval Notice Box */}
+                        {rules.requires_approval ? (
+                            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-amber-200/80 bg-[#FFFBEB] p-3.5 text-xs leading-relaxed text-[#78350F]">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#D97706] text-[10px] font-bold text-white"
                                 >
-                                    {processing
-                                        ? 'Memproses reservasi…'
-                                        : rules.requires_approval
-                                          ? 'Ajukan Reservasi'
-                                          : 'Konfirmasi Reservasi'}
-                                </button>
+                                    !
+                                </span>
+                                <p>
+                                    Reservasi ruangan memerlukan persetujuan
+                                    Manager. Slot ditahan sementara selama 24
+                                    jam.
+                                </p>
                             </div>
-                        </section>
-                    )}
-                </div>
+                        ) : (
+                            <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#CCFBF1] bg-[#F0FDFA] p-3.5 text-xs leading-relaxed text-[#134E4A]">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-0.5 inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0F766E] text-[10px] font-bold text-white"
+                                >
+                                    i
+                                </span>
+                                <p>
+                                    Reservasi ruangan ini disetujui otomatis
+                                    tanpa perlu menunggu persetujuan Manager.
+                                </p>
+                            </div>
+                        )}
 
-                <aside className="space-y-5">
-                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                        <h2 className="text-base font-bold text-[#0F172A]">
-                            Ringkasan booking
-                        </h2>
-                        <dl className="mt-3 space-y-2.5 text-sm">
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-[#475569]">Ruangan</dt>
-                                <dd className="text-right font-semibold text-[#0F172A]">
-                                    {selectedFacility?.name ?? '—'}
-                                </dd>
-                            </div>
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-[#475569]">Gedung</dt>
-                                <dd className="text-right font-medium text-[#0F172A]">
-                                    {selectedFacility?.building ?? '—'}
-                                </dd>
-                            </div>
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-[#475569]">Tanggal</dt>
-                                <dd className="text-right font-semibold text-[#0F172A]">
-                                    {data.service_date || '—'}
-                                </dd>
-                            </div>
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-[#475569]">Waktu</dt>
-                                <dd className="text-right font-semibold text-[#1D4ED8]">
-                                    {hasSelectedTime
-                                        ? `${data.starts_at}–${data.ends_at} WIB`
-                                        : 'Belum dipilih'}
-                                </dd>
-                            </div>
-                            <div className="flex justify-between gap-3">
-                                <dt className="text-[#475569]">Peserta</dt>
-                                <dd className="text-right font-semibold text-[#0F172A]">
-                                    {data.participant_count} orang
-                                </dd>
-                            </div>
-                        </dl>
-                    </section>
-
-                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                        <h2 className="text-base font-bold text-[#0F172A]">
-                            Aturan fasilitas
-                        </h2>
-                        <ul className="mt-3 space-y-2 text-xs text-[#475569]">
-                            <li>
-                                • Persetujuan:{' '}
-                                <strong className="text-[#0F172A]">
-                                    {rules.requires_approval
-                                        ? 'Manual oleh Manager (kedaluwarsa 24 jam)'
-                                        : 'Disetujui otomatis'}
-                                </strong>
-                            </li>
-                            <li>
-                                • Durasi:{' '}
-                                <strong className="text-[#0F172A]">
-                                    {formatMinutes(rules.min_duration_minutes)}{' '}
-                                    –{' '}
-                                    {formatMinutes(rules.max_duration_minutes)}
-                                </strong>
-                            </li>
-                            <li>
-                                • Buffer antar-booking:{' '}
-                                <strong className="text-[#0F172A]">
-                                    {formatMinutes(rules.buffer_minutes)}
-                                </strong>
-                            </li>
-                            <li>
-                                • Notice minimum:{' '}
-                                <strong className="text-[#0F172A]">
-                                    {rules.min_notice_hours ?? 0} jam
-                                </strong>{' '}
-                                · Maksimal maju:{' '}
-                                <strong className="text-[#0F172A]">
-                                    {rules.max_advance_days ?? 14} hari
-                                </strong>
-                            </li>
-                            <li>
-                                • Kuota aktif mingguan:{' '}
-                                <strong className="text-[#0F172A]">
-                                    {rules.weekly_quota ?? 3} reservasi
-                                </strong>
-                            </li>
-                            <li>
-                                • Pembatalan oleh pengguna maksimal 2 jam
-                                sebelum waktu mulai.
-                            </li>
-                        </ul>
+                        {/* Primary CTA Button */}
+                        <button
+                            type="submit"
+                            disabled={processing || !hasSelectedTime}
+                            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1E40AF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                className="h-4 w-4"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2.2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <line x1="22" y1="2" x2="11" y2="13" />
+                                <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                            </svg>
+                            <span>
+                                {processing
+                                    ? 'Memproses reservasi…'
+                                    : rules.requires_approval
+                                      ? 'Ajukan Reservasi Ruangan'
+                                      : 'Konfirmasi Reservasi Ruangan'}
+                            </span>
+                        </button>
                     </section>
                 </aside>
             </div>
