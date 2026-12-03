@@ -1,3 +1,4 @@
+import ApplicationLogo from '@/Components/ApplicationLogo';
 import {
     DesktopSidebar,
     MobileBottomNav,
@@ -95,26 +96,10 @@ export default function AppLayout({ title, children }) {
                             href="/"
                             className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0F172A] transition hover:opacity-90"
                         >
-                            <span
-                                aria-hidden="true"
-                                className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm"
-                            >
-                                <svg
-                                    className="h-5 w-5"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                >
-                                    <path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z" />
-                                    <path d="M12 22V12" />
-                                    <path d="M20 7l-8 5-8-5" />
-                                    <path d="M8.5 9.5v4.5" />
-                                    <path d="M15.5 9.5v4.5" />
-                                </svg>
-                            </span>
+                            <ApplicationLogo
+                                alt=""
+                                className="h-9 w-9 shrink-0 object-contain"
+                            />
                             <span>
                                 Campus
                                 <span className="text-[#1D4ED8]">Space</span>

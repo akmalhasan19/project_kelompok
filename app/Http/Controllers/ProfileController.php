@@ -36,7 +36,7 @@ class ProfileController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'phone' => $data['phone'] ?? null,
-            'nim_nip' => $data['nim_nip'] ?? null,
+            'nim_nip' => $data['nim_nip'],
         ]);
 
         if (! empty($data['password'])) {

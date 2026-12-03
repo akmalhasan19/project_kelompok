@@ -55,3 +55,17 @@ test('login requires a valid email and password', function () {
     $this->post('/login', ['email' => 'not-an-email', 'password' => ''])
         ->assertSessionHasErrors(['email', 'password']);
 });
+
+test('login does not enforce the student email domain', function () {
+    $user = User::factory()->create([
+        'email' => 'staf@campusspace.test',
+        'password' => 'password',
+    ]);
+
+    $this->post('/login', [
+        'email' => 'staf@campusspace.test',
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticatedAs($user);
+});

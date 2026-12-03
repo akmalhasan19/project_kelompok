@@ -1,3 +1,4 @@
+import ApplicationLogo from '@/Components/ApplicationLogo';
 import { Link } from '@inertiajs/react';
 
 export default function GuestLayout({ children }) {
@@ -18,31 +19,35 @@ export default function GuestLayout({ children }) {
         <div className="flex min-h-screen bg-white text-[#0F172A]">
             {/* Left Panel: Form Area */}
             <div className="relative flex w-full flex-col justify-center overflow-hidden px-6 py-10 sm:px-12 lg:w-[45%] lg:px-16">
+                {/* Back to Home */}
+                <Link
+                    href="/"
+                    className="absolute left-6 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-semibold text-[#475569] shadow-sm transition hover:border-[#BFDBFE] hover:text-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 sm:left-12 lg:left-16"
+                >
+                    <svg
+                        aria-hidden="true"
+                        className="h-3.5 w-3.5"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    >
+                        <path d="M15 18l-6-6 6-6" />
+                    </svg>
+                    Kembali ke beranda
+                </Link>
+
                 <div className="relative z-10 mx-auto w-full max-w-md">
                     <Link
                         href="/"
                         className="inline-flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#0F172A] transition hover:opacity-90"
                     >
-                        <span
-                            aria-hidden="true"
-                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D4ED8] text-white shadow-sm"
-                        >
-                            <svg
-                                className="h-5 w-5"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            >
-                                <path d="M12 2.5L20 7v10l-8 4.5L4 17V7l8-4.5z" />
-                                <path d="M12 22V12" />
-                                <path d="M20 7l-8 5-8-5" />
-                                <path d="M8.5 9.5v4.5" />
-                                <path d="M15.5 9.5v4.5" />
-                            </svg>
-                        </span>
+                        <ApplicationLogo
+                            alt=""
+                            className="h-10 w-10 shrink-0 object-contain"
+                        />
                         <span>
                             Campus
                             <span className="text-[#1D4ED8]">Space</span>
@@ -52,26 +57,43 @@ export default function GuestLayout({ children }) {
                     <div className="mt-8">{children}</div>
                 </div>
 
-                {/* Subtle Campus Building Silhouette at Bottom-Left */}
-                <svg
+                {/* Subtle Campus Building Vector at Bottom-Left */}
+                <img
+                    src="/houses_vector.webp"
+                    alt=""
                     aria-hidden="true"
-                    viewBox="0 0 400 90"
-                    className="pointer-events-none absolute bottom-0 left-0 w-72 text-blue-100/80"
-                    fill="currentColor"
-                >
-                    <rect x="20" y="38" width="52" height="52" rx="2" />
-                    <rect x="82" y="24" width="84" height="66" rx="2" />
-                    <polygon points="82,24 124,6 166,24" />
-                    <rect x="176" y="42" width="48" height="48" rx="2" />
-                    <circle cx="252" cy="58" r="14" />
-                    <rect x="250" y="68" width="4" height="22" />
-                    <circle cx="282" cy="64" r="10" />
-                    <rect x="280" y="72" width="4" height="18" />
-                </svg>
+                    className="pointer-events-none absolute bottom-0 left-0 w-[28rem] max-w-[95%] select-none object-contain object-bottom opacity-75"
+                />
             </div>
 
             {/* Right Panel: CampusSpace Visual Showcase */}
-            <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#0F4C81] p-10 lg:flex lg:w-[55%] lg:flex-col lg:items-center lg:justify-center">
+            <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#0F4C81] p-10 pl-20 lg:flex lg:w-[55%] lg:flex-col lg:items-center lg:justify-start lg:pt-20">
+                {/* Curved Divider between Left White Panel and Right Blue Panel */}
+                <svg
+                    aria-hidden="true"
+                    viewBox="0 0 100 1000"
+                    preserveAspectRatio="none"
+                    className="pointer-events-none absolute inset-y-0 left-0 z-10 h-full w-16 xl:w-24"
+                >
+                    <path
+                        d="M 0 0 L 96 0 C 30 300, 30 700, 96 1000 L 0 1000 Z"
+                        fill="#FFFFFF"
+                        fillOpacity="0.18"
+                    />
+                    <path
+                        d="M 0 0 L 82 0 C 14 300, 14 700, 82 1000 L 0 1000 Z"
+                        fill="#FFFFFF"
+                    />
+                </svg>
+
+                {/* Translucent Campus Building */}
+                <img
+                    src="/gedung_hr_suparsono_transparan.webp"
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-0 right-0 z-0 h-[58%] w-[92%] select-none object-cover object-bottom"
+                />
+
                 {/* Decorative Background Glows */}
                 <div
                     aria-hidden="true"

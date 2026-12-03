@@ -22,13 +22,13 @@ class DatabaseSeeder extends Seeder
         User::factory()->admin()->create([
             'name' => 'Admin CampusSpace',
             'email' => 'admin@campusspace.test',
-            'nim_nip' => null,
+            'nim_nip' => 'ADMIN001',
         ]);
 
         $manager = User::factory()->manager()->create([
             'name' => 'Manager Gedung A',
             'email' => 'manager@campusspace.test',
-            'nim_nip' => null,
+            'nim_nip' => 'MANAGER001',
         ]);
 
         $gedungAFacilities = Facility::query()

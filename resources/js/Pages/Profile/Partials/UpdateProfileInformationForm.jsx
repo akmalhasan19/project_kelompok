@@ -5,6 +5,11 @@ import TextInput from '@/Components/TextInput';
 import { Transition } from '@headlessui/react';
 import { Link, useForm, usePage } from '@inertiajs/react';
 
+const STUDENT_EMAIL_DOMAIN = '@students.untidar.ac.id';
+
+const isStudentEmail = (email) =>
+    email.trim().toLowerCase().endsWith(STUDENT_EMAIL_DOMAIN);
+
 export default function UpdateProfileInformation({
     mustVerifyEmail,
     status,
@@ -12,7 +17,7 @@ export default function UpdateProfileInformation({
 }) {
     const user = usePage().props.auth.user;
 
-    const { data, setData, patch, errors, processing, recentlySuccessful } =
+    const { data, setData, patch, errors, processing, recentlySuccessful, setError } =
         useForm({
             name: user.name,
             email: user.email,
@@ -22,6 +27,16 @@ export default function UpdateProfileInformation({
 
     const submit = (e) => {
         e.preventDefault();
+
+        if (!isStudentEmail(data.email)) {
+            setError('email', `Email wajib menggunakan domain ${STUDENT_EMAIL_DOMAIN}.`);
+            return;
+        }
+
+        if (!data.nim_nip.trim()) {
+            setError('nim_nip', 'NPM / NIM wajib diisi.');
+            return;
+        }
 
         patch(route('profile.update'));
     };
@@ -34,7 +49,7 @@ export default function UpdateProfileInformation({
                 </h2>
 
                 <p className="mt-1 text-sm text-gray-600">
-                    Perbarui nama, kontak, dan NIM/NIP akun Anda.
+                    Perbarui nama, kontak, dan NPM/NIM akun Anda.
                 </p>
             </header>
 
@@ -72,9 +87,14 @@ export default function UpdateProfileInformation({
                         required
                         autoComplete="username"
                         aria-describedby={
-                            errors.email ? 'email-error' : undefined
+                            errors.email ? 'email-error email-hint' : 'email-hint'
                         }
                     />
+
+                    <p id="email-hint" className="mt-1 text-xs text-gray-500">
+                        Wajib menggunakan email kampus berakhiran{' '}
+                        {STUDENT_EMAIL_DOMAIN}.
+                    </p>
 
                     <InputError
                         id="email-error"
@@ -105,7 +125,7 @@ export default function UpdateProfileInformation({
                 </div>
 
                 <div>
-                    <InputLabel htmlFor="nim_nip" value="NIM / NIP" />
+                    <InputLabel htmlFor="nim_nip" value="NPM / NIM" />
 
                     <TextInput
                         id="nim_nip"
@@ -113,6 +133,8 @@ export default function UpdateProfileInformation({
                         value={data.nim_nip}
                         onChange={(e) => setData('nim_nip', e.target.value)}
                         autoComplete="off"
+                        required
+                        aria-invalid={errors.nim_nip ? 'true' : undefined}
                         aria-describedby={
                             errors.nim_nip ? 'nim-nip-error' : undefined
                         }

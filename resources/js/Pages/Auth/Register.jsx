@@ -4,10 +4,15 @@ import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+const STUDENT_EMAIL_DOMAIN = '@students.untidar.ac.id';
+
+const isStudentEmail = (email) =>
+    email.trim().toLowerCase().endsWith(STUDENT_EMAIL_DOMAIN);
+
 export default function Register() {
     const [showPassword, setShowPassword] = useState(false);
 
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset, setError } = useForm({
         name: '',
         nim_nip: '',
         email: '',
@@ -19,6 +24,16 @@ export default function Register() {
 
     const submit = (e) => {
         e.preventDefault();
+
+        if (!isStudentEmail(data.email)) {
+            setError('email', `Email wajib menggunakan domain ${STUDENT_EMAIL_DOMAIN}.`);
+            return;
+        }
+
+        if (!data.nim_nip.trim()) {
+            setError('nim_nip', 'NPM / NIM wajib diisi.');
+            return;
+        }
 
         post(route('register'), {
             onFinish: () => reset('password', 'password_confirmation'),
@@ -80,7 +95,7 @@ export default function Register() {
 
                 <div>
                     <label htmlFor="nim_nip" className="sr-only">
-                        NIM / NIP (opsional)
+                        NPM / NIM
                     </label>
                     <div className="relative">
                         <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#64748B]">
@@ -106,8 +121,10 @@ export default function Register() {
                             id="nim_nip"
                             name="nim_nip"
                             value={data.nim_nip}
-                            placeholder="NIM / NIP (opsional)"
+                            placeholder="NPM / NIM"
                             autoComplete="off"
+                            required
+                            aria-invalid={errors.nim_nip ? 'true' : undefined}
                             aria-describedby={
                                 errors.nim_nip ? 'nim-nip-error' : undefined
                             }
@@ -151,17 +168,21 @@ export default function Register() {
                             type="email"
                             name="email"
                             value={data.email}
-                            placeholder="Email Kampus"
+                            placeholder={`nama${STUDENT_EMAIL_DOMAIN}`}
                             autoComplete="username"
                             required
                             aria-invalid={errors.email ? 'true' : undefined}
                             aria-describedby={
-                                errors.email ? 'email-error' : undefined
+                                errors.email ? 'email-error email-hint' : 'email-hint'
                             }
                             onChange={(e) => setData('email', e.target.value)}
                             className="block w-full rounded-xl border-[#E2E8F0] bg-white py-2.5 pl-11 pr-4 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
                         />
                     </div>
+                    <p id="email-hint" className="mt-1.5 text-xs text-[#64748B]">
+                        Wajib menggunakan email kampus berakhiran{' '}
+                        {STUDENT_EMAIL_DOMAIN}.
+                    </p>
                     <InputError
                         id="email-error"
                         message={errors.email}

@@ -1,3 +1,4 @@
+import ApplicationLogo from '@/Components/ApplicationLogo';
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, useRef } from 'react';
 
@@ -184,20 +185,10 @@ export function DesktopSidebar({
                 </div>
 
                 <div className="mt-6 rounded-2xl border border-[#E2E8F0]/80 bg-[#F8FAFC] p-4 text-center">
-                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-[#1D4ED8]">
-                        <svg
-                            aria-hidden="true"
-                            className="h-5 w-5"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.8"
-                        >
-                            <path d="M3 21h18" />
-                            <path d="M5 21V7l8-4v18" />
-                            <path d="M19 21V11l-6-4" />
-                        </svg>
-                    </div>
+                    <ApplicationLogo
+                        alt=""
+                        className="mx-auto h-10 w-10 object-contain"
+                    />
                     <p className="mt-2 text-xs font-bold text-[#0F172A]">
                         CampusSpace
                     </p>
