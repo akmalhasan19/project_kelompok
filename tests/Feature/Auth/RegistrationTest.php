@@ -49,7 +49,24 @@ test('registration rejects duplicate email', function () {
         'nim_nip' => '2024002222',
         'password' => 'password',
         'password_confirmation' => 'password',
-    ])->assertSessionHasErrors('email');
+    ])->assertSessionHasErrors([
+        'email' => 'Email sudah terdaftar. Gunakan email lain atau masuk jika ini akun Anda.',
+    ]);
+
+    $this->assertGuest();
+});
+
+test('registration shows readable Indonesian messages for built-in rules', function () {
+    $this->post('/register', [
+        'name' => '',
+        'email' => '',
+        'nim_nip' => '',
+        'password' => '',
+        'password_confirmation' => '',
+    ])->assertSessionHasErrors([
+        'name' => 'Kolom Nama wajib diisi.',
+        'password' => 'Kolom Kata sandi wajib diisi.',
+    ]);
 
     $this->assertGuest();
 });
