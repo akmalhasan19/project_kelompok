@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Booking\ConsecutiveSlotResolver;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -25,6 +26,7 @@ class AvailabilityRequest extends FormRequest
             'resource_id' => ['required', 'integer', 'min:1'],
             'date' => ['required', 'date_format:Y-m-d'],
             'participants' => ['nullable', 'integer', 'min:1', 'max:1000'],
+            'slot_count' => ['nullable', 'integer', 'min:1', 'max:'.ConsecutiveSlotResolver::MAX_SLOT_COUNT],
         ];
     }
 
@@ -41,6 +43,8 @@ class AvailabilityRequest extends FormRequest
             'date.required' => 'Tanggal layanan wajib diisi.',
             'date.date_format' => 'Format tanggal harus YYYY-MM-DD.',
             'participants.min' => 'Jumlah peserta minimal 1 orang.',
+            'slot_count.min' => 'Durasi minimal 1 slot.',
+            'slot_count.max' => 'Durasi maksimal '.ConsecutiveSlotResolver::MAX_SLOT_COUNT.' slot.',
         ];
     }
 }

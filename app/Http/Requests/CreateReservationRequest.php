@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\Booking\BookingSchedule;
+use App\Services\Booking\ConsecutiveSlotResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -32,6 +33,7 @@ class CreateReservationRequest extends FormRequest
             'ends_at' => ['nullable', 'required_if:resource_type,interval', 'string'],
             'time_slot_id' => ['nullable', 'required_if:resource_type,table_slot', 'integer', 'min:1'],
             'participant_count' => ['required', 'integer', 'min:1', 'max:1000'],
+            'slot_count' => ['nullable', 'integer', 'min:1', 'max:'.ConsecutiveSlotResolver::MAX_SLOT_COUNT],
             'purpose' => ['nullable', 'string', 'max:255'],
             'contact_name' => ['nullable', 'string', 'max:120'],
             'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,30}$/'],
@@ -54,6 +56,8 @@ class CreateReservationRequest extends FormRequest
             'time_slot_id.required_if' => 'Slot waktu wajib dipilih untuk booking kantin.',
             'participant_count.required' => 'Jumlah peserta wajib diisi.',
             'participant_count.min' => 'Jumlah peserta minimal 1 orang.',
+            'slot_count.min' => 'Durasi minimal 1 slot.',
+            'slot_count.max' => 'Durasi maksimal '.ConsecutiveSlotResolver::MAX_SLOT_COUNT.' slot.',
             'contact_phone.regex' => 'Nomor kontak tidak valid.',
         ];
     }
@@ -126,6 +130,7 @@ class CreateReservationRequest extends FormRequest
     {
         $this->merge([
             'participant_count' => (int) $this->input('participant_count', 1),
+            'slot_count' => (int) $this->input('slot_count', 1),
             'purpose' => $this->trimmedString($this->input('purpose')),
             'contact_name' => $this->trimmedString($this->input('contact_name')),
             'contact_phone' => $this->trimmedString($this->input('contact_phone')),

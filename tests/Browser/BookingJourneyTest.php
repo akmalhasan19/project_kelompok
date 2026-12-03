@@ -212,3 +212,60 @@ test('conflicting booking preserves user input and returns booking error', funct
         ->assertSessionHasErrors('booking')
         ->assertSessionHasInput('purpose', 'Rapat evaluasi');
 });
+
+test('canteen group booking journey reserves consecutive slots', function () {
+    $canteen = Canteen::factory()->create([
+        'name' => 'Kantin Puputan',
+        'open_time' => '10:00:00',
+        'close_time' => '15:00:00',
+    ]);
+    $table = CanteenTable::factory()->sixSeats()->create(['canteen_id' => $canteen->id]);
+    $firstSlot = TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:00:00',
+        'end_time' => '11:30:00',
+        'sort_order' => 1,
+    ]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:30:00',
+        'end_time' => '12:00:00',
+        'sort_order' => 2,
+    ]);
+
+    $this->actingAs($this->user)
+        ->get(route('bookings.create', [
+            'resource_type' => 'table_slot',
+            'canteen_id' => $canteen->id,
+            'date' => '2026-12-02',
+            'participants' => 6,
+            'slot_count' => 2,
+        ]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Bookings/CreateCanteen')
+            ->where('initialSlotCount', 2)
+            ->where('initialAvailability.slot_count', 2)
+            ->where('initialAvailability.slots.0.local_start', '11:00')
+            ->where('initialAvailability.slots.0.local_end', '12:00')
+        );
+
+    $this->actingAs($this->user)
+        ->post(route('bookings.store'), [
+            'resource_type' => 'table_slot',
+            'resource_id' => $table->id,
+            'time_slot_id' => $firstSlot->id,
+            'service_date' => '2026-12-02',
+            'participant_count' => 6,
+            'slot_count' => 2,
+            'purpose' => 'Rapat kelompok',
+            'contact_phone' => '081234567890',
+        ])
+        ->assertRedirect();
+
+    $reservation = Reservation::query()->sole();
+
+    expect($reservation->slot_count)->toBe(2)
+        ->and(SlotClaim::query()->where('reservation_id', $reservation->id)->count())->toBe(2)
+        ->and($reservation->ends_at->setTimezone('Asia/Jakarta')->format('H:i'))->toBe('12:00');
+});

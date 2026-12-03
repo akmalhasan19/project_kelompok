@@ -172,7 +172,7 @@ function FloorTableNode({
     const tabletopFill = isSelected
         ? '#0F766E'
         : isInsufficient
-          ? '#E2E8F0'
+          ? '#FEE2E2'
           : isBooked
             ? '#E2E8F0'
             : '#FFFFFF';
@@ -180,16 +180,16 @@ function FloorTableNode({
     const tabletopStroke = isSelected
         ? '#99F6E4'
         : isInsufficient
-          ? '#94A3B8'
-          : isBooked
-            ? '#CBD5E1'
-            : '#CBD5E1';
+          ? '#DC2626'
+          : '#CBD5E1';
 
     const textColor = isSelected
         ? '#FFFFFF'
         : isAvailable
           ? '#0F172A'
-          : '#475569';
+          : isInsufficient
+            ? '#991B1B'
+            : '#475569';
 
     const handleActivate = () => {
         if (!disabled && onSelect) {
@@ -394,7 +394,13 @@ function FloorTableNode({
                 x="0"
                 y="14"
                 textAnchor="middle"
-                fill={isSelected ? '#CCFBF1' : '#334155'}
+                fill={
+                    isSelected
+                        ? '#CCFBF1'
+                        : isInsufficient
+                          ? '#B91C1C'
+                          : '#334155'
+                }
                 fontSize="12.5"
                 fontWeight="600"
                 style={{ pointerEvents: 'none', userSelect: 'none' }}
@@ -457,7 +463,7 @@ function FloorTableNode({
                         width="84"
                         height="22"
                         rx="6"
-                        fill="#334155"
+                        fill="#DC2626"
                     />
                     <text
                         x="0"
@@ -532,7 +538,7 @@ export default function TablePicker({
                             <span>Sudah Dipesan</span>
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <span className="h-3.5 w-3.5 rounded-[4px] border border-dashed border-[#94A3B8] bg-[#F1F5F9]" />
+                            <span className="h-3.5 w-3.5 rounded-[4px] border border-dashed border-[#DC2626] bg-[#FEE2E2]" />
                             <span>Kapasitas Kurang</span>
                         </span>
                         <button
@@ -551,9 +557,9 @@ export default function TablePicker({
             {showInfo && (
                 <div className="mb-3 rounded-xl border border-teal-100 bg-teal-50/70 px-3.5 py-2.5 text-xs text-[#334155]">
                     Klik meja berwarna putih pada denah untuk memilih tempat duduk.
-                    Meja dengan garis putus-putus memiliki kapasitas kursi lebih
-                    kecil dari jumlah orang ({participants} orang). Gunakan tombol
-                    + / − di pojok kanan bawah untuk memperbesar denah.
+                    Meja berwarna merah memiliki kapasitas kursi lebih kecil dari
+                    jumlah orang ({participants} orang) dan tidak bisa dipilih.
+                    Gunakan tombol + / − di pojok kanan bawah untuk memperbesar denah.
                 </div>
             )}
 

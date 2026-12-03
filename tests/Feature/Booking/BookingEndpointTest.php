@@ -151,6 +151,84 @@ test('a canteen booking is auto approved and stores its claim', function () {
         ->and(Reservation::query()->first()->canteen_table_id)->toBe($table->id);
 });
 
+test('a canteen booking can span two consecutive slots', function () {
+    $canteen = Canteen::factory()->create([
+        'open_time' => '10:00:00',
+        'close_time' => '15:00:00',
+    ]);
+    $table = CanteenTable::factory()->fourSeats()->create(['canteen_id' => $canteen->id]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:00:00',
+        'end_time' => '11:30:00',
+        'sort_order' => 1,
+    ]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:30:00',
+        'end_time' => '12:00:00',
+        'sort_order' => 2,
+    ]);
+
+    $this->actingAs($this->user)->postJson('/bookings', [
+        'resource_type' => 'table_slot',
+        'resource_id' => $table->id,
+        'time_slot_id' => TimeSlot::query()->where('canteen_id', $canteen->id)->min('id'),
+        'service_date' => '2026-12-02',
+        'participant_count' => 4,
+        'slot_count' => 2,
+        'contact_phone' => '081234567890',
+    ])->assertCreated()->assertJsonPath('reservation.slot_count', 2);
+
+    $reservation = Reservation::query()->sole();
+
+    expect($reservation->slot_count)->toBe(2)
+        ->and($reservation->ends_at->setTimezone('Asia/Jakarta')->format('H:i'))->toBe('12:00')
+        ->and(SlotClaim::query()->where('reservation_id', $reservation->id)->count())->toBe(2);
+});
+
+test('slot_count greater than four is rejected', function () {
+    $this->actingAs($this->user)->postJson('/bookings', [
+        'resource_type' => 'table_slot',
+        'resource_id' => 1,
+        'time_slot_id' => 1,
+        'service_date' => '2026-12-02',
+        'participant_count' => 4,
+        'slot_count' => 5,
+    ])->assertStatus(422)->assertJsonValidationErrors('slot_count');
+});
+
+test('a table booking with more participants than seats is rejected', function () {
+    $canteen = Canteen::factory()->create([
+        'open_time' => '10:00:00',
+        'close_time' => '15:00:00',
+    ]);
+    $table = CanteenTable::factory()->twoSeats()->create(['canteen_id' => $canteen->id]);
+    $slot = TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:00:00',
+        'end_time' => '11:30:00',
+    ]);
+
+    $this->from('/bookings/create?canteen_id='.$canteen->id)
+        ->actingAs($this->user)
+        ->post('/bookings', [
+            'resource_type' => 'table_slot',
+            'resource_id' => $table->id,
+            'time_slot_id' => $slot->id,
+            'service_date' => '2026-12-02',
+            'participant_count' => 6,
+            'purpose' => 'Rapat kelompok',
+            'contact_phone' => '081234567890',
+        ])
+        ->assertRedirect()
+        ->assertSessionHasErrors([
+            'booking' => 'Jumlah peserta melebihi kapasitas meja (2 kursi).',
+        ]);
+
+    expect(Reservation::query()->count())->toBe(0);
+});
+
 test('the booking action does not produce n plus one queries', function () {
     DB::enableQueryLog();
 

@@ -18,6 +18,7 @@ class AvailabilityController extends Controller
     {
         $data = $request->validated();
         $participants = (int) ($data['participants'] ?? 1);
+        $slotCount = (int) ($data['slot_count'] ?? 1);
         $user = $request->user();
 
         if ($data['resource_type'] === 'interval') {
@@ -26,7 +27,7 @@ class AvailabilityController extends Controller
                 ->findOrFail((int) $data['resource_id']);
 
             return response()->json(
-                $availability->forFacility($facility, (string) $data['date'], $participants, $user),
+                $availability->forFacility($facility, (string) $data['date'], $participants, $user, slotCount: $slotCount),
             );
         }
 
@@ -36,7 +37,7 @@ class AvailabilityController extends Controller
                 ->findOrFail((int) $data['resource_id']);
 
             return response()->json(
-                $availability->forCanteen($canteen, (string) $data['date'], $participants, $user),
+                $availability->forCanteen($canteen, (string) $data['date'], $participants, $user, slotCount: $slotCount),
             );
         }
 
@@ -46,7 +47,7 @@ class AvailabilityController extends Controller
             ->findOrFail((int) $data['resource_id']);
 
         return response()->json(
-            $availability->forCanteenTable($table, (string) $data['date'], $participants, $user),
+            $availability->forCanteenTable($table, (string) $data['date'], $participants, $user, slotCount: $slotCount),
         );
     }
 }

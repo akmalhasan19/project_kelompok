@@ -73,6 +73,90 @@ test('the availability endpoint returns canteen table slots without approval', f
         ->assertJsonPath('slots.0.available', true);
 });
 
+test('canteen availability marks tables below the requested participant count as unavailable', function () {
+    $canteen = Canteen::factory()->create([
+        'open_time' => '10:00:00',
+        'close_time' => '15:00:00',
+    ]);
+    CanteenTable::factory()->twoSeats()->create([
+        'canteen_id' => $canteen->id,
+        'code' => 'K-01',
+    ]);
+    CanteenTable::factory()->sixSeats()->create([
+        'canteen_id' => $canteen->id,
+        'code' => 'K-02',
+    ]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:00:00',
+        'end_time' => '11:30:00',
+        'sort_order' => 1,
+    ]);
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'canteen',
+        'resource_id' => $canteen->id,
+        'date' => '2026-12-02',
+        'participants' => 6,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('participants', 6)
+        ->assertJsonPath('slots.0.remaining_tables', 1)
+        ->assertJsonPath('slots.0.tables.0.sufficient_seats', false)
+        ->assertJsonPath('slots.0.tables.0.available', false)
+        ->assertJsonPath('slots.0.tables.0.reason', 'Kursi tidak cukup (2 kursi).')
+        ->assertJsonPath('slots.0.tables.1.sufficient_seats', true)
+        ->assertJsonPath('slots.0.tables.1.available', true);
+});
+
+test('canteen availability returns the full range for a multi slot booking', function () {
+    $canteen = Canteen::factory()->create([
+        'open_time' => '10:00:00',
+        'close_time' => '15:00:00',
+    ]);
+    CanteenTable::factory()->fourSeats()->create(['canteen_id' => $canteen->id]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:00:00',
+        'end_time' => '11:30:00',
+        'sort_order' => 1,
+    ]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $canteen->id,
+        'start_time' => '11:30:00',
+        'end_time' => '12:00:00',
+        'sort_order' => 2,
+    ]);
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'canteen',
+        'resource_id' => $canteen->id,
+        'date' => '2026-12-02',
+        'participants' => 4,
+        'slot_count' => 2,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('slot_count', 2)
+        ->assertJsonPath('slots.0.local_start', '11:00')
+        ->assertJsonPath('slots.0.local_end', '12:00')
+        ->assertJsonPath('slots.0.duration_minutes', 60)
+        ->assertJsonPath('slots.0.available', true)
+        ->assertJsonPath('slots.1.available', false);
+});
+
+test('slot_count above four is rejected by the availability endpoint', function () {
+    $canteen = Canteen::factory()->create();
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'canteen',
+        'resource_id' => $canteen->id,
+        'date' => '2026-12-02',
+        'slot_count' => 5,
+    ]))
+        ->assertStatus(422)
+        ->assertJsonValidationErrors('slot_count');
+});
+
 test('a closed day returns an empty slot list', function () {
     $facility = makeAvailabilityFacility();
 

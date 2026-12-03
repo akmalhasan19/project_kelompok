@@ -11,6 +11,12 @@ function shortUnavailableLabel(reason) {
     if (lower.includes('kapasitas') || lower.includes('kursi')) {
         return 'Kapasitas kurang';
     }
+    if (lower.includes('durasi')) {
+        return 'Durasi penuh';
+    }
+    if (lower.includes('berurutan')) {
+        return 'Tidak berurutan';
+    }
     return 'Penuh';
 }
 

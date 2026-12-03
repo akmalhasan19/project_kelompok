@@ -5,7 +5,9 @@ namespace App\Services\Booking;
 use App\Exceptions\BookingConflictException;
 use App\Models\Reservation;
 use App\Models\SlotClaim;
+use App\Models\TimeSlot;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Collection;
 use InvalidArgumentException;
 
 /**
@@ -18,16 +20,38 @@ class SlotClaimService
      */
     public function claim(Reservation $reservation): SlotClaim
     {
-        if ($reservation->canteen_table_id === null
-            || $reservation->time_slot_id === null
-            || $reservation->service_date === null) {
-            throw new InvalidArgumentException('Reservasi kantin harus memiliki meja, slot, dan tanggal layanan.');
+        $slot = $reservation->timeSlot;
+
+        if (! $slot instanceof TimeSlot) {
+            throw new InvalidArgumentException('Reservasi kantin harus memiliki slot waktu.');
         }
 
+        return $this->claimRange($reservation, [$slot])->firstOrFail();
+    }
+
+    /**
+     * Klaim beberapa slot berturut untuk satu reservasi.
+     *
+     * @param  array<int, TimeSlot>  $slots
+     * @return Collection<int, SlotClaim>
+     */
+    public function claimRange(Reservation $reservation, array $slots): Collection
+    {
+        if ($reservation->canteen_table_id === null || $reservation->service_date === null) {
+            throw new InvalidArgumentException('Reservasi kantin harus memiliki meja dan tanggal layanan.');
+        }
+
+        return collect($slots)->map(
+            fn (TimeSlot $slot): SlotClaim => $this->createClaim($reservation, $slot),
+        );
+    }
+
+    private function createClaim(Reservation $reservation, TimeSlot $slot): SlotClaim
+    {
         try {
             return $reservation->slotClaim()->create([
                 'canteen_table_id' => $reservation->canteen_table_id,
-                'time_slot_id' => $reservation->time_slot_id,
+                'time_slot_id' => $slot->getKey(),
                 'service_date' => $reservation->service_date->toDateString(),
             ]);
         } catch (QueryException $exception) {

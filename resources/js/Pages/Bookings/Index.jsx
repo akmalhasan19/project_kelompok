@@ -698,6 +698,10 @@ export default function BookingsIndex({
                                                 </svg>
                                                 <span>
                                                     {item.time_range_label}
+                                                    {Number(item.slot_count) > 1 &&
+                                                        item.duration_label
+                                                        ? ` · ${item.duration_label}`
+                                                        : ''}
                                                 </span>
                                             </span>
                                         </div>

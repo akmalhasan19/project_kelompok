@@ -24,6 +24,7 @@ use InvalidArgumentException;
  * @property int|null $facility_id
  * @property int|null $canteen_table_id
  * @property int|null $time_slot_id
+ * @property int $slot_count
  * @property Carbon|null $service_date
  * @property CarbonImmutable|null $starts_at
  * @property CarbonImmutable|null $ends_at
@@ -42,6 +43,7 @@ class Reservation extends Model
         'facility_id',
         'canteen_table_id',
         'time_slot_id',
+        'slot_count',
         'service_date',
         'starts_at',
         'ends_at',
@@ -66,6 +68,13 @@ class Reservation extends Model
     use HasFactory, SoftDeletes;
 
     /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'slot_count' => 1,
+    ];
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
@@ -78,6 +87,7 @@ class Reservation extends Model
             'starts_at' => UtcDateTime::class,
             'ends_at' => UtcDateTime::class,
             'participant_count' => 'integer',
+            'slot_count' => 'integer',
             'buffer_before_minutes' => 'integer',
             'buffer_after_minutes' => 'integer',
             'approved_at' => UtcDateTime::class,
@@ -198,6 +208,16 @@ class Reservation extends Model
     public function slotClaim(): HasOne
     {
         return $this->hasOne(SlotClaim::class);
+    }
+
+    /**
+     * Seluruh klaim slot yang masih atau pernah menahan reservasi ini.
+     *
+     * @return HasMany<SlotClaim, $this>
+     */
+    public function slotClaims(): HasMany
+    {
+        return $this->hasMany(SlotClaim::class);
     }
 
     /**

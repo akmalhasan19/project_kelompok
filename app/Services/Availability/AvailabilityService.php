@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Availability\Strategies\IntervalBookingStrategy;
 use App\Services\Availability\Strategies\SlotAvailabilityQuery;
 use App\Services\Availability\Strategies\TableSlotBookingStrategy;
+use App\Services\Booking\ConsecutiveSlotResolver;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -22,6 +23,7 @@ class AvailabilityService
         private readonly IntervalBookingStrategy $intervalStrategy,
         private readonly TableSlotBookingStrategy $tableSlotStrategy,
         private readonly SlotAvailabilityQuery $slotQueries,
+        private readonly ConsecutiveSlotResolver $consecutiveSlots,
     ) {}
 
     /**
@@ -31,6 +33,8 @@ class AvailabilityService
      *     resource_type: string,
      *     resource_id: int,
      *     service_date: string,
+     *     participants: int,
+     *     slot_count: int,
      *     timezone: string,
      *     requires_approval: bool,
      *     slots: array<int, array{
@@ -49,6 +53,7 @@ class AvailabilityService
         int $participants = 1,
         ?User $user = null,
         ?CarbonInterface $now = null,
+        int $slotCount = 1,
     ): array {
         $facility->loadMissing(['facilityType', 'operatingHours', 'blackouts']);
 
@@ -59,6 +64,8 @@ class AvailabilityService
             'resource_type' => 'interval',
             'resource_id' => (int) $facility->getKey(),
             'service_date' => $context->serviceDateString(),
+            'participants' => $participants,
+            'slot_count' => max(1, min(ConsecutiveSlotResolver::MAX_SLOT_COUNT, $slotCount)),
             'timezone' => $context->timezone(),
             'requires_approval' => $rules->requiresApproval,
             'slots' => $this->intervalStrategy->availability($context),
@@ -72,6 +79,8 @@ class AvailabilityService
      *     resource_type: string,
      *     resource_id: int,
      *     service_date: string,
+     *     participants: int,
+     *     slot_count: int,
      *     timezone: string,
      *     requires_approval: bool,
      *     no_show_grace_minutes: int,
@@ -91,6 +100,7 @@ class AvailabilityService
         int $participants = 1,
         ?User $user = null,
         ?CarbonInterface $now = null,
+        int $slotCount = 1,
     ): array {
         $table->loadMissing('canteen.timeSlots');
         $canteen = $table->canteen;
@@ -102,6 +112,8 @@ class AvailabilityService
             'resource_type' => 'table_slot',
             'resource_id' => (int) $table->getKey(),
             'service_date' => $context->serviceDateString(),
+            'participants' => $participants,
+            'slot_count' => max(1, min(ConsecutiveSlotResolver::MAX_SLOT_COUNT, $slotCount)),
             'timezone' => $context->timezone(),
             'requires_approval' => false,
             'no_show_grace_minutes' => $canteen->no_show_grace_minutes ?? 0,
@@ -119,16 +131,20 @@ class AvailabilityService
      *     resource_type: string,
      *     resource_id: int,
      *     service_date: string,
+     *     participants: int,
+     *     slot_count: int,
      *     timezone: string,
      *     requires_approval: bool,
      *     no_show_grace_minutes: int,
      *     slots: array<int, array{
      *         time_slot_id: int,
+     *         slot_count: int,
      *         label: string,
      *         start: string,
      *         end: string,
      *         local_start: string,
      *         local_end: string,
+     *         duration_minutes: int,
      *         available: bool,
      *         remaining_tables: int,
      *         total_tables: int,
@@ -151,7 +167,10 @@ class AvailabilityService
         int $participants = 1,
         ?User $user = null,
         ?CarbonInterface $now = null,
+        int $slotCount = 1,
     ): array {
+        $slotCount = max(1, min(ConsecutiveSlotResolver::MAX_SLOT_COUNT, $slotCount));
+
         $canteen->loadMissing([
             'tables' => fn ($query) => $query->active()->orderBy('seat_count')->orderBy('code'),
             'timeSlots' => fn ($query) => $query->active()->orderBy('sort_order')->orderBy('start_time'),
@@ -165,23 +184,30 @@ class AvailabilityService
         $tables = $canteen->tables;
         $tableIds = $tables->pluck('id')->map(fn (mixed $id): int => (int) $id)->all();
         $takenPairs = $this->slotQueries->takenPairsForCanteen($canteen, $tableIds, $serviceDate);
+        $orderedSlots = $canteen->timeSlots->values();
 
         $slots = [];
 
-        foreach ($canteen->timeSlots as $slot) {
+        foreach ($orderedSlots as $startIndex => $slot) {
             if ($slot->start_time === null || $slot->end_time === null) {
                 continue;
             }
+
+            $window = $this->consecutiveSlots->window($orderedSlots, (int) $startIndex, $slotCount);
+            $windowSlots = $window['slots'];
+            $windowReason = $window['reason'];
+            $lastSlot = $windowSlots === [] ? $slot : $windowSlots[count($windowSlots) - 1];
 
             $startLocal = $serviceDay->setTime(
                 (int) $slot->start_time->format('H'),
                 (int) $slot->start_time->format('i'),
                 (int) $slot->start_time->format('s'),
             );
+            $endSource = $lastSlot->end_time ?? $slot->end_time;
             $endLocal = $serviceDay->setTime(
-                (int) $slot->end_time->format('H'),
-                (int) $slot->end_time->format('i'),
-                (int) $slot->end_time->format('s'),
+                (int) $endSource->format('H'),
+                (int) $endSource->format('i'),
+                (int) $endSource->format('s'),
             );
 
             if ($endLocal->lessThanOrEqualTo($startLocal)) {
@@ -197,7 +223,15 @@ class AvailabilityService
 
             foreach ($tables as $table) {
                 $sufficientSeats = $participants <= $table->seat_count;
-                $isTaken = isset($takenPairs[$table->getKey().':'.$slot->getKey()]);
+                $isTaken = false;
+
+                foreach ($windowSlots as $windowSlot) {
+                    if (isset($takenPairs[$table->getKey().':'.$windowSlot->getKey()])) {
+                        $isTaken = true;
+
+                        break;
+                    }
+                }
 
                 $reason = null;
 
@@ -205,6 +239,8 @@ class AvailabilityService
                     $reason = 'Slot waktu sudah lewat.';
                 } elseif (! $sufficientSeats) {
                     $reason = sprintf('Kursi tidak cukup (%d kursi).', $table->seat_count);
+                } elseif ($windowReason !== null) {
+                    $reason = $windowReason;
                 } elseif ($isTaken) {
                     $reason = 'Meja sudah dipesan pada slot ini.';
                 }
@@ -232,6 +268,8 @@ class AvailabilityService
                 $slotReason = 'Slot waktu sudah lewat.';
             } elseif ($tables->isEmpty()) {
                 $slotReason = 'Belum ada meja aktif pada kantin ini.';
+            } elseif ($windowReason !== null) {
+                $slotReason = $windowReason;
             } elseif ($remainingTables === 0) {
                 $hasEnoughSeats = $tables->contains(fn (CanteenTable $t): bool => $t->seat_count >= $participants);
                 $slotReason = $hasEnoughSeats
@@ -241,11 +279,13 @@ class AvailabilityService
 
             $slots[] = [
                 'time_slot_id' => (int) $slot->getKey(),
+                'slot_count' => $slotCount,
                 'label' => $slot->label,
                 'start' => $startUtc->toIso8601String(),
                 'end' => $endUtc->toIso8601String(),
                 'local_start' => $startLocal->format('H:i'),
                 'local_end' => $endLocal->format('H:i'),
+                'duration_minutes' => (int) $startLocal->diffInMinutes($endLocal),
                 'available' => $remainingTables > 0,
                 'remaining_tables' => $remainingTables,
                 'total_tables' => $tables->count(),
@@ -258,6 +298,8 @@ class AvailabilityService
             'resource_type' => 'canteen',
             'resource_id' => (int) $canteen->getKey(),
             'service_date' => $serviceDate,
+            'participants' => $participants,
+            'slot_count' => $slotCount,
             'timezone' => $timezone,
             'requires_approval' => false,
             'no_show_grace_minutes' => (int) ($canteen->no_show_grace_minutes ?? 0),

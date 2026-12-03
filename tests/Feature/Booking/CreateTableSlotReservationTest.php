@@ -55,6 +55,65 @@ test('a table slot booking is approved and claimed immediately', function () {
         ->and($reservation->histories()->count())->toBe(1);
 });
 
+test('a multi slot booking claims every slot and spans the full range', function () {
+    $this->slot->update(['sort_order' => 1]);
+    $secondSlot = TimeSlot::factory()->create([
+        'canteen_id' => $this->canteen->id,
+        'start_time' => '11:30:00',
+        'end_time' => '12:00:00',
+        'sort_order' => 2,
+    ]);
+
+    $reservation = $this->action->execute($this->user, $this->table, $this->slot, [
+        ...$this->payload,
+        'slot_count' => 2,
+    ]);
+
+    expect($reservation->slot_count)->toBe(2)
+        ->and($reservation->time_slot_id)->toBe($this->slot->id)
+        ->and($reservation->starts_at->setTimezone('Asia/Jakarta')->format('H:i'))->toBe('11:00')
+        ->and($reservation->ends_at->setTimezone('Asia/Jakarta')->format('H:i'))->toBe('12:00')
+        ->and(SlotClaim::query()->where('reservation_id', $reservation->id)->pluck('time_slot_id')->sort()->values()->all())
+        ->toBe(collect([$this->slot->id, $secondSlot->id])->sort()->values()->all());
+});
+
+test('a multi slot booking is rejected when a later slot is already taken', function () {
+    $this->slot->update(['sort_order' => 1]);
+    $secondSlot = TimeSlot::factory()->create([
+        'canteen_id' => $this->canteen->id,
+        'start_time' => '11:30:00',
+        'end_time' => '12:00:00',
+        'sort_order' => 2,
+    ]);
+
+    $this->action->execute($this->user, $this->table, $secondSlot, $this->payload);
+
+    expect(fn () => $this->action->execute($this->user, $this->table, $this->slot, [
+        ...$this->payload,
+        'slot_count' => 2,
+    ]))->toThrow(BookingConflictException::class, 'Slot pada meja ini sudah dipesan.');
+
+    expect(Reservation::query()->count())->toBe(1)
+        ->and(SlotClaim::query()->count())->toBe(1);
+});
+
+test('a multi slot booking requires consecutive slots', function () {
+    $this->slot->update(['sort_order' => 1]);
+    TimeSlot::factory()->create([
+        'canteen_id' => $this->canteen->id,
+        'start_time' => '12:15:00',
+        'end_time' => '12:45:00',
+        'sort_order' => 2,
+    ]);
+
+    expect(fn () => $this->action->execute($this->user, $this->table, $this->slot, [
+        ...$this->payload,
+        'slot_count' => 2,
+    ]))->toThrow(BookingConflictException::class, 'Slot untuk durasi ini tidak berurutan.');
+
+    expect(Reservation::query()->count())->toBe(0);
+});
+
 test('the same table and slot can only be booked once', function () {
     $this->action->execute($this->user, $this->table, $this->slot, $this->payload);
 

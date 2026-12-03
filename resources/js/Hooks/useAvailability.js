@@ -2,11 +2,26 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const cache = new Map();
 
-function buildKey({ resourceType, resourceId, date, participants }) {
-    return [resourceType, resourceId, date, participants ?? 1].join(':');
+function buildKey({
+    resourceType,
+    resourceId,
+    date,
+    participants,
+    slotCount,
+}) {
+    return [
+        resourceType,
+        resourceId,
+        date,
+        participants ?? 1,
+        slotCount ?? 1,
+    ].join(':');
 }
 
-function matchesInitial(initialData, { resourceType, resourceId, date }) {
+function matchesInitial(
+    initialData,
+    { resourceType, resourceId, date, participants, slotCount },
+) {
     if (!initialData) {
         return false;
     }
@@ -14,7 +29,9 @@ function matchesInitial(initialData, { resourceType, resourceId, date }) {
     return (
         initialData.resource_type === resourceType &&
         Number(initialData.resource_id) === Number(resourceId) &&
-        initialData.service_date === date
+        initialData.service_date === date &&
+        Number(initialData.participants ?? -1) === Number(participants ?? 1) &&
+        Number(initialData.slot_count ?? -1) === Number(slotCount ?? 1)
     );
 }
 
@@ -30,6 +47,7 @@ export default function useAvailability({
     resourceId,
     date,
     participants = 1,
+    slotCount = 1,
     initialData = null,
 }) {
     const key = buildKey({ resourceType, resourceId, date, participants });
@@ -37,6 +55,8 @@ export default function useAvailability({
         resourceType,
         resourceId,
         date,
+        participants,
+        slotCount,
     });
 
     if (hasInitial && !cache.has(key)) {
@@ -82,6 +102,7 @@ export default function useAvailability({
             resource_id: String(resourceId),
             date,
             participants: String(participants),
+            slot_count: String(slotCount ?? 1),
         });
 
         fetch(`/availability?${params.toString()}`, {
@@ -115,7 +136,7 @@ export default function useAvailability({
             });
 
         return () => controller.abort();
-    }, [key, nonce, resourceType, resourceId, date, participants]);
+    }, [key, nonce, resourceType, resourceId, date, participants, slotCount]);
 
     const retry = useCallback(() => {
         cache.delete(key);

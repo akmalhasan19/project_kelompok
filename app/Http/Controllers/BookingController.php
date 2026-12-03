@@ -17,6 +17,7 @@ use App\Models\ReservationStatusHistory;
 use App\Models\TimeSlot;
 use App\Services\Availability\AvailabilityService;
 use App\Services\Availability\RuleResolver;
+use App\Services\Booking\ConsecutiveSlotResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -396,9 +397,19 @@ class BookingController extends Controller
         /** @var Canteen|null $selected */
         $selected = $canteens->firstWhere('id', $requestedId) ?? $canteens->first();
         $participants = max(1, min(20, (int) $request->query('participants', 2)));
+        $slotCount = max(1, min(
+            ConsecutiveSlotResolver::MAX_SLOT_COUNT,
+            (int) $request->query('slot_count', 1),
+        ));
 
         $initialAvailability = $selected instanceof Canteen
-            ? $availability->forCanteen($selected, $serviceDate, $participants, $request->user())
+            ? $availability->forCanteen(
+                $selected,
+                $serviceDate,
+                $participants,
+                $request->user(),
+                slotCount: $slotCount,
+            )
             : null;
 
         return Inertia::render('Bookings/CreateCanteen', [
@@ -420,6 +431,7 @@ class BookingController extends Controller
             'selectedCanteenId' => $selected?->getKey(),
             'initialDate' => $serviceDate,
             'initialParticipants' => $participants,
+            'initialSlotCount' => $slotCount,
             'initialAvailability' => $initialAvailability,
             'defaultContact' => [
                 'name' => $request->user()->name,
@@ -504,6 +516,7 @@ class BookingController extends Controller
                 : ($reservation->timeSlot->label ?? '—'),
             'duration_label' => $durationLabel,
             'participant_count' => $reservation->participant_count,
+            'slot_count' => (int) $reservation->slot_count,
             'status' => $reservation->status->value,
             'status_label' => $reservation->status->label(),
             'purpose' => $reservation->purpose,
@@ -558,7 +571,7 @@ class BookingController extends Controller
                 'zone' => $reservation->canteenTable->zone,
                 'slot_label' => $reservation->timeSlot?->label,
                 'no_show_grace_minutes' => $reservation->canteenTable->canteen->no_show_grace_minutes ?? 15,
-                'has_active_claim' => $reservation->slotClaim !== null && $reservation->slotClaim->released_at === null,
+                'has_active_claim' => $reservation->slotClaims()->whereNull('released_at')->exists(),
             ] : null,
         ]);
     }
@@ -634,6 +647,7 @@ class BookingController extends Controller
             'id' => $reservation->getKey(),
             'code' => $reservation->code,
             'status' => $reservation->status->value,
+            'slot_count' => (int) $reservation->slot_count,
             'requires_approval' => $reservation->status->value === 'pending',
             'starts_at' => $reservation->starts_at?->toIso8601String(),
             'ends_at' => $reservation->ends_at?->toIso8601String(),

@@ -29,6 +29,7 @@ export default function CreateCanteen({
     selectedCanteenId = null,
     initialDate = '',
     initialParticipants = 2,
+    initialSlotCount = 1,
     initialAvailability = null,
     defaultContact = { name: '', phone: '' },
 }) {
@@ -47,6 +48,7 @@ export default function CreateCanteen({
         time_slot_id: firstInitialAvailableSlot?.time_slot_id ?? '',
         service_date: initialDate,
         participant_count: initialParticipants,
+        slot_count: initialSlotCount,
         purpose: '',
         contact_name: defaultContact.name ?? '',
         contact_phone: defaultContact.phone ?? '',
@@ -67,6 +69,7 @@ export default function CreateCanteen({
         resourceId: data.canteen_id,
         date: data.service_date,
         participants: data.participant_count || 1,
+        slotCount: data.slot_count || 1,
         initialData: initialAvailability,
     });
 
@@ -147,6 +150,17 @@ export default function CreateCanteen({
             resource_id: '',
         }));
         clearErrors('booking', 'participant_count', 'resource_id');
+    };
+
+    const handleSlotCountChange = (nextCount) => {
+        const parsed = Math.min(4, Math.max(1, Number(nextCount) || 1));
+
+        setData((prev) => ({
+            ...prev,
+            slot_count: parsed,
+            resource_id: '',
+        }));
+        clearErrors('booking', 'resource_id', 'slot_count');
     };
 
     const handleSelectSlot = (slot) => {
@@ -307,7 +321,7 @@ export default function CreateCanteen({
                     )}
 
                     {/* Top Control Filter Bar */}
-                    <div className="grid gap-3 md:grid-cols-[1.25fr_1fr_auto]">
+                    <div className="grid gap-3 md:grid-cols-[1.25fr_1fr_auto_auto]">
                         {/* Canteen Selector */}
                         <div className="relative flex items-center rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition focus-within:border-[#0F766E] focus-within:ring-2 focus-within:ring-[#0F766E]/20">
                             <svg
@@ -501,6 +515,62 @@ export default function CreateCanteen({
                                 className="mt-1"
                             />
                         </div>
+
+                        {/* Duration Selector */}
+                        <div>
+                            <label
+                                htmlFor="canteen_slot_count"
+                                className="sr-only"
+                            >
+                                Durasi pemesanan
+                            </label>
+                            <div className="relative flex items-center rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition focus-within:border-[#0F766E] focus-within:ring-2 focus-within:ring-[#0F766E]/20">
+                                <svg
+                                    aria-hidden="true"
+                                    className="mr-2.5 h-4 w-4 shrink-0 text-[#334155]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <circle cx="12" cy="12" r="9" />
+                                    <polyline points="12 7 12 12 15 15" />
+                                </svg>
+                                <select
+                                    id="canteen_slot_count"
+                                    value={data.slot_count}
+                                    onChange={(event) =>
+                                        handleSlotCountChange(
+                                            Number(event.target.value),
+                                        )
+                                    }
+                                    className="min-w-[106px] flex-1 appearance-none bg-transparent pr-6 text-sm font-semibold text-[#0F172A] focus:outline-none"
+                                >
+                                    <option value={1}>30 menit</option>
+                                    <option value={2}>60 menit</option>
+                                    <option value={3}>90 menit</option>
+                                    <option value={4}>120 menit</option>
+                                </select>
+                                <svg
+                                    aria-hidden="true"
+                                    className="pointer-events-none absolute right-3.5 h-4 w-4 text-[#64748B]"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M6 9l6 6 6-6" />
+                                </svg>
+                            </div>
+                            <InputError
+                                message={errors.slot_count}
+                                className="mt-1"
+                            />
+                        </div>
                     </div>
 
                     {/* Horizontal Slot Carousel */}
@@ -634,9 +704,16 @@ export default function CreateCanteen({
                                         </dt>
                                         <dd className="text-right">
                                             {selectedSlot ? (
-                                                <span className="inline-flex rounded-full bg-[#CCFBF1]/80 px-2.5 py-0.5 text-xs font-bold text-[#0F766E]">
-                                                    {selectedSlot.local_start}–
-                                                    {selectedSlot.local_end} WIB
+                                                <span className="inline-flex flex-col items-end gap-0.5">
+                                                    <span className="inline-flex rounded-full bg-[#CCFBF1]/80 px-2.5 py-0.5 text-xs font-bold text-[#0F766E]">
+                                                        {selectedSlot.local_start}–
+                                                        {selectedSlot.local_end} WIB
+                                                    </span>
+                                                    <span className="text-[11px] font-medium text-[#64748B]">
+                                                        {selectedSlot.duration_minutes ??
+                                                            Number(data.slot_count) * 30}{' '}
+                                                        menit · {data.slot_count} slot
+                                                    </span>
                                                 </span>
                                             ) : (
                                                 <span className="font-medium text-[#94A3B8]">

@@ -12,10 +12,12 @@ use App\Models\User;
 use App\Services\Availability\AvailabilityContext;
 use App\Services\Availability\RuleResolver;
 use App\Services\Availability\Strategies\TableSlotBookingStrategy;
+use App\Services\Booking\ConsecutiveSlotResolver;
 use App\Services\Booking\SlotClaimService;
 use App\Services\Booking\StateTransitionService;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -30,12 +32,14 @@ class CreateTableSlotReservationAction
         private readonly TableSlotBookingStrategy $strategy,
         private readonly SlotClaimService $slotClaims,
         private readonly StateTransitionService $transitions,
+        private readonly ConsecutiveSlotResolver $consecutiveSlots,
     ) {}
 
     /**
      * @param  array{
      *     service_date: string,
      *     participant_count: int|string,
+     *     slot_count?: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
      *     contact_phone?: string|null
@@ -66,6 +70,7 @@ class CreateTableSlotReservationAction
      * @param  array{
      *     service_date: string,
      *     participant_count: int|string,
+     *     slot_count?: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
      *     contact_phone?: string|null
@@ -86,7 +91,29 @@ class CreateTableSlotReservationAction
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $lockedTable->loadMissing('canteen');
+            $lockedTable->loadMissing([
+                'canteen.timeSlots' => fn ($query) => $query
+                    ->active()
+                    ->orderBy('sort_order')
+                    ->orderBy('start_time'),
+            ]);
+
+            $slotCount = max(1, min(
+                ConsecutiveSlotResolver::MAX_SLOT_COUNT,
+                (int) ($data['slot_count'] ?? 1),
+            ));
+
+            $orderedSlots = $lockedTable->canteen?->timeSlots->values() ?? new Collection;
+            $window = $this->consecutiveSlots->fromSlot($orderedSlots, $lockedSlot, $slotCount);
+
+            if ($window['reason'] !== null) {
+                throw BookingConflictException::forReason($window['reason']);
+            }
+
+            /** @var array<int, TimeSlot> $slotWindow */
+            $slotWindow = $window['slots'];
+            $firstSlot = $slotWindow[0];
+            $lastSlot = $slotWindow[count($slotWindow) - 1];
 
             $rules = $this->rules->forCanteenTable($lockedTable);
             $base = AvailabilityContext::make(
@@ -97,20 +124,23 @@ class CreateTableSlotReservationAction
                 max(1, (int) $data['participant_count']),
                 $user,
             );
-            $context = $base->withTimeSlot($lockedSlot);
 
-            if ($context->serviceDate->isBefore(CarbonImmutable::now($base->timezone())->startOfDay())) {
+            if ($base->serviceDate->isBefore(CarbonImmutable::now($base->timezone())->startOfDay())) {
                 throw BookingConflictException::forReason('Tanggal layanan tidak boleh berada di masa lalu.');
             }
 
-            if (! $this->strategy->isAvailable($context)) {
-                throw BookingConflictException::forReason(
-                    $this->strategy->explainUnavailable($context) ?? 'Slot meja tidak tersedia.',
-                );
+            foreach ($slotWindow as $windowSlot) {
+                $context = $base->withTimeSlot($windowSlot);
+
+                if (! $this->strategy->isAvailable($context)) {
+                    throw BookingConflictException::forReason(
+                        $this->strategy->explainUnavailable($context) ?? 'Slot meja tidak tersedia.',
+                    );
+                }
             }
 
-            $startsAt = $context->atLocalTime($lockedSlot->start_time);
-            $endsAt = $context->atLocalTime($lockedSlot->end_time);
+            $startsAt = $base->atLocalTime($firstSlot->start_time);
+            $endsAt = $base->atLocalTime($lastSlot->end_time);
 
             if ($endsAt->lessThanOrEqualTo($startsAt)) {
                 $endsAt = $endsAt->addDay();
@@ -120,8 +150,9 @@ class CreateTableSlotReservationAction
             $reservation = Reservation::query()->create([
                 'user_id' => $user->getKey(),
                 'canteen_table_id' => $lockedTable->getKey(),
-                'time_slot_id' => $lockedSlot->getKey(),
-                'service_date' => $context->serviceDateString(),
+                'time_slot_id' => $firstSlot->getKey(),
+                'slot_count' => count($slotWindow),
+                'service_date' => $base->serviceDateString(),
                 'starts_at' => $startsAt,
                 'ends_at' => $endsAt,
                 'status' => ReservationStatus::Approved,
@@ -133,7 +164,7 @@ class CreateTableSlotReservationAction
                 'approved_by' => $user->getKey(),
             ]);
 
-            $this->slotClaims->claim($reservation);
+            $this->slotClaims->claimRange($reservation, $slotWindow);
             $this->transitions->recordCreation($reservation, $user, ['resource_type' => 'table_slot']);
 
             return $reservation;
