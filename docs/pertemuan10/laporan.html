@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
@@ -28,8 +28,8 @@
 <body>
 
 <h1>Laporan Tugas Proyek Kelompok: Modul Logika</h1>
-<div class="meta">Pemrograman Web Â· Pertemuan 10 Â· Struktur Kontrol dan Fungsi PHP<br>
-Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) Â· Kelompok: <b>PW01</b></div>
+<div class="meta">Pemrograman Web &middot; Pertemuan 10 &middot; Struktur Kontrol dan Fungsi PHP<br>
+Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) &middot; Kelompok: <b>PW01</b></div>
 
 <table class="t">
     <tr><th>No</th><th>Nama anggota</th><th>NIM</th></tr>
@@ -45,11 +45,11 @@ Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) Â· Kelompok: 
 
 <table class="t">
     <tr><th>Syarat tugas</th><th>Pemenuhan</th></tr>
-    <tr><td>1. Array multidimensi asosiatif â‰¥ 10 baris</td><td><code>ambilDataFasilitas()</code>: 12 baris, 8 kunci</td></tr>
+    <tr><td>1. Array multidimensi asosiatif &ge; 10 baris</td><td><code>ambilDataFasilitas()</code>: 12 baris, 8 kunci</td></tr>
     <tr><td>2. if/elseif dan switch/match</td><td><code>tentukanKategoriKapasitas()</code> (if/elseif), <code>urutkanFasilitas()</code> (switch), <code>labelStatus()</code> (match)</td></tr>
-    <tr><td>3. foreach untuk tabel HTML, for/while</td><td>foreach pada tabel daftar dan simulasi; <code>for</code> pada pilihan kapasitas; <code>while</code> pada <code>bangunSimulasiBiaya()</code></td></tr>
-    <tr><td>4. â‰¥ 3 fungsi bertipe; 1 default; 1 return array</td><td>10 fungsi; default: <code>hitungBiayaSewa()</code>, <code>filterFasilitas()</code>; return array: <code>filterFasilitas()</code>, <code>ringkasStatistik()</code></td></tr>
-    <tr><td>5. â‰¥ 2 fungsi bawaan array</td><td><code>array_column, array_sum, array_filter, array_unique, usort, min</code></td></tr>
+    <tr><td>3. foreach untuk tabel HTML, for/while</td><td><code>foreach</code> pada tabel daftar dan simulasi; <code>for</code> pada pilihan kapasitas; <code>while</code> pada <code>bangunSimulasiBiaya()</code></td></tr>
+    <tr><td>4. &ge; 3 fungsi bertipe; 1 default; 1 return array</td><td>10 fungsi; default: <code>hitungBiayaSewa()</code>, <code>filterFasilitas()</code>; return array: <code>filterFasilitas()</code>, <code>ringkasStatistik()</code></td></tr>
+    <tr><td>5. &ge; 2 fungsi bawaan array</td><td><code>array_column, array_sum, array_filter, array_unique, usort, min</code></td></tr>
     <tr><td>6. $_GET dengan ?? dan htmlspecialchars()</td><td><code>ambilParameterPencarian()</code> dan <code>amankanTeks()</code></td></tr>
 </table>
 
@@ -110,7 +110,7 @@ Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) Â· Kelompok: 
                             &lt;td&gt;&lt;span class=&quot;badge {{ $item[&#39;status&#39;] }}&quot;&gt;{!! amankanTeks(labelStatus($item[&#39;status&#39;])) !!}&lt;/span&gt;&lt;/td&gt;
                         &lt;/tr&gt;
                     @endforeach</pre></div><div class='snip'><div class='fn'>for pada pilihan kapasitas (Blade) <span>resources/views/pertemuan10/katalog.blade.php</span></div><pre>                @for ($batas = 0; $batas &lt;= 300; $batas += 50)
-                    &lt;option value=&quot;{{ $batas }}&quot; @selected($parameter[&#39;kapasitas_min&#39;] === $batas)&gt;{{ $batas === 0 ? &#39;Berapa pun&#39; : &#39;&#226;‰&#165; &#39;.$batas.&#39; orang&#39; }}&lt;/option&gt;
+                    &lt;option value=&quot;{{ $batas }}&quot; @selected($parameter[&#39;kapasitas_min&#39;] === $batas)&gt;{{ $batas === 0 ? &#39;Berapa pun&#39; : &#39;≥ &#39;.$batas.&#39; orang&#39; }}&lt;/option&gt;
                 @endfor</pre></div><div class='snip'><div class='fn'>bangunSimulasiBiaya() <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function bangunSimulasiBiaya(int $tarifPerJam, int $maksimalJam = 4): array
 {
     $simulasi = [];
@@ -210,7 +210,7 @@ Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) Â· Kelompok: 
 
 <h2>3. Tangkapan Layar Hasil dan Bukti Uji</h2>
 <p>Bukti uji memakai lebih dari dua nilai parameter <code>$_GET</code> berbeda pada halaman yang sama.</p>
-<figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/01_tanpa_filter.png"><figcaption>Gambar 1. <code>/pertemuan10</code> tanpa parameter: 12 fasilitas, urut nama (Aâ€“Z), durasi simulasi bawaan 2 jam.</figcaption></figure>
+<figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/01_tanpa_filter.png"><figcaption>Gambar 1. <code>/pertemuan10</code> tanpa parameter: 12 fasilitas, urut nama (A&ndash;Z), durasi simulasi bawaan 2 jam.</figcaption></figure>
 <figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/02_filter_laboratorium.png"><figcaption>Gambar 2. <code>?q=lab&amp;tipe=Laboratorium&amp;status=tersedia&amp;kapasitas_min=30&amp;urut=tarif&amp;durasi=3</code>: 2 laboratorium tersedia, simulasi 3 jam.</figcaption></figure>
 <figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/03_filter_aula.png"><figcaption>Gambar 3. <code>?tipe=Aula&amp;urut=kapasitas&amp;durasi=5</code>: 2 aula, diurutkan kapasitas terbesar, simulasi 5 jam.</figcaption></figure>
 <figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/04_input_berbahaya.png"><figcaption>Gambar 4. Uji keamanan input: <code>?q=&lt;script&gt;alert(1)&lt;/script&gt;</code> tercetak sebagai teks biasa (di-escape oleh <code>htmlspecialchars()</code>), skrip tidak dieksekusi.</figcaption></figure>
@@ -227,7 +227,6 @@ Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) Â· Kelompok: 
 
 </body>
 </html>
-
 
 
 
