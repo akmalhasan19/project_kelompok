@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PWEB10_KelPW01_CampusSpace</title>
+<style>
+    @page { size: A4; margin: 14mm 14mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10pt; color: #0F172A; line-height: 1.4; }
+    h1 { font-size: 18pt; margin: 0 0 2px; color: #1D4ED8; }
+    h2 { break-after: avoid; page-break-after: avoid; font-size: 13pt; margin: 14px 0 6px; border-bottom: 2px solid #1D4ED8; padding-bottom: 2px; }
+    h3 { break-after: avoid; page-break-after: avoid; font-size: 10.5pt; margin: 12px 0 4px; }
+    p { margin: 3px 0 6px; }
+    code { background: #EEF2FF; padding: 0 3px; border-radius: 3px; font-size: 9pt; }
+    table.t { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 4px 0 8px; }
+    table.t th, table.t td { border: 1px solid #CBD5E1; padding: 4px 6px; text-align: left; vertical-align: top; }
+    table.t th { background: #EEF2FF; }
+    .snip { margin: 4px 0 8px; border: 1px solid #CBD5E1; border-radius: 4px; overflow: hidden; page-break-inside: avoid; }
+    .snip .fn { background: #F1F5F9; font-size: 8pt; font-weight: 600; padding: 2px 6px; }
+    .snip .fn span { color: #64748B; font-weight: 400; margin-left: 6px; }
+    pre { margin: 0; padding: 5px 7px; font-family: Consolas, 'Courier New', monospace; font-size: 6.8pt; line-height: 1.25; white-space: pre-wrap; word-break: break-all; }
+    figure { margin: 4px 0 6px; page-break-inside: avoid; display: block; width: 100%; }
+    figure img { width: 100%; border: 1px solid #CBD5E1; }
+    figure:nth-of-type(1) img { width: 70%; } figure:nth-of-type(3) img { width: 75%; } figure:nth-of-type(4) img { width: 60%; }  figcaption { font-size: 8.5pt; color: #475569; margin-top: 2px; }
+    .pb { page-break-before: always; }
+    .meta { color: #475569; font-size: 9.5pt; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Laporan Tugas Proyek Kelompok: Modul Logika</h1>
+<div class="meta">Pemrograman Web · Pertemuan 10 · Struktur Kontrol dan Fungsi PHP<br>
+Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) · Kelompok: <b>PW01</b></div>
+
+<table class="t">
+    <tr><th>No</th><th>Nama anggota</th><th>NIM</th></tr>
+    <tr><td>1</td><td>Aliya Salsabila Mufidah</td><td>2320501083</td></tr>
+    <tr><td>2</td><td>Siti Rizqiyati</td><td>2320501053</td></tr>
+    <tr><td>3</td><td>Anin Junita</td><td>2320501042</td></tr>
+    <tr><td>4</td><td>Akmal Hasan Mulyadi</td><td>2220501053</td></tr>
+</table>
+
+<h2>1. Deskripsi Fitur</h2>
+<p>Fitur yang ditambahkan adalah halaman <b>Ringkasan Fasilitas Kampus</b> pada URL <code>/pertemuan10</code> (route bernama <code>pertemuan10.katalog</code>) di dalam aplikasi Laravel CampusSpace. Halaman ini menampilkan 12 fasilitas kampus (ruang kelas, laboratorium, aula, lapangan) dari sebuah array multidimensi asosiatif, lengkap dengan statistik, tabel daftar fasilitas, dan tabel simulasi biaya sewa.</p>
+<p>Pengguna dapat memfilter dan mengurutkan data melalui parameter <code>$_GET</code>: <code>q</code> (nama/kode), <code>tipe</code>, <code>status</code>, <code>kapasitas_min</code>, <code>durasi</code>, dan <code>urut</code>. Seluruh logika berada pada <code>app/Support/Pertemuan10/fungsi_katalog.php</code> (fungsi), <code>data_fasilitas.php</code> (data), <code>Pertemuan10Controller.php</code>, dan view <code>resources/views/pertemuan10/katalog.blade.php</code>. Data array bersifat sementara; pada pertemuan berikutnya diganti dengan data dari form/basis data.</p>
+
+<table class="t">
+    <tr><th>Syarat tugas</th><th>Pemenuhan</th></tr>
+    <tr><td>1. Array multidimensi asosiatif ≥ 10 baris</td><td><code>ambilDataFasilitas()</code>: 12 baris, 8 kunci</td></tr>
+    <tr><td>2. if/elseif dan switch/match</td><td><code>tentukanKategoriKapasitas()</code> (if/elseif), <code>urutkanFasilitas()</code> (switch), <code>labelStatus()</code> (match)</td></tr>
+    <tr><td>3. foreach untuk tabel HTML, for/while</td><td>foreach pada tabel daftar dan simulasi; <code>for</code> pada pilihan kapasitas; <code>while</code> pada <code>bangunSimulasiBiaya()</code></td></tr>
+    <tr><td>4. ≥ 3 fungsi bertipe; 1 default; 1 return array</td><td>10 fungsi; default: <code>hitungBiayaSewa()</code>, <code>filterFasilitas()</code>; return array: <code>filterFasilitas()</code>, <code>ringkasStatistik()</code></td></tr>
+    <tr><td>5. ≥ 2 fungsi bawaan array</td><td><code>array_column, array_sum, array_filter, array_unique, usort, min</code></td></tr>
+    <tr><td>6. $_GET dengan ?? dan htmlspecialchars()</td><td><code>ambilParameterPencarian()</code> dan <code>amankanTeks()</code></td></tr>
+</table>
+
+<h2>2. Potongan Kode Tiap Syarat</h2>
+{{KODE}}
+
+<h2>3. Tangkapan Layar Hasil dan Bukti Uji</h2>
+<p>Bukti uji memakai lebih dari dua nilai parameter <code>$_GET</code> berbeda pada halaman yang sama.</p>
+<figure><img src="{{IMG:01_tanpa_filter.png}}"><figcaption>Gambar 1. <code>/pertemuan10</code> tanpa parameter: 12 fasilitas, urut nama (A–Z), durasi simulasi bawaan 2 jam.</figcaption></figure>
+<figure><img src="{{IMG:02_filter_laboratorium.png}}"><figcaption>Gambar 2. <code>?q=lab&amp;tipe=Laboratorium&amp;status=tersedia&amp;kapasitas_min=30&amp;urut=tarif&amp;durasi=3</code>: 2 laboratorium tersedia, simulasi 3 jam.</figcaption></figure>
+<figure><img src="{{IMG:03_filter_aula.png}}"><figcaption>Gambar 3. <code>?tipe=Aula&amp;urut=kapasitas&amp;durasi=5</code>: 2 aula, diurutkan kapasitas terbesar, simulasi 5 jam.</figcaption></figure>
+<figure><img src="{{IMG:04_input_berbahaya.png}}"><figcaption>Gambar 4. Uji keamanan input: <code>?q=&lt;script&gt;alert(1)&lt;/script&gt;</code> tercetak sebagai teks biasa (di-escape oleh <code>htmlspecialchars()</code>), skrip tidak dieksekusi.</figcaption></figure>
+<p>Pengujian otomatis (Pest, <code>tests/Feature/Pertemuan10KatalogTest.php</code>): 8 tes lulus dengan 35 assertion, mencakup filter, urutan, keadaan kosong, escaping XSS, nilai default untuk input tidak valid, dan fungsi bantu.</p>
+
+<h2>4. Tabel Kontribusi Anggota</h2>
+<table class="t">
+    <tr><th>Nama</th><th>NIM</th><th>Kontribusi</th></tr>
+    <tr><td>Aliya Salsabila Mufidah</td><td>2320501083</td><td>Penyusunan data array multidimensi asosiatif fasilitas kampus (<code>data_fasilitas.php</code>) dan validasi input parameter <code>$_GET</code> dengan <code>??</code> serta <code>htmlspecialchars()</code>.</td></tr>
+    <tr><td>Siti Rizqiyati</td><td>2320501053</td><td>Implementasi fungsi logika PHP (<code>fungsi_katalog.php</code>), percabangan <code>if/elseif</code>, <code>switch</code>, <code>match</code>, serta fungsi bawaan array untuk filter dan ringkasan statistik.</td></tr>
+    <tr><td>Anin Junita</td><td>2320501042</td><td>Perancangan tampilan halaman Blade (<code>katalog.blade.php</code>), perulangan <code>foreach</code> untuk tabel HTML, <code>for</code> untuk filter kapasitas, dan <code>while</code> untuk simulasi biaya.</td></tr>
+    <tr><td>Akmal Hasan Mulyadi</td><td>2220501053</td><td>Integrasi route dan controller (<code>Pertemuan10Controller.php</code>), pengujian otomatis (<code>Pertemuan10KatalogTest.php</code>), serta penyusunan laporan dan bukti uji.</td></tr>
+</table>
+
+</body>
+</html>
+
+
+
+

@@ -1,0 +1,234 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>PWEB10_KelPW01_CampusSpace</title>
+<style>
+    @page { size: A4; margin: 14mm 14mm; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 10pt; color: #0F172A; line-height: 1.4; }
+    h1 { font-size: 18pt; margin: 0 0 2px; color: #1D4ED8; }
+    h2 { break-after: avoid; page-break-after: avoid; font-size: 13pt; margin: 14px 0 6px; border-bottom: 2px solid #1D4ED8; padding-bottom: 2px; }
+    h3 { break-after: avoid; page-break-after: avoid; font-size: 10.5pt; margin: 12px 0 4px; }
+    p { margin: 3px 0 6px; }
+    code { background: #EEF2FF; padding: 0 3px; border-radius: 3px; font-size: 9pt; }
+    table.t { border-collapse: collapse; width: 100%; font-size: 9pt; margin: 4px 0 8px; }
+    table.t th, table.t td { border: 1px solid #CBD5E1; padding: 4px 6px; text-align: left; vertical-align: top; }
+    table.t th { background: #EEF2FF; }
+    .snip { margin: 4px 0 8px; border: 1px solid #CBD5E1; border-radius: 4px; overflow: hidden; page-break-inside: avoid; }
+    .snip .fn { background: #F1F5F9; font-size: 8pt; font-weight: 600; padding: 2px 6px; }
+    .snip .fn span { color: #64748B; font-weight: 400; margin-left: 6px; }
+    pre { margin: 0; padding: 5px 7px; font-family: Consolas, 'Courier New', monospace; font-size: 6.8pt; line-height: 1.25; white-space: pre-wrap; word-break: break-all; }
+    figure { margin: 4px 0 6px; page-break-inside: avoid; display: block; width: 100%; }
+    figure img { width: 100%; border: 1px solid #CBD5E1; }
+    figure:nth-of-type(1) img { width: 70%; } figure:nth-of-type(3) img { width: 75%; } figure:nth-of-type(4) img { width: 60%; }  figcaption { font-size: 8.5pt; color: #475569; margin-top: 2px; }
+    .pb { page-break-before: always; }
+    .meta { color: #475569; font-size: 9.5pt; margin-bottom: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Laporan Tugas Proyek Kelompok: Modul Logika</h1>
+<div class="meta">Pemrograman Web Â· Pertemuan 10 Â· Struktur Kontrol dan Fungsi PHP<br>
+Proyek: <b>CampusSpace</b> (reservasi ruangan dan kantin kampus) Â· Kelompok: <b>PW01</b></div>
+
+<table class="t">
+    <tr><th>No</th><th>Nama anggota</th><th>NIM</th></tr>
+    <tr><td>1</td><td>Aliya Salsabila Mufidah</td><td>2320501083</td></tr>
+    <tr><td>2</td><td>Siti Rizqiyati</td><td>2320501053</td></tr>
+    <tr><td>3</td><td>Anin Junita</td><td>2320501042</td></tr>
+    <tr><td>4</td><td>Akmal Hasan Mulyadi</td><td>2220501053</td></tr>
+</table>
+
+<h2>1. Deskripsi Fitur</h2>
+<p>Fitur yang ditambahkan adalah halaman <b>Ringkasan Fasilitas Kampus</b> pada URL <code>/pertemuan10</code> (route bernama <code>pertemuan10.katalog</code>) di dalam aplikasi Laravel CampusSpace. Halaman ini menampilkan 12 fasilitas kampus (ruang kelas, laboratorium, aula, lapangan) dari sebuah array multidimensi asosiatif, lengkap dengan statistik, tabel daftar fasilitas, dan tabel simulasi biaya sewa.</p>
+<p>Pengguna dapat memfilter dan mengurutkan data melalui parameter <code>$_GET</code>: <code>q</code> (nama/kode), <code>tipe</code>, <code>status</code>, <code>kapasitas_min</code>, <code>durasi</code>, dan <code>urut</code>. Seluruh logika berada pada <code>app/Support/Pertemuan10/fungsi_katalog.php</code> (fungsi), <code>data_fasilitas.php</code> (data), <code>Pertemuan10Controller.php</code>, dan view <code>resources/views/pertemuan10/katalog.blade.php</code>. Data array bersifat sementara; pada pertemuan berikutnya diganti dengan data dari form/basis data.</p>
+
+<table class="t">
+    <tr><th>Syarat tugas</th><th>Pemenuhan</th></tr>
+    <tr><td>1. Array multidimensi asosiatif â‰¥ 10 baris</td><td><code>ambilDataFasilitas()</code>: 12 baris, 8 kunci</td></tr>
+    <tr><td>2. if/elseif dan switch/match</td><td><code>tentukanKategoriKapasitas()</code> (if/elseif), <code>urutkanFasilitas()</code> (switch), <code>labelStatus()</code> (match)</td></tr>
+    <tr><td>3. foreach untuk tabel HTML, for/while</td><td>foreach pada tabel daftar dan simulasi; <code>for</code> pada pilihan kapasitas; <code>while</code> pada <code>bangunSimulasiBiaya()</code></td></tr>
+    <tr><td>4. â‰¥ 3 fungsi bertipe; 1 default; 1 return array</td><td>10 fungsi; default: <code>hitungBiayaSewa()</code>, <code>filterFasilitas()</code>; return array: <code>filterFasilitas()</code>, <code>ringkasStatistik()</code></td></tr>
+    <tr><td>5. â‰¥ 2 fungsi bawaan array</td><td><code>array_column, array_sum, array_filter, array_unique, usort, min</code></td></tr>
+    <tr><td>6. $_GET dengan ?? dan htmlspecialchars()</td><td><code>ambilParameterPencarian()</code> dan <code>amankanTeks()</code></td></tr>
+</table>
+
+<h2>2. Potongan Kode Tiap Syarat</h2>
+<h3>1. Data array multidimensi asosiatif (12 baris)</h3><p>Data fasilitas kampus (sesuai topik CampusSpace) disimpan sebagai array asosiatif dengan kunci <code>kode, nama, tipe, gedung, kapasitas, tarif_per_jam, perlu_approval, status</code>.</p><div class='snip'><div class='fn'>ambilDataFasilitas() <span>app/Support/Pertemuan10/data_fasilitas.php</span></div><pre>function ambilDataFasilitas(): array
+{
+    return [
+        [&#39;kode&#39; =&gt; &#39;A-201&#39;, &#39;nama&#39; =&gt; &#39;Ruang Kelas A-201&#39;, &#39;tipe&#39; =&gt; &#39;Ruang Kelas&#39;, &#39;gedung&#39; =&gt; &#39;Gedung A&#39;, &#39;kapasitas&#39; =&gt; 40, &#39;tarif_per_jam&#39; =&gt; 50000, &#39;perlu_approval&#39; =&gt; true, &#39;status&#39; =&gt; &#39;tersedia&#39;],
+        [&#39;kode&#39; =&gt; &#39;A-202&#39;, &#39;nama&#39; =&gt; &#39;Ruang Kelas A-202&#39;, &#39;tipe&#39; =&gt; &#39;Ruang Kelas&#39;, &#39;gedung&#39; =&gt; &#39;Gedung A&#39;, &#39;kapasitas&#39; =&gt; 35, &#39;tarif_per_jam&#39; =&gt; 50000, &#39;perlu_approval&#39; =&gt; true, &#39;status&#39; =&gt; &#39;dipakai&#39;],
+        [&#39;kode&#39; =&gt; &#39;A-LAB1&#39;, &#39;nama&#39; =&gt; &#39;Lab Komputer A&#39;, &#39;tipe&#39; =&gt; &#39;Laboratorium&#39;, &#39;gedung&#39; =&gt; &#39;Gedung A&#39;, &#39;kapasitas&#39; =&gt; 30, &#39;tarif_per_jam&#39; =&gt; 120000, &#39;perlu_approval&#39; =&gt; true, &#39;status&#39; =&gt; &#39;tersedia&#39;],
+        // ... total 12 baris
+    ];
+}</pre></div>
+<h3>2. Percabangan if/elseif dan switch/match</h3><p><code>if/elseif</code> menentukan kategori kapasitas, <code>match</code> mengubah kode status menjadi label, dan <code>switch</code> memilih cara pengurutan.</p><div class='snip'><div class='fn'>tentukanKategoriKapasitas() <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function tentukanKategoriKapasitas(int $kapasitas): string
+{
+    if ($kapasitas &gt;= 100) {
+        return &#39;Besar&#39;;
+    } elseif ($kapasitas &gt;= 30) {
+        return &#39;Sedang&#39;;
+    }
+
+    return &#39;Kecil&#39;;
+}</pre></div><div class='snip'><div class='fn'>labelStatus() <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function labelStatus(string $status): string
+{
+    return match ($status) {
+        &#39;tersedia&#39; =&gt; &#39;Tersedia&#39;,
+        &#39;dipakai&#39; =&gt; &#39;Sedang dipakai&#39;,
+        &#39;perawatan&#39; =&gt; &#39;Dalam perawatan&#39;,
+        default =&gt; &#39;Tidak diketahui&#39;,
+    };
+}</pre></div><div class='snip'><div class='fn'>urutkanFasilitas() <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function urutkanFasilitas(array $dataFasilitas, string $urutan = &#39;nama&#39;): array
+{
+    switch ($urutan) {
+        case &#39;kapasitas&#39;:
+            usort($dataFasilitas, fn (array $a, array $b): int =&gt; $b[&#39;kapasitas&#39;] &lt;=&gt; $a[&#39;kapasitas&#39;]);
+            break;
+        case &#39;tarif&#39;:
+            usort($dataFasilitas, fn (array $a, array $b): int =&gt; $a[&#39;tarif_per_jam&#39;] &lt;=&gt; $b[&#39;tarif_per_jam&#39;]);
+            break;
+        default:
+            usort($dataFasilitas, fn (array $a, array $b): int =&gt; strcmp($a[&#39;nama&#39;], $b[&#39;nama&#39;]));
+    }
+
+    return $dataFasilitas;
+}</pre></div>
+<h3>3. Perulangan foreach, for, dan while</h3><p><code>foreach</code> menampilkan tabel HTML, <code>for</code> membuat pilihan kapasitas minimum, dan <code>while</code> membangun simulasi biaya per jam.</p><div class='snip'><div class='fn'>foreach pada tabel (Blade) <span>resources/views/pertemuan10/katalog.blade.php</span></div><pre>                    @foreach ($fasilitas as $indeks =&gt; $item)
+                        &lt;tr&gt;
+                            &lt;td&gt;{{ $indeks + 1 }}&lt;/td&gt;
+                            &lt;td&gt;{!! amankanTeks($item[&#39;kode&#39;]) !!}&lt;/td&gt;
+                            &lt;td&gt;{!! amankanTeks($item[&#39;nama&#39;]) !!}&lt;/td&gt;
+                            &lt;td&gt;{!! amankanTeks($item[&#39;tipe&#39;]) !!}&lt;/td&gt;
+                            &lt;td&gt;{!! amankanTeks($item[&#39;gedung&#39;]) !!}&lt;/td&gt;
+                            &lt;td class=&quot;num&quot;&gt;{{ $item[&#39;kapasitas&#39;] }}&lt;/td&gt;
+                            &lt;td&gt;{!! amankanTeks(tentukanKategoriKapasitas($item[&#39;kapasitas&#39;])) !!}&lt;/td&gt;
+                            &lt;td class=&quot;num&quot;&gt;{!! amankanTeks(formatRupiah($item[&#39;tarif_per_jam&#39;])) !!}&lt;/td&gt;
+                            &lt;td class=&quot;num&quot;&gt;{!! amankanTeks(formatRupiah(hitungBiayaSewa($item[&#39;tarif_per_jam&#39;], $parameter[&#39;durasi&#39;]))) !!}&lt;/td&gt;
+                            &lt;td&gt;{{ $item[&#39;perlu_approval&#39;] ? &#39;Perlu&#39; : &#39;Otomatis&#39; }}&lt;/td&gt;
+                            &lt;td&gt;&lt;span class=&quot;badge {{ $item[&#39;status&#39;] }}&quot;&gt;{!! amankanTeks(labelStatus($item[&#39;status&#39;])) !!}&lt;/span&gt;&lt;/td&gt;
+                        &lt;/tr&gt;
+                    @endforeach</pre></div><div class='snip'><div class='fn'>for pada pilihan kapasitas (Blade) <span>resources/views/pertemuan10/katalog.blade.php</span></div><pre>                @for ($batas = 0; $batas &lt;= 300; $batas += 50)
+                    &lt;option value=&quot;{{ $batas }}&quot; @selected($parameter[&#39;kapasitas_min&#39;] === $batas)&gt;{{ $batas === 0 ? &#39;Berapa pun&#39; : &#39;&#226;‰&#165; &#39;.$batas.&#39; orang&#39; }}&lt;/option&gt;
+                @endfor</pre></div><div class='snip'><div class='fn'>bangunSimulasiBiaya() <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function bangunSimulasiBiaya(int $tarifPerJam, int $maksimalJam = 4): array
+{
+    $simulasi = [];
+    $jam = 1;
+
+    while ($jam &lt;= $maksimalJam) {
+        $simulasi[] = [&#39;jam&#39; =&gt; $jam, &#39;biaya&#39; =&gt; hitungBiayaSewa($tarifPerJam, $jam)];
+        $jam++;
+    }
+
+    return $simulasi;
+}</pre></div>
+<h3>4. Fungsi buatan sendiri dengan parameter bertipe dan return</h3><p>Fungsi yang dibuat: <code>amankanTeks, ambilParameterPencarian, filterFasilitas, urutkanFasilitas, hitungBiayaSewa, formatRupiah, tentukanKategoriKapasitas, labelStatus, bangunSimulasiBiaya, ringkasStatistik</code> (10 fungsi). Contoh dengan nilai default dan return array:</p><div class='snip'><div class='fn'>hitungBiayaSewa() - parameter default <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function hitungBiayaSewa(int $tarifPerJam, int $durasiJam = 1): int
+{
+    return $tarifPerJam * max(1, $durasiJam);
+}</pre></div><div class='snip'><div class='fn'>filterFasilitas() - nilai default, mengembalikan array <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function filterFasilitas(
+    array $dataFasilitas,
+    string $kataKunci = &#39;&#39;,
+    string $tipe = &#39;&#39;,
+    string $status = &#39;&#39;,
+    int $kapasitasMin = 0,
+): array {
+    $hasil = array_filter($dataFasilitas, function (array $fasilitas) use ($kataKunci, $tipe, $status, $kapasitasMin): bool {
+        if ($kataKunci !== &#39;&#39;) {
+            $teksCari = mb_strtolower($fasilitas[&#39;nama&#39;].&#39; &#39;.$fasilitas[&#39;kode&#39;]);
+
+            if (! str_contains($teksCari, mb_strtolower($kataKunci))) {
+                return false;
+            }
+        }
+
+        if ($tipe !== &#39;&#39; &amp;&amp; $fasilitas[&#39;tipe&#39;] !== $tipe) {
+            return false;
+        }
+
+        if ($status !== &#39;&#39; &amp;&amp; $fasilitas[&#39;status&#39;] !== $status) {
+            return false;
+        }
+
+        return $fasilitas[&#39;kapasitas&#39;] &gt;= $kapasitasMin;
+    });
+
+    return array_values($hasil);
+}</pre></div>
+<h3>5. Fungsi bawaan array</h3><p>Dipakai: <code>array_column, array_sum, array_filter, array_unique, array_values, usort, count, min</code>.</p><div class='snip'><div class='fn'>ringkasStatistik() <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function ringkasStatistik(array $dataFasilitas): array
+{
+    if ($dataFasilitas === []) {
+        return [
+            &#39;jumlah&#39; =&gt; 0,
+            &#39;total_kapasitas&#39; =&gt; 0,
+            &#39;rata_rata_tarif&#39; =&gt; 0,
+            &#39;tarif_termurah&#39; =&gt; 0,
+            &#39;jumlah_tersedia&#39; =&gt; 0,
+            &#39;daftar_tipe&#39; =&gt; [],
+        ];
+    }
+
+    $kolomTarif = array_column($dataFasilitas, &#39;tarif_per_jam&#39;);
+    $fasilitasTersedia = array_filter($dataFasilitas, fn (array $fasilitas): bool =&gt; $fasilitas[&#39;status&#39;] === &#39;tersedia&#39;);
+
+    return [
+        &#39;jumlah&#39; =&gt; count($dataFasilitas),
+        &#39;total_kapasitas&#39; =&gt; array_sum(array_column($dataFasilitas, &#39;kapasitas&#39;)),
+        &#39;rata_rata_tarif&#39; =&gt; (int) round(array_sum($kolomTarif) / count($kolomTarif)),
+        &#39;tarif_termurah&#39; =&gt; min($kolomTarif),
+        &#39;jumlah_tersedia&#39; =&gt; count($fasilitasTersedia),
+        &#39;daftar_tipe&#39; =&gt; array_values(array_unique(array_column($dataFasilitas, &#39;tipe&#39;))),
+    ];
+}</pre></div>
+<h3>6. Input $_GET dengan ?? dan htmlspecialchars()</h3><p>Controller meneruskan <code>$_GET</code> ke fungsi pembaca parameter; operator <code>??</code> memberi nilai bawaan dan <code>htmlspecialchars()</code> mengamankan teks. Di view, setiap teks data dicetak lewat <code>amankanTeks()</code> (pembungkus <code>htmlspecialchars</code>).</p><div class='snip'><div class='fn'>Pertemuan10Controller <span>app/Http/Controllers/Pertemuan10Controller.php</span></div><pre>        $parameter = ambilParameterPencarian($_GET);
+
+        $fasilitas = filterFasilitas(
+            $dataFasilitas,
+            $parameter[&#39;q&#39;],
+            $parameter[&#39;tipe&#39;],
+            $parameter[&#39;status&#39;],
+            $parameter[&#39;kapasitas_min&#39;],
+        );</pre></div><div class='snip'><div class='fn'>ambilParameterPencarian() <span>app/Support/Pertemuan10/fungsi_katalog.php</span></div><pre>function ambilParameterPencarian(array $get): array
+{
+    $kataKunci = htmlspecialchars(trim((string) ($get[&#39;q&#39;] ?? &#39;&#39;)), ENT_QUOTES, &#39;UTF-8&#39;);
+    $tipe = htmlspecialchars(trim((string) ($get[&#39;tipe&#39;] ?? &#39;&#39;)), ENT_QUOTES, &#39;UTF-8&#39;);
+    $status = htmlspecialchars(trim((string) ($get[&#39;status&#39;] ?? &#39;&#39;)), ENT_QUOTES, &#39;UTF-8&#39;);
+    $urut = htmlspecialchars(trim((string) ($get[&#39;urut&#39;] ?? &#39;nama&#39;)), ENT_QUOTES, &#39;UTF-8&#39;);
+
+    $kapasitasMin = (int) ($get[&#39;kapasitas_min&#39;] ?? 0);
+    $durasi = (int) ($get[&#39;durasi&#39;] ?? 2);
+
+    return [
+        &#39;q&#39; =&gt; mb_substr($kataKunci, 0, 60),
+        &#39;tipe&#39; =&gt; $tipe,
+        &#39;status&#39; =&gt; $status,
+        &#39;urut&#39; =&gt; $urut,
+        &#39;kapasitas_min&#39; =&gt; max(0, $kapasitasMin),
+        &#39;durasi&#39; =&gt; min(8, max(1, $durasi)),
+    ];
+}</pre></div>
+
+<h2>3. Tangkapan Layar Hasil dan Bukti Uji</h2>
+<p>Bukti uji memakai lebih dari dua nilai parameter <code>$_GET</code> berbeda pada halaman yang sama.</p>
+<figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/01_tanpa_filter.png"><figcaption>Gambar 1. <code>/pertemuan10</code> tanpa parameter: 12 fasilitas, urut nama (Aâ€“Z), durasi simulasi bawaan 2 jam.</figcaption></figure>
+<figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/02_filter_laboratorium.png"><figcaption>Gambar 2. <code>?q=lab&amp;tipe=Laboratorium&amp;status=tersedia&amp;kapasitas_min=30&amp;urut=tarif&amp;durasi=3</code>: 2 laboratorium tersedia, simulasi 3 jam.</figcaption></figure>
+<figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/03_filter_aula.png"><figcaption>Gambar 3. <code>?tipe=Aula&amp;urut=kapasitas&amp;durasi=5</code>: 2 aula, diurutkan kapasitas terbesar, simulasi 5 jam.</figcaption></figure>
+<figure><img src="file:///C:/Users/yourlilsan/Documents/kuliah/pemrograman-web/project_kelompok/docs/screenshots/pertemuan10/04_input_berbahaya.png"><figcaption>Gambar 4. Uji keamanan input: <code>?q=&lt;script&gt;alert(1)&lt;/script&gt;</code> tercetak sebagai teks biasa (di-escape oleh <code>htmlspecialchars()</code>), skrip tidak dieksekusi.</figcaption></figure>
+<p>Pengujian otomatis (Pest, <code>tests/Feature/Pertemuan10KatalogTest.php</code>): 8 tes lulus dengan 35 assertion, mencakup filter, urutan, keadaan kosong, escaping XSS, nilai default untuk input tidak valid, dan fungsi bantu.</p>
+
+<h2>4. Tabel Kontribusi Anggota</h2>
+<table class="t">
+    <tr><th>Nama</th><th>NIM</th><th>Kontribusi</th></tr>
+    <tr><td>Aliya Salsabila Mufidah</td><td>2320501083</td><td>Penyusunan data array multidimensi asosiatif fasilitas kampus (<code>data_fasilitas.php</code>) dan validasi input parameter <code>$_GET</code> dengan <code>??</code> serta <code>htmlspecialchars()</code>.</td></tr>
+    <tr><td>Siti Rizqiyati</td><td>2320501053</td><td>Implementasi fungsi logika PHP (<code>fungsi_katalog.php</code>), percabangan <code>if/elseif</code>, <code>switch</code>, <code>match</code>, serta fungsi bawaan array untuk filter dan ringkasan statistik.</td></tr>
+    <tr><td>Anin Junita</td><td>2320501042</td><td>Perancangan tampilan halaman Blade (<code>katalog.blade.php</code>), perulangan <code>foreach</code> untuk tabel HTML, <code>for</code> untuk filter kapasitas, dan <code>while</code> untuk simulasi biaya.</td></tr>
+    <tr><td>Akmal Hasan Mulyadi</td><td>2220501053</td><td>Integrasi route dan controller (<code>Pertemuan10Controller.php</code>), pengujian otomatis (<code>Pertemuan10KatalogTest.php</code>), serta penyusunan laporan dan bukti uji.</td></tr>
+</table>
+
+</body>
+</html>
+
+
+
+
+

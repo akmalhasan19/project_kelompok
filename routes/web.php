@@ -18,6 +18,7 @@ use App\Http\Controllers\Manager\DashboardController as ManagerDashboardControll
 use App\Http\Controllers\Manager\FacilityCalendarController as ManagerFacilityCalendarController;
 use App\Http\Controllers\Manager\ReservationController as ManagerReservationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Pertemuan10Controller;
 use App\Http\Controllers\ProfileController;
 use App\Models\Facility;
 use App\Services\CatalogCacheService;
@@ -58,6 +59,9 @@ Route::get('/facilities', [FacilityController::class, 'index'])->name('facilitie
 Route::get('/facilities/{facility}', [FacilityController::class, 'show'])
     ->whereNumber('facility')
     ->name('facilities.show');
+
+Route::get('/pertemuan10', [Pertemuan10Controller::class, 'katalog'])
+    ->name('pertemuan10.katalog');
 
 Route::get('/availability', [AvailabilityController::class, 'show'])
     ->middleware('throttle:availability')
