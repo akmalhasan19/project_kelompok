@@ -129,17 +129,18 @@ test('operating hours cast times to Carbon and detect overnight ranges', functio
         ->and($overnight->dayLabel())->toBe('Selasa');
 });
 
-test('the facility seeder creates demo data with default rules and sample assets', function () {
+test('the facility seeder creates Universitas Tidar data with default rules and sample assets', function () {
     $this->seed(FacilitySeeder::class);
 
     $classroomType = FacilityType::query()->where('slug', 'ruang-kelas')->sole();
 
-    expect(Facility::query()->count())->toBe(6)
+    expect(Facility::query()->count())->toBe(26)
+        ->and(Building::query()->where('code', 'SID-REK')->sole()->name)->toBe('Gedung Rektorat Pakuning Ilmu Tanah Jawi')
         ->and($classroomType->default_buffer_minutes)->toBe(15)
         ->and($classroomType->default_min_notice_hours)->toBe(2)
         ->and($classroomType->default_max_advance_days)->toBe(14)
         ->and(OperatingHour::query()->count())->toBeGreaterThan(30)
-        ->and(Facility::query()->where('code', 'C-AULA')->sole()->images()->count())->toBe(3)
+        ->and(Facility::query()->where('code', 'AUD-SUWARSONO')->sole()->images()->count())->toBe(3)
         ->and(BlackoutDate::query()->count())->toBe(1)
         ->and(OperatingHour::query()->where('is_closed', false)->whereColumn('closes_at', '<=', 'opens_at')->count())->toBeGreaterThan(0);
 });
@@ -148,12 +149,12 @@ test('the facility seeder is idempotent', function () {
     $this->seed(FacilitySeeder::class);
 
     $facilityCount = Facility::query()->count();
-    $imageCount = Facility::query()->where('code', 'C-AULA')->sole()->images()->count();
+    $imageCount = Facility::query()->where('code', 'AUD-SUWARSONO')->sole()->images()->count();
 
     $this->seed(FacilitySeeder::class);
 
     expect(Facility::query()->count())->toBe($facilityCount)
-        ->and(Facility::query()->where('code', 'C-AULA')->sole()->images()->count())->toBe($imageCount);
+        ->and(Facility::query()->where('code', 'AUD-SUWARSONO')->sole()->images()->count())->toBe($imageCount);
 });
 
 test('the facility seeder keeps the catalog when image storage is unavailable', function () {
@@ -165,6 +166,6 @@ test('the facility seeder keeps the catalog when image storage is unavailable', 
 
     $this->seed(FacilitySeeder::class);
 
-    expect(Facility::query()->count())->toBe(6)
+    expect(Facility::query()->count())->toBe(26)
         ->and(FacilityImage::query()->count())->toBe(0);
 });

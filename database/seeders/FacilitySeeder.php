@@ -15,22 +15,62 @@ use Throwable;
 class FacilitySeeder extends Seeder
 {
     /**
-     * Seed master fasilitas demo yang realistis.
+     * Seed gedung dan ruangan Universitas Tidar.
+     *
+     * Nama gedung dan kode ruangan bersumber dari laman resmi Universitas Tidar
+     * (Lokasi Kampus, Fasilitas, dan denah ruangan SMUT/SMODS 2026). Kapasitas,
+     * jam operasional, dan aturan peminjaman menjadi nilai awal yang dapat
+     * disesuaikan oleh Super Admin melalui panel administrasi.
      */
     public function run(): void
     {
+        $tuguranAddress = 'Kampus Tuguran, Jl. Kapten Suparman 39, Potrobangsan, Magelang Utara, Jawa Tengah 56116';
+        $sidotopoAddress = 'Kampus Sidotopo, Jl. Barito 2, Kedungsari, Magelang Utara, Kota Magelang, Jawa Tengah 56114';
+
         $buildings = [
-            'GDG-A' => [
-                'name' => 'Gedung A — Fakultas Teknik',
-                'address' => 'Jl. Kampus Merdeka No. 1',
+            'TUG-AUD' => [
+                'name' => 'Gedung Auditorium Dr. H. Suwarsono',
+                'address' => $tuguranAddress,
             ],
-            'GDG-B' => [
-                'name' => 'Gedung B — Fakultas MIPA',
-                'address' => 'Jl. Kampus Merdeka No. 3',
+            'TUG-PER' => [
+                'name' => 'Perpustakaan Pusat Kampus Tuguran',
+                'address' => $tuguranAddress,
             ],
-            'GDG-C' => [
-                'name' => 'Gedung C — Serbaguna',
-                'address' => 'Jl. Kampus Merdeka No. 7',
+            'TUG-FEK' => [
+                'name' => 'Gedung Fakultas Ekonomi',
+                'address' => $tuguranAddress,
+            ],
+            'TUG-FKIP' => [
+                'name' => 'Gedung Fakultas Keguruan dan Ilmu Pendidikan',
+                'address' => $tuguranAddress,
+            ],
+            'TUG-FT' => [
+                'name' => 'Gedung Fakultas Teknik',
+                'address' => $tuguranAddress,
+            ],
+            'TUG-OLR' => [
+                'name' => 'Lapangan Olah Raga Kampus Tuguran',
+                'address' => $tuguranAddress,
+            ],
+            'SID-REK' => [
+                'name' => 'Gedung Rektorat Pakuning Ilmu Tanah Jawi',
+                'address' => $sidotopoAddress,
+            ],
+            'SID-FAP' => [
+                'name' => 'Gedung Fakultas Pertanian',
+                'address' => $sidotopoAddress,
+            ],
+            'SID-FIS' => [
+                'name' => 'Gedung Fakultas Ilmu Sosial dan Ilmu Politik',
+                'address' => $sidotopoAddress,
+            ],
+            'SID-LABT' => [
+                'name' => 'Gedung Laboratorium Terpadu',
+                'address' => $sidotopoAddress,
+            ],
+            'SID-LABR' => [
+                'name' => 'Gedung Laboratorium Rekayasa',
+                'address' => $sidotopoAddress,
             ],
         ];
 
@@ -84,6 +124,36 @@ class FacilitySeeder extends Seeder
                 'default_weekly_quota' => 2,
                 'requires_approval' => false,
             ],
+            'ruang-seminar' => [
+                'name' => 'Ruang Seminar',
+                'default_buffer_minutes' => 15,
+                'default_min_duration_minutes' => 60,
+                'default_max_duration_minutes' => 240,
+                'default_min_notice_hours' => 4,
+                'default_max_advance_days' => 14,
+                'default_weekly_quota' => 2,
+                'requires_approval' => true,
+            ],
+            'perpustakaan' => [
+                'name' => 'Ruang Baca Perpustakaan',
+                'default_buffer_minutes' => 0,
+                'default_min_duration_minutes' => 60,
+                'default_max_duration_minutes' => 180,
+                'default_min_notice_hours' => 2,
+                'default_max_advance_days' => 7,
+                'default_weekly_quota' => 3,
+                'requires_approval' => false,
+            ],
+            'studio' => [
+                'name' => 'Studio',
+                'default_buffer_minutes' => 15,
+                'default_min_duration_minutes' => 60,
+                'default_max_duration_minutes' => 240,
+                'default_min_notice_hours' => 4,
+                'default_max_advance_days' => 14,
+                'default_weekly_quota' => 1,
+                'requires_approval' => true,
+            ],
         ];
 
         $typeModels = [];
@@ -127,62 +197,242 @@ class FacilitySeeder extends Seeder
 
         $facilities = [
             [
-                'building' => 'GDG-A',
-                'type' => 'ruang-kelas',
-                'code' => 'A-201',
-                'name' => 'Ruang Kelas A-201',
-                'description' => 'Ruang kelas ber-AC dengan proyektor dan papan tulis, cocok untuk kuliah dan diskusi kelompok.',
-                'capacity' => 40,
-                'hours' => $standardHours,
-            ],
-            [
-                'building' => 'GDG-A',
-                'type' => 'laboratorium',
-                'code' => 'A-LAB1',
-                'name' => 'Lab Komputer A',
-                'description' => 'Laboratorium komputer 30 unit dengan jaringan kabel dan proyektor.',
-                'capacity' => 30,
-                'rules' => ['buffer_minutes' => 20, 'min_notice_hours' => 4, 'weekly_quota' => 2],
-                'hours' => $standardHours,
-            ],
-            [
-                'building' => 'GDG-B',
-                'type' => 'laboratorium',
-                'code' => 'B-LAB2',
-                'name' => 'Laboratorium Jaringan',
-                'description' => 'Lab jaringan dengan perangkat router dan switch untuk praktikum malam.',
-                'capacity' => 24,
-                'hours' => $overnightHours,
-            ],
-            [
-                'building' => 'GDG-B',
-                'type' => 'ruang-kelas',
-                'code' => 'B-101',
-                'name' => 'Ruang Kelas B-101',
-                'description' => 'Ruang kelas dasar tanpa gambar contoh, dipakai untuk uji katalog.',
-                'capacity' => 36,
-                'hours' => $standardHours,
-            ],
-            [
-                'building' => 'GDG-C',
+                'building' => 'TUG-AUD',
                 'type' => 'aula',
-                'code' => 'C-AULA',
-                'name' => 'Aula Serbaguna',
-                'description' => 'Aula berkapasitas besar untuk seminar, wisuda, dan kegiatan kampus.',
-                'capacity' => 300,
+                'code' => 'AUD-SUWARSONO',
+                'name' => 'Aula Auditorium Dr. H. Suwarsono',
+                'description' => 'Aula utama Kampus Tuguran dengan arsitektur atap limasan untuk wisuda, seminar, dan pertunjukan.',
+                'capacity' => 500,
                 'hours' => $standardHours,
                 'images' => 3,
                 'blackout' => true,
             ],
             [
-                'building' => 'GDG-C',
+                'building' => 'TUG-PER',
+                'type' => 'perpustakaan',
+                'code' => 'PERP-01',
+                'name' => 'Ruang Baca Perpustakaan Pusat',
+                'description' => 'Ruang baca dan diskusi di Perpustakaan Pusat Kampus Tuguran.',
+                'capacity' => 80,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FEK',
+                'type' => 'ruang-kelas',
+                'code' => 'FE-A2A1',
+                'name' => 'Ruang Kuliah A-2A.1',
+                'description' => 'Ruang kuliah lantai 2A Gedung Fakultas Ekonomi sesuai denah resmi Untidar.',
+                'capacity' => 40,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FEK',
+                'type' => 'ruang-kelas',
+                'code' => 'FE-A4A3',
+                'name' => 'Ruang Kuliah A-4A.3',
+                'description' => 'Ruang kuliah lantai 4A Gedung Fakultas Ekonomi sesuai denah resmi Untidar.',
+                'capacity' => 40,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FEK',
+                'type' => 'laboratorium',
+                'code' => 'FE-3A4',
+                'name' => 'Ruang Lab Komputer FE 3A.4',
+                'description' => 'Laboratorium komputer Fakultas Ekonomi di lantai 3A untuk praktikum dan simulasi.',
+                'capacity' => 30,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FEK',
+                'type' => 'ruang-seminar',
+                'code' => 'FE-RAPAT',
+                'name' => 'Ruang Rapat Fakultas Ekonomi',
+                'description' => 'Ruang rapat di lantai 2A Gedung Fakultas Ekonomi untuk pertemuan dan seminar kecil.',
+                'capacity' => 25,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FKIP',
+                'type' => 'ruang-kelas',
+                'code' => 'FKIP-1201',
+                'name' => 'Ruang Kuliah 1.2.01',
+                'description' => 'Ruang kuliah lantai 2 Gedung FKIP sesuai denah resmi Untidar.',
+                'capacity' => 40,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FKIP',
+                'type' => 'ruang-kelas',
+                'code' => 'FKIP-1205',
+                'name' => 'Ruang Kuliah 1.2.05',
+                'description' => 'Ruang kuliah lantai 2 Gedung FKIP sesuai denah resmi Untidar.',
+                'capacity' => 40,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FKIP',
+                'type' => 'laboratorium',
+                'code' => 'FKIP-MPRA',
+                'name' => 'Ruang Lab MPRA FKIP Lt. 2',
+                'description' => 'Laboratorium MPRA FKIP di lantai 2 untuk praktikum mikro dan pembelajaran.',
+                'capacity' => 25,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FT',
+                'type' => 'ruang-kelas',
+                'code' => 'FT-E020406',
+                'name' => 'Ruang Kuliah E.02.4.06',
+                'description' => 'Ruang kuliah lantai 4 Gedung FT 2 sesuai denah resmi Untidar.',
+                'capacity' => 40,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FT',
+                'type' => 'ruang-kelas',
+                'code' => 'FT-E020309',
+                'name' => 'Ruang Kuliah E.02.3.09',
+                'description' => 'Ruang kuliah lantai 3 Gedung FT 2 sesuai denah resmi Untidar.',
+                'capacity' => 40,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-FT',
+                'type' => 'laboratorium',
+                'code' => 'FT-LAB1',
+                'name' => 'Ruang Lab Komputer 1 FT 2 Lt. 2',
+                'description' => 'Laboratorium komputer FT 2 lantai 2 untuk praktikum teknik dan pemrograman.',
+                'capacity' => 30,
+                'rules' => ['buffer_minutes' => 20, 'min_notice_hours' => 4, 'weekly_quota' => 2],
+                'hours' => $overnightHours,
+            ],
+            [
+                'building' => 'TUG-FT',
+                'type' => 'laboratorium',
+                'code' => 'FT-LAB2',
+                'name' => 'Ruang Lab Komputer 2 FT 2 Lt. 3',
+                'description' => 'Laboratorium komputer FT 2 lantai 3 sesuai denah resmi Untidar.',
+                'capacity' => 30,
+                'hours' => $overnightHours,
+            ],
+            [
+                'building' => 'TUG-FT',
+                'type' => 'laboratorium',
+                'code' => 'FT-LAB-FT1',
+                'name' => 'Laboratorium FT 1 Lt. 1',
+                'description' => 'Ruang laboratorium dengan ruang alat dan laboran di lantai 1 Gedung FT 1.',
+                'capacity' => 30,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'TUG-OLR',
                 'type' => 'lapangan',
-                'code' => 'C-LAP',
-                'name' => 'Lapangan Futsal',
-                'description' => 'Lapangan futsal outdoor dengan pencahayaan malam.',
-                'capacity' => 22,
+                'code' => 'OLR-01',
+                'name' => 'Lapangan Olah Raga Kampus Tuguran',
+                'description' => 'Lapangan olah raga terbuka di Kampus Tuguran untuk kegiatan mahasiswa.',
+                'capacity' => 30,
                 'rules' => ['requires_approval' => false],
                 'hours' => $fieldHours,
+            ],
+            [
+                'building' => 'SID-REK',
+                'type' => 'aula',
+                'code' => 'REK-SIDANG',
+                'name' => 'Aula Sidang Gedung Rektorat',
+                'description' => 'Aula sidang di Gedung Rektorat Pakuning Ilmu Tanah Jawi, Kampus Sidotopo.',
+                'capacity' => 120,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-REK',
+                'type' => 'ruang-seminar',
+                'code' => 'REK-SENAT',
+                'name' => 'Ruang Senat Gedung Rektorat',
+                'description' => 'Ruang sidang senat di gedung rektorat delapan lantai Kampus Sidotopo.',
+                'capacity' => 60,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-REK',
+                'type' => 'ruang-seminar',
+                'code' => 'REK-SEMINAR',
+                'name' => 'Ruang Seminar Gedung Rektorat',
+                'description' => 'Ruang seminar untuk kegiatan akademik dan institusional Untidar.',
+                'capacity' => 80,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-REK',
+                'type' => 'studio',
+                'code' => 'REK-TV',
+                'name' => 'Studio Untidar TV',
+                'description' => 'Studio produksi siaran Untidar TV di Gedung Rektorat Kampus Sidotopo.',
+                'capacity' => 20,
+                'hours' => $overnightHours,
+            ],
+            [
+                'building' => 'SID-FIS',
+                'type' => 'laboratorium',
+                'code' => 'FIS-TV',
+                'name' => 'Laboratorium TV FISIPOL',
+                'description' => 'Laboratorium televisi di Gedung Kuliah FISIPOL untuk praktikum komunikasi.',
+                'capacity' => 25,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-FIS',
+                'type' => 'laboratorium',
+                'code' => 'FIS-AUDIO',
+                'name' => 'Laboratorium Audio FISIPOL',
+                'description' => 'Laboratorium audio di Gedung Kuliah FISIPOL untuk praktikum penyiaran.',
+                'capacity' => 25,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-FIS',
+                'type' => 'ruang-kelas',
+                'code' => 'FIS-KULIAH',
+                'name' => 'Ruang Kuliah Gedung FISIPOL Lt. 1',
+                'description' => 'Ruang kuliah di Gedung Kuliah FISIPOL lima lantai Kampus Sidotopo.',
+                'capacity' => 40,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-FAP',
+                'type' => 'laboratorium',
+                'code' => 'FAP-TANAH',
+                'name' => 'Laboratorium Tanah',
+                'description' => 'Laboratorium tanah Fakultas Pertanian untuk praktikum ilmu tanah.',
+                'capacity' => 30,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-FAP',
+                'type' => 'laboratorium',
+                'code' => 'FAP-GH',
+                'name' => 'Green House Fakultas Pertanian',
+                'description' => 'Rumah kaca Fakultas Pertanian untuk budidaya dan penelitian tanaman.',
+                'capacity' => 25,
+                'hours' => $fieldHours,
+            ],
+            [
+                'building' => 'SID-LABT',
+                'type' => 'laboratorium',
+                'code' => 'LABT-COMP1',
+                'name' => 'Ruang Lab Komputer 1 Gedung Lab Terpadu Lt. 4',
+                'description' => 'Laboratorium komputer lantai 4 Gedung Laboratorium Terpadu Kampus Sidotopo.',
+                'capacity' => 30,
+                'hours' => $standardHours,
+            ],
+            [
+                'building' => 'SID-LABR',
+                'type' => 'laboratorium',
+                'code' => 'LABR-PRAKTIKUM',
+                'name' => 'Ruang Praktikum Laboratorium Rekayasa Lt. 3',
+                'description' => 'Ruang praktikum lantai 3 Gedung Laboratorium Rekayasa Kampus Sidotopo.',
+                'capacity' => 30,
+                'hours' => $standardHours,
             ],
         ];
 
@@ -247,7 +497,7 @@ class FacilitySeeder extends Seeder
         ];
 
         for ($index = 0; $index < $count; $index++) {
-            $path = "facilities/demo/{$facility->code}-".($index + 1).'.png';
+            $path = "facilities/untidar/{$facility->code}-".($index + 1).'.png';
             [$red, $green, $blue] = $colors[$index % count($colors)];
 
             if (! $this->storePlaceholder($path, $red, $green, $blue)) {
