@@ -536,10 +536,17 @@ class FacilitySeeder extends Seeder
     /**
      * Buat gambar placeholder demo pada disk publik.
      *
+     * Placeholder sengaja dilewati pada disk S3 produksi agar seeding tidak
+     * menunggu jaringan saat container booting.
+     *
      * @return bool False bila disk tidak tersedia, agar seeding katalog tetap berjalan.
      */
     private function storePlaceholder(string $path, int $red, int $green, int $blue): bool
     {
+        if (config('filesystems.disks.public.driver') === 's3') {
+            return false;
+        }
+
         try {
             $disk = Storage::disk('public');
 

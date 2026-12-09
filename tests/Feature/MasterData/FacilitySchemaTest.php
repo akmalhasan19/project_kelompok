@@ -169,3 +169,14 @@ test('the facility seeder keeps the catalog when image storage is unavailable', 
     expect(Facility::query()->count())->toBe(26)
         ->and(FacilityImage::query()->count())->toBe(0);
 });
+
+test('the facility seeder skips placeholders on the production s3 disk', function () {
+    config()->set('filesystems.disks.public.driver', 's3');
+
+    Storage::shouldReceive('disk')->never();
+
+    $this->seed(FacilitySeeder::class);
+
+    expect(Facility::query()->count())->toBe(26)
+        ->and(FacilityImage::query()->count())->toBe(0);
+});
