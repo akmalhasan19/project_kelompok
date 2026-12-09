@@ -43,6 +43,7 @@ class HandleInertiaRequests extends Middleware
                     'phone' => $user->phone,
                     'nim_nip' => $user->nim_nip,
                     'avatar_path' => $user->avatar_path,
+                    'avatar_url' => $user->avatarUrl(),
                     'email_verified_at' => $user->email_verified_at,
                     'roles' => $user->roleNames(),
                     'permissions' => $user->permissionNames(),

@@ -277,16 +277,24 @@ export default function Home({
                     <div
                         role="tablist"
                         aria-label="Jenis pencarian"
-                        className="grid shrink-0 grid-cols-2 rounded-xl bg-[#F1F5F9] p-1"
+                        className="relative grid shrink-0 grid-cols-2 rounded-xl bg-[#F1F5F9] p-1"
                     >
+                        <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute bottom-1 left-1 top-1 w-[calc((100%-0.5rem)/2)] rounded-lg shadow-sm transition-[transform,background-color] duration-300 ease-in-out motion-reduce:transition-none ${
+                                searchMode === 'kantin'
+                                    ? 'translate-x-full bg-[#0F766E]'
+                                    : 'translate-x-0 bg-[#1D4ED8]'
+                            }`}
+                        />
                         <button
                             type="button"
                             role="tab"
                             aria-selected={searchMode === 'ruangan'}
                             onClick={() => setSearchMode('ruangan')}
-                            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors duration-300 ease-in-out motion-reduce:transition-none ${
                                 searchMode === 'ruangan'
-                                    ? 'bg-[#1D4ED8] text-white shadow-sm'
+                                    ? 'text-white'
                                     : 'text-[#475569] hover:text-[#0F172A]'
                             }`}
                         >
@@ -309,9 +317,9 @@ export default function Home({
                             role="tab"
                             aria-selected={searchMode === 'kantin'}
                             onClick={() => setSearchMode('kantin')}
-                            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition ${
+                            className={`relative z-10 inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-colors duration-300 ease-in-out motion-reduce:transition-none ${
                                 searchMode === 'kantin'
-                                    ? 'bg-[#0F766E] text-white shadow-sm'
+                                    ? 'text-white'
                                     : 'text-[#475569] hover:text-[#0F172A]'
                             }`}
                         >

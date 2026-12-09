@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\UserAvatarService;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
 class User extends Authenticatable implements MustVerifyEmail
@@ -32,6 +34,16 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /**
+     * URL publik foto profil pada disk yang dipakai UserAvatarService.
+     */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path
+            ? Storage::disk(UserAvatarService::DISK)->url($this->avatar_path)
+            : null;
     }
 
     /**

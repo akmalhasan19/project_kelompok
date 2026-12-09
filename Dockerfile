@@ -14,11 +14,15 @@ FROM php:8.2-fpm-alpine
 RUN apk add --no-cache \
         gettext \
         icu-dev \
+        libjpeg-turbo-dev \
+        libpng-dev \
+        libwebp-dev \
         libzip-dev \
         nginx \
         oniguruma-dev \
         postgresql-dev \
-    && docker-php-ext-install -j"$(nproc)" bcmath intl mbstring opcache pdo_mysql pdo_pgsql pgsql zip
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install -j"$(nproc)" bcmath gd intl mbstring opcache pdo_mysql pdo_pgsql pgsql zip
 
 COPY --from=composer-binary /usr/bin/composer /usr/local/bin/composer
 

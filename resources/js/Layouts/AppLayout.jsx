@@ -315,9 +315,17 @@ export default function AppLayout({ title, children }) {
                                         aria-haspopup="menu"
                                         className="flex items-center gap-2 rounded-full py-1 pl-1 pr-2 transition hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0F766E] focus:ring-offset-2"
                                     >
-                                        <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0F766E] to-[#1D4ED8] text-xs font-bold text-white shadow-sm ring-2 ring-white">
-                                            {getInitials(user.name)}
-                                        </span>
+                                        {user.avatar_url ? (
+                                            <img
+                                                src={user.avatar_url}
+                                                alt=""
+                                                className="h-9 w-9 rounded-full object-cover shadow-sm ring-2 ring-white"
+                                            />
+                                        ) : (
+                                            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#0F766E] to-[#1D4ED8] text-xs font-bold text-white shadow-sm ring-2 ring-white">
+                                                {getInitials(user.name)}
+                                            </span>
+                                        )}
                                         <svg
                                             aria-hidden="true"
                                             className={`h-4 w-4 text-[#64748B] transition-transform ${
