@@ -55,6 +55,16 @@ class IntervalBookingStrategy implements AvailabilityStrategy
 
         $rules = $context->rules;
 
+        $minParticipants = $rules->minParticipants();
+
+        if ($context->participantCount < $minParticipants) {
+            return $this->unavailable(sprintf(
+                'Jumlah peserta minimal %d orang (20%% dari kapasitas fasilitas %d orang).',
+                $minParticipants,
+                $rules->capacity,
+            ));
+        }
+
         if ($context->participantCount > $rules->capacity) {
             return $this->unavailable(sprintf(
                 'Jumlah peserta melebihi kapasitas fasilitas (%d orang).',

@@ -16,6 +16,7 @@ use App\Models\Reservation;
 use App\Models\ReservationStatusHistory;
 use App\Models\TimeSlot;
 use App\Services\Availability\AvailabilityService;
+use App\Services\Availability\BookingRulesDto;
 use App\Services\Availability\RuleResolver;
 use App\Services\Booking\ConsecutiveSlotResolver;
 use Carbon\CarbonImmutable;
@@ -207,7 +208,12 @@ class BookingController extends Controller
         $selected = $facilities->firstWhere('id', $requestedId) ?? $facilities->first();
 
         $initialAvailability = $selected instanceof Facility
-            ? $availability->forFacility($selected, $serviceDate, 1, $request->user())
+            ? $availability->forFacility(
+                $selected,
+                $serviceDate,
+                BookingRulesDto::minParticipantsForCapacity((int) $selected->capacity),
+                $request->user(),
+            )
             : null;
 
         return Inertia::render('Bookings/CreateRoom', [
@@ -463,6 +469,7 @@ class BookingController extends Controller
                 'min_notice_hours' => $rules->minNoticeHours,
                 'max_advance_days' => $rules->maxAdvanceDays,
                 'weekly_quota' => $rules->weeklyQuota,
+                'min_participants' => $rules->minParticipants(),
                 'requires_approval' => $rules->requiresApproval,
                 'timezone' => $rules->timezone,
             ],

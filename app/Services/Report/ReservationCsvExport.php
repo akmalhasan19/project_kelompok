@@ -45,38 +45,53 @@ class ReservationCsvExport
         $filename = "laporan-reservasi-{$timestamp}.csv";
 
         return response()->streamDownload(function () use ($filter): void {
-            $handle = fopen('php://output', 'w');
-            if ($handle === false) {
-                return;
-            }
+            // Cegah notice/warning/deprecation runtime (mis. pada PHP yang
+            // lebih baru dari versi terpin) tercetak ke php://output dan
+            // merusak isi CSV. Pesan tetap dicatat lewat log_errors, hanya
+            // tidak ditampilkan ke aliran download.
+            $previousDisplayErrors = ini_set('display_errors', '0');
+            $handle = false;
 
-            // UTF-8 BOM agar Excel membaca karakter Indonesia dengan benar.
-            fwrite($handle, "\xEF\xBB\xBF");
-
-            fputcsv($handle, self::HEADERS, self::DELIMITER);
-
-            $this->reportService->queryForExport($filter)->chunk(200, function ($reservations) use ($handle): void {
-                foreach ($reservations as $reservation) {
-                    /** @var Reservation $reservation */
-                    $row = $this->reportService->formatReservationRow($reservation);
-
-                    fputcsv($handle, [
-                        $this->sanitizeCell($row['code']),
-                        $this->sanitizeCell($row['resource_type_label']),
-                        $this->sanitizeCell($row['resource_name']),
-                        $this->sanitizeCell($row['location']),
-                        $this->sanitizeCell($row['user_name']),
-                        $this->sanitizeCell($row['user_email']),
-                        $this->sanitizeCell($row['service_date']),
-                        $this->sanitizeCell($row['time_range_label']),
-                        (string) $row['participant_count'],
-                        $this->sanitizeCell($row['status_label']),
-                        $this->sanitizeCell($row['purpose']),
-                    ], self::DELIMITER);
+            try {
+                $handle = fopen('php://output', 'w');
+                if ($handle === false) {
+                    return;
                 }
-            });
 
-            fclose($handle);
+                // UTF-8 BOM agar Excel membaca karakter Indonesia dengan benar.
+                fwrite($handle, "\xEF\xBB\xBF");
+
+                fputcsv($handle, self::HEADERS, self::DELIMITER);
+
+                $this->reportService->queryForExport($filter)->chunk(200, function ($reservations) use ($handle): void {
+                    foreach ($reservations as $reservation) {
+                        /** @var Reservation $reservation */
+                        $row = $this->reportService->formatReservationRow($reservation);
+
+                        fputcsv($handle, [
+                            $this->sanitizeCell($row['code']),
+                            $this->sanitizeCell($row['resource_type_label']),
+                            $this->sanitizeCell($row['resource_name']),
+                            $this->sanitizeCell($row['location']),
+                            $this->sanitizeCell($row['user_name']),
+                            $this->sanitizeCell($row['user_email']),
+                            $this->sanitizeCell($row['service_date']),
+                            $this->sanitizeCell($row['time_range_label']),
+                            (string) $row['participant_count'],
+                            $this->sanitizeCell($row['status_label']),
+                            $this->sanitizeCell($row['purpose']),
+                        ], self::DELIMITER);
+                    }
+                });
+            } finally {
+                if (is_resource($handle)) {
+                    fclose($handle);
+                }
+
+                if ($previousDisplayErrors !== false) {
+                    ini_set('display_errors', $previousDisplayErrors);
+                }
+            }
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Cache-Control' => 'no-store, no-cache',

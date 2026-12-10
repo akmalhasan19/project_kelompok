@@ -37,6 +37,8 @@ class AvailabilityService
      *     slot_count: int,
      *     timezone: string,
      *     requires_approval: bool,
+     *     capacity: int,
+     *     min_participants: int,
      *     slots: array<int, array{
      *         start: string,
      *         end: string,
@@ -68,6 +70,8 @@ class AvailabilityService
             'slot_count' => max(1, min(ConsecutiveSlotResolver::MAX_SLOT_COUNT, $slotCount)),
             'timezone' => $context->timezone(),
             'requires_approval' => $rules->requiresApproval,
+            'capacity' => $rules->capacity,
+            'min_participants' => $rules->minParticipants(),
             'slots' => $this->intervalStrategy->availability($context),
         ];
     }

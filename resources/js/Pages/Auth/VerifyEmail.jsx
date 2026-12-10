@@ -1,9 +1,15 @@
 import PrimaryButton from '@/Components/PrimaryButton';
 import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { useEffect, useRef, useState } from 'react';
+
+const AUTH_CHANNEL = 'campusspace-auth';
+const STATUS_POLL_INTERVAL = 6000;
 
 export default function VerifyEmail({ status }) {
     const { post, processing } = useForm({});
+    const [isVerified, setIsVerified] = useState(false);
+    const handled = useRef(false);
 
     const submit = (e) => {
         e.preventDefault();
@@ -11,28 +17,132 @@ export default function VerifyEmail({ status }) {
         post(route('verification.send'));
     };
 
+    useEffect(() => {
+        const finish = () => {
+            if (handled.current) {
+                return;
+            }
+
+            handled.current = true;
+            setIsVerified(true);
+
+            window.setTimeout(() => {
+                try {
+                    // Tab ini dibuka dari tautan email, jadi sebagian besar
+                    // browser menolak menutupnya lewat script.
+                    window.close();
+                } catch {
+                    // Diabaikan, kita pakai jalur pengalihan di bawah.
+                }
+
+                window.setTimeout(() => {
+                    window.location.replace(route('dashboard'));
+                }, 250);
+            }, 800);
+        };
+
+        let channel = null;
+
+        if (typeof BroadcastChannel !== 'undefined') {
+            channel = new BroadcastChannel(AUTH_CHANNEL);
+            channel.onmessage = (event) => {
+                if (event.data?.type === 'email-verified') {
+                    finish();
+                }
+            };
+        }
+
+        // Cadangan untuk kasus email diverifikasi dari browser/perangkat lain.
+        const checkStatus = async () => {
+            if (document.hidden) {
+                return;
+            }
+
+            try {
+                const response = await fetch(route('verification.status'), {
+                    headers: { Accept: 'application/json' },
+                    credentials: 'same-origin',
+                });
+
+                if (!response.ok) {
+                    return;
+                }
+
+                const data = await response.json();
+
+                if (data.verified) {
+                    finish();
+                }
+            } catch {
+                // Abaikan, percobaan berikutnya akan mengulang.
+            }
+        };
+
+        const handleVisibilityChange = () => {
+            if (!document.hidden) {
+                checkStatus();
+            }
+        };
+
+        const timer = window.setInterval(checkStatus, STATUS_POLL_INTERVAL);
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
+
+        return () => {
+            window.clearInterval(timer);
+            document.removeEventListener(
+                'visibilitychange',
+                handleVisibilityChange,
+            );
+
+            if (channel) {
+                channel.close();
+            }
+        };
+    }, []);
+
     return (
         <GuestLayout>
-            <Head title="Email Verification" />
+            <Head title="Verifikasi Email" />
 
             <div className="mb-4 text-sm text-gray-600">
-                Thanks for signing up! Before getting started, could you verify
-                your email address by clicking on the link we just emailed to
-                you? If you didn't receive the email, we will gladly send you
-                another.
+                Terima kasih telah mendaftar! Sebelum memulai, mohon verifikasi
+                alamat email Anda dengan mengklik tautan yang baru saja kami
+                kirimkan. Jika Anda tidak menerima email tersebut, kami akan
+                dengan senang hati mengirimkannya lagi.
             </div>
 
             {status === 'verification-link-sent' && (
                 <div className="mb-4 text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                    Tautan verifikasi baru telah dikirim ke alamat email yang
+                    Anda daftarkan.
                 </div>
+            )}
+
+            {isVerified ? (
+                <div
+                    role="status"
+                    className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-700"
+                >
+                    Email berhasil diverifikasi. Mengalihkan Anda ke dasbor…
+                </div>
+            ) : (
+                <p className="mb-4 flex items-center gap-2 text-xs text-gray-500">
+                    <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500"
+                    />
+                    Halaman ini otomatis diperbarui begitu email Anda
+                    terverifikasi.
+                </p>
             )}
 
             <form onSubmit={submit}>
                 <div className="mt-4 flex items-center justify-between">
-                    <PrimaryButton disabled={processing}>
-                        Resend Verification Email
+                    <PrimaryButton disabled={processing || isVerified}>
+                        {processing
+                            ? 'Mengirim…'
+                            : 'Kirim Ulang Email Verifikasi'}
                     </PrimaryButton>
 
                     <Link
@@ -41,7 +151,7 @@ export default function VerifyEmail({ status }) {
                         as="button"
                         className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                     >
-                        Log Out
+                        Keluar
                     </Link>
                 </div>
             </form>

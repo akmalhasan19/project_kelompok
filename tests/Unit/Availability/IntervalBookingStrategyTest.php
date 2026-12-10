@@ -124,6 +124,33 @@ test('participants may not exceed facility capacity', function () {
         ->and($this->strategy->explainUnavailable($context))->toContain('kapasitas fasilitas (20 orang)');
 });
 
+test('participants below 20 percent of capacity are rejected', function () {
+    $context = availabilityContextForFacility($this->facility, '2026-12-02', '10:00', '11:00', 3);
+
+    expect($this->strategy->isAvailable($context))->toBeFalse()
+        ->and($this->strategy->explainUnavailable($context))
+        ->toContain('Jumlah peserta minimal 4 orang (20% dari kapasitas fasilitas 20 orang).');
+});
+
+test('participants exactly at 20 percent of capacity are accepted', function () {
+    $context = availabilityContextForFacility($this->facility, '2026-12-02', '10:00', '11:00', 4);
+
+    expect($this->strategy->isAvailable($context))->toBeTrue()
+        ->and($this->strategy->explainUnavailable($context))->toBeNull();
+});
+
+test('the 20 percent minimum rounds up for capacities that do not divide by five', function () {
+    $facility = makeAvailabilityFacility(['capacity' => 22]);
+
+    $below = availabilityContextForFacility($facility, '2026-12-02', '10:00', '11:00', 4);
+    $atMinimum = availabilityContextForFacility($facility, '2026-12-02', '10:00', '11:00', 5);
+
+    expect($this->strategy->isAvailable($below))->toBeFalse()
+        ->and($this->strategy->explainUnavailable($below))
+        ->toContain('Jumlah peserta minimal 5 orang (20% dari kapasitas fasilitas 22 orang).')
+        ->and($this->strategy->isAvailable($atMinimum))->toBeTrue();
+});
+
 test('minimum notice and maximum advance are enforced', function () {
     $tooSoon = availabilityContextForFacility($this->facility, '2026-12-01', '09:00', '10:00');
     $tooFar = availabilityContextForFacility($this->facility, '2026-12-20', '10:00', '11:00');

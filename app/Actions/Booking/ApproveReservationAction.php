@@ -125,6 +125,17 @@ class ApproveReservationAction
             ));
         }
 
+        $minParticipants = $rules->minParticipants();
+
+        if ($reservation->participant_count < $minParticipants) {
+            throw BookingConflictException::forReason(sprintf(
+                'Konflik kapasitas minimal: peserta (%d) kurang dari minimal %d orang (20%% dari kapasitas fasilitas %d orang). Silakan segarkan antrean.',
+                $reservation->participant_count,
+                $minParticipants,
+                $rules->capacity,
+            ));
+        }
+
         if ($reservation->starts_at === null || $reservation->ends_at === null) {
             throw BookingConflictException::forReason('Jadwal reservasi tidak lengkap.');
         }

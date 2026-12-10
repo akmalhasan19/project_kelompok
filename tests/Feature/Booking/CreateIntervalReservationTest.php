@@ -93,6 +93,19 @@ test('participants may not exceed the facility capacity', function () {
     ]))->toThrow(BookingConflictException::class, 'kapasitas fasilitas');
 });
 
+test('participants below 20 percent of the facility capacity are rejected', function () {
+    // Facility berkapasitas 20 orang: minimal peserta adalah 4 orang (20%).
+    expect(fn () => $this->action->execute($this->user, $this->facility, [
+        ...$this->payload,
+        'participant_count' => 3,
+    ]))->toThrow(
+        BookingConflictException::class,
+        'Jumlah peserta minimal 4 orang (20% dari kapasitas fasilitas 20 orang).',
+    );
+
+    expect(Reservation::query()->count())->toBe(0);
+});
+
 test('a failed booking leaves no reservation, history, or audit rows', function () {
     expect(fn () => $this->action->execute($this->user, $this->facility, [
         ...$this->payload,

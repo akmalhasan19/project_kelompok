@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Availability\BookingRulesDto;
 use Database\Factories\FacilityFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -190,6 +191,7 @@ class Facility extends Model
             'max_advance_days' => $this->max_advance_days ?? $defaults['max_advance_days'],
             'weekly_quota' => $this->weekly_quota ?? $defaults['weekly_quota'],
             'requires_approval' => $this->requires_approval ?? $defaults['requires_approval'],
+            'min_participants' => BookingRulesDto::minParticipantsForCapacity((int) $this->capacity),
             'timezone' => (string) config('app.timezone'),
         ];
     }

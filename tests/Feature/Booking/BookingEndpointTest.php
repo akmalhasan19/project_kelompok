@@ -107,6 +107,39 @@ test('an overlapping booking is answered with a safe conflict response', functio
         ->and(Reservation::query()->count())->toBe(1);
 });
 
+test('a room booking below 20 percent of capacity is refused and creates no reservation', function () {
+    // Facility berkapasitas 20 orang: minimal peserta adalah 4 orang (20%).
+    $response = $this->actingAs($this->user)->postJson('/bookings', [
+        'resource_type' => 'interval',
+        'resource_id' => $this->facility->id,
+        'service_date' => '2026-12-02',
+        'starts_at' => '10:00',
+        'ends_at' => '11:00',
+        'participant_count' => 3,
+    ]);
+
+    $response->assertStatus(409)
+        ->assertJsonPath('code', 'availability');
+
+    expect($response->json('message'))
+        ->toContain('Jumlah peserta minimal 4 orang (20% dari kapasitas fasilitas 20 orang).')
+        ->and(Reservation::query()->count())->toBe(0);
+});
+
+test('a room booking exactly at 20 percent of capacity is accepted', function () {
+    $this->actingAs($this->user)->postJson('/bookings', [
+        'resource_type' => 'interval',
+        'resource_id' => $this->facility->id,
+        'service_date' => '2026-12-02',
+        'starts_at' => '10:00',
+        'ends_at' => '11:00',
+        'participant_count' => 4,
+    ])->assertCreated();
+
+    expect(Reservation::query()->count())->toBe(1)
+        ->and(Reservation::query()->first()->participant_count)->toBe(4);
+});
+
 test('invalid input is rejected with field level validation errors', function () {
     $this->actingAs($this->user)->postJson('/bookings', [
         'resource_type' => 'interval',

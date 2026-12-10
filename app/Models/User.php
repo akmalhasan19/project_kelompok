@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\VerifyEmailNotification;
 use App\Services\UserAvatarService;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -74,5 +75,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function permissionNames(): array
     {
         return $this->getAllPermissions()->pluck('name')->all();
+    }
+
+    /**
+     * Send the email verification notification.
+     *
+     * Memakai notifikasi CampusSpace berbahasa Indonesia, bukan template
+     * bawaan Laravel.
+     */
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyEmailNotification);
     }
 }

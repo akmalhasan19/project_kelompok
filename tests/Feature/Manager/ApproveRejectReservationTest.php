@@ -81,6 +81,27 @@ test('approval revalidates and returns 409 when a new blackout overlaps the rese
     expect($reservation->fresh()->status)->toBe(ReservationStatus::Pending);
 });
 
+test('approval revalidates the 20 percent minimum when capacity grows after submission', function () {
+    $reservation = Reservation::factory()->pending()->create([
+        'user_id' => $this->user->id,
+        'facility_id' => $this->facility->id,
+        'service_date' => '2026-12-02',
+        'starts_at' => Carbon\Carbon::parse('2026-12-02 10:00', 'Asia/Jakarta')->utc(),
+        'ends_at' => Carbon\Carbon::parse('2026-12-02 11:00', 'Asia/Jakarta')->utc(),
+        'participant_count' => 10,
+    ]);
+
+    // Kapasitas dinaikkan setelah booking diajukan: minimal kini 20 orang (20% dari 100).
+    $this->facility->update(['capacity' => 100]);
+
+    $this->actingAs($this->manager)
+        ->postJson(route('manager.reservations.approve', $reservation))
+        ->assertStatus(409)
+        ->assertJsonPath('code', 'availability');
+
+    expect($reservation->fresh()->status)->toBe(ReservationStatus::Pending);
+});
+
 test('approval revalidates and returns 409 when capacity is exceeded or another slot conflicts', function () {
     $reservation = Reservation::factory()->pending()->create([
         'user_id' => $this->user->id,

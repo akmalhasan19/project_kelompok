@@ -32,6 +32,10 @@ function formatCompactMinutes(minutes) {
     return `${value} mnt`;
 }
 
+function minParticipantsForCapacity(capacity) {
+    return Math.max(1, Math.ceil((Number(capacity) || 0) * 0.2));
+}
+
 function formatDurationLabel(startsAt, endsAt) {
     if (!startsAt || !endsAt) {
         return '';
@@ -121,6 +125,8 @@ export default function FacilityShow({ facility }) {
 
     const rules = facility.rules ?? {};
     const maxCapacity = facility.capacity ?? 1;
+    const minParticipants =
+        rules.min_participants ?? minParticipantsForCapacity(maxCapacity);
 
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         resource_type: 'interval',
@@ -128,7 +134,7 @@ export default function FacilityShow({ facility }) {
         service_date: getTomorrowIsoWib(),
         starts_at: '',
         ends_at: '',
-        participant_count: Math.min(4, maxCapacity),
+        participant_count: minParticipants,
         purpose: '',
         contact_name: user?.name ?? '',
         contact_phone: user?.phone ?? '',
@@ -144,6 +150,8 @@ export default function FacilityShow({ facility }) {
     });
 
     const slots = availability.data?.slots ?? [];
+    const isBelowMinimum =
+        Number(data.participant_count) < minParticipants;
     const hasSelectedTime = Boolean(data.starts_at && data.ends_at);
     const conflictError = errors.booking;
 
@@ -196,7 +204,7 @@ export default function FacilityShow({ facility }) {
     const handleParticipantsChange = (nextCount) => {
         const clamped = Math.min(
             maxCapacity,
-            Math.max(1, Number(nextCount) || 1),
+            Math.max(minParticipants, Number(nextCount) || minParticipants),
         );
         setData('participant_count', clamped);
         clearErrors('participant_count');
@@ -205,7 +213,7 @@ export default function FacilityShow({ facility }) {
     const handleSubmit = (event) => {
         event.preventDefault();
 
-        if (!user || processing) {
+        if (!user || processing || isBelowMinimum) {
             return;
         }
 
@@ -1016,7 +1024,8 @@ export default function FacilityShow({ facility }) {
                                             )
                                         }
                                         disabled={
-                                            Number(data.participant_count) <= 1
+                                            Number(data.participant_count) <=
+                                            minParticipants
                                         }
                                         aria-label="Kurangi jumlah peserta"
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F5F9] text-base font-bold text-[#334155] transition hover:bg-[#E2E8F0] disabled:cursor-not-allowed disabled:opacity-40"
@@ -1027,7 +1036,7 @@ export default function FacilityShow({ facility }) {
                                         id="show_participant_count"
                                         name="participant_count"
                                         type="number"
-                                        min="1"
+                                        min={minParticipants}
                                         max={maxCapacity}
                                         value={data.participant_count}
                                         onChange={(e) =>
@@ -1056,8 +1065,15 @@ export default function FacilityShow({ facility }) {
                                     </button>
                                 </div>
                                 <p className="mt-1 text-[11px] font-medium text-[#64748B]">
-                                    Maks. {maxCapacity} orang
+                                    Minimal {minParticipants} orang (20% dari
+                                    kapasitas) · Maks. {maxCapacity} orang
                                 </p>
+                                {isBelowMinimum && (
+                                    <p className="mt-1 text-[11px] font-semibold text-[#DC2626]">
+                                        Jumlah peserta kurang dari minimal{' '}
+                                        {minParticipants} orang.
+                                    </p>
+                                )}
                                 <InputError
                                     message={errors.participant_count}
                                     className="mt-1"
@@ -1182,7 +1198,11 @@ export default function FacilityShow({ facility }) {
                         {user ? (
                             <button
                                 type="submit"
-                                disabled={processing || !hasSelectedTime}
+                                disabled={
+                                    processing ||
+                                    !hasSelectedTime ||
+                                    isBelowMinimum
+                                }
                                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1E40AF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 <svg

@@ -37,6 +37,26 @@ test('the availability endpoint returns room slots with reasons', function () {
         ]);
 });
 
+test('room availability marks slots unavailable below 20 percent of capacity', function () {
+    // Facility berkapasitas 20 orang: minimal peserta adalah 4 orang (20%).
+    $facility = makeAvailabilityFacility();
+
+    $this->getJson('/availability?'.http_build_query([
+        'resource_type' => 'interval',
+        'resource_id' => $facility->id,
+        'date' => '2026-12-02',
+        'participants' => 3,
+    ]))
+        ->assertOk()
+        ->assertJsonPath('capacity', 20)
+        ->assertJsonPath('min_participants', 4)
+        ->assertJsonPath('slots.0.available', false)
+        ->assertJsonPath(
+            'slots.0.reason',
+            'Jumlah peserta minimal 4 orang (20% dari kapasitas fasilitas 20 orang).',
+        );
+});
+
 test('the availability endpoint returns canteen table slots without approval', function () {
     $canteen = Canteen::factory()->create([
         'open_time' => '10:00:00',

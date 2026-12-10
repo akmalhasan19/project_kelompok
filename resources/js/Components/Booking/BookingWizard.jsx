@@ -18,6 +18,10 @@ function formatCompactMinutes(minutes) {
     return `${value} mnt`;
 }
 
+function minParticipantsForCapacity(capacity) {
+    return Math.max(1, Math.ceil((Number(capacity) || 0) * 0.2));
+}
+
 function formatDurationLabel(startsAt, endsAt) {
     if (!startsAt || !endsAt) {
         return '';
@@ -69,13 +73,23 @@ export default function BookingWizard({
 }) {
     const dateInputRef = useRef(null);
 
+    const initialFacility =
+        facilities.find(
+            (item) => Number(item.id) === Number(selectedFacilityId),
+        ) ??
+        facilities[0] ??
+        null;
+    const initialMinParticipants =
+        initialFacility?.rules?.min_participants ??
+        minParticipantsForCapacity(initialFacility?.capacity ?? 1);
+
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         resource_type: 'interval',
         resource_id: selectedFacilityId ?? facilities[0]?.id ?? '',
         service_date: initialDate,
         starts_at: '',
         ends_at: '',
-        participant_count: 1,
+        participant_count: initialMinParticipants,
         purpose: '',
         contact_name: defaultContact.name ?? '',
         contact_phone: defaultContact.phone ?? '',
@@ -102,6 +116,10 @@ export default function BookingWizard({
     const slots = availability.data?.slots ?? [];
     const rules = selectedFacility?.rules ?? {};
     const maxCapacity = selectedFacility?.capacity ?? 1;
+    const minParticipants =
+        rules.min_participants ?? minParticipantsForCapacity(maxCapacity);
+    const isBelowMinimum =
+        Number(data.participant_count) < minParticipants;
     const hasSelectedTime = Boolean(data.starts_at && data.ends_at);
     const conflictError = errors.booking;
     const formattedDate = useMemo(
@@ -118,14 +136,26 @@ export default function BookingWizard({
             (item) => Number(item.id) === Number(facilityId),
         );
         const nextMax = nextFacility?.capacity ?? 1;
+        const nextMin =
+            nextFacility?.rules?.min_participants ??
+            minParticipantsForCapacity(nextMax);
         setData((prev) => ({
             ...prev,
             resource_id: Number(facilityId),
             starts_at: '',
             ends_at: '',
-            participant_count: Math.min(prev.participant_count || 1, nextMax),
+            participant_count: Math.max(
+                nextMin,
+                Math.min(prev.participant_count || nextMin, nextMax),
+            ),
         }));
-        clearErrors('booking', 'starts_at', 'ends_at', 'resource_id');
+        clearErrors(
+            'booking',
+            'starts_at',
+            'ends_at',
+            'resource_id',
+            'participant_count',
+        );
     };
 
     const handleSelectDate = (nextDate) => {
@@ -153,7 +183,7 @@ export default function BookingWizard({
     const handleParticipantsChange = (nextCount) => {
         const clamped = Math.min(
             maxCapacity,
-            Math.max(1, Number(nextCount) || 1),
+            Math.max(minParticipants, Number(nextCount) || minParticipants),
         );
         setData('participant_count', clamped);
         clearErrors('participant_count');
@@ -162,7 +192,7 @@ export default function BookingWizard({
     const handleSubmit = (event) => {
         event.preventDefault();
 
-        if (processing) {
+        if (processing || isBelowMinimum) {
             return;
         }
 
@@ -885,7 +915,8 @@ export default function BookingWizard({
                                             )
                                         }
                                         disabled={
-                                            Number(data.participant_count) <= 1
+                                            Number(data.participant_count) <=
+                                            minParticipants
                                         }
                                         aria-label="Kurangi jumlah peserta"
                                         className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#F1F5F9] text-base font-bold text-[#334155] transition hover:bg-[#E2E8F0] disabled:cursor-not-allowed disabled:opacity-40"
@@ -896,7 +927,7 @@ export default function BookingWizard({
                                         id="participant_count"
                                         name="participant_count"
                                         type="number"
-                                        min="1"
+                                        min={minParticipants}
                                         max={maxCapacity}
                                         value={data.participant_count}
                                         onChange={(e) =>
@@ -925,8 +956,15 @@ export default function BookingWizard({
                                     </button>
                                 </div>
                                 <p className="mt-1 text-[11px] font-medium text-[#64748B]">
-                                    Maks. {maxCapacity} orang
+                                    Minimal {minParticipants} orang (20% dari
+                                    kapasitas) · Maks. {maxCapacity} orang
                                 </p>
+                                {isBelowMinimum && (
+                                    <p className="mt-1 text-[11px] font-semibold text-[#DC2626]">
+                                        Jumlah peserta kurang dari minimal{' '}
+                                        {minParticipants} orang.
+                                    </p>
+                                )}
                                 <InputError
                                     message={errors.participant_count}
                                     className="mt-1"
@@ -1050,7 +1088,9 @@ export default function BookingWizard({
                         {/* Primary CTA Button */}
                         <button
                             type="submit"
-                            disabled={processing || !hasSelectedTime}
+                            disabled={
+                                processing || !hasSelectedTime || isBelowMinimum
+                            }
                             className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1E40AF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <svg

@@ -40,6 +40,26 @@ final class BookingRulesDto
     }
 
     /**
+     * Jumlah peserta minimal untuk booking ruangan: 20% dari kapasitas
+     * (dibulatkan ke atas), dengan batas bawah 1 orang.
+     */
+    public function minParticipants(): int
+    {
+        return self::minParticipantsForCapacity($this->capacity);
+    }
+
+    /**
+     * Hitung peserta minimal dari kapasitas: ceil(20% x kapasitas).
+     *
+     * 20% adalah 1/5, sehingga ceil(a / 5) = intdiv(a + 4, 5) untuk a >= 0.
+     * Kapasitas 22 membutuhkan 5 peserta (4 peserta = 18,18% < 20%).
+     */
+    public static function minParticipantsForCapacity(int $capacity): int
+    {
+        return max(1, intdiv(max(0, $capacity) + 4, 5));
+    }
+
+    /**
      * Payload aturan untuk response JSON atau props Inertia.
      *
      * @return array<string, int|bool|string>
@@ -54,6 +74,7 @@ final class BookingRulesDto
             'max_advance_days' => $this->maxAdvanceDays,
             'weekly_quota' => $this->weeklyQuota,
             'capacity' => $this->capacity,
+            'min_participants' => $this->minParticipants(),
             'requires_approval' => $this->requiresApproval,
             'timezone' => $this->timezone,
         ];
