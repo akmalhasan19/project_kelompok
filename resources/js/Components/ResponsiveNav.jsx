@@ -29,6 +29,7 @@ export function DesktopSidebar({
     user,
     isAdmin,
     canApprove,
+    canVerifyCanteen = false,
     unreadNotificationsCount = 0,
 }) {
     const { url } = usePage();
@@ -70,6 +71,15 @@ export function DesktopSidebar({
             href: route('bookings.index'),
             icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
         },
+        ...(canVerifyCanteen
+            ? [
+                  {
+                      label: 'Scanner Kantin',
+                      href: route('canteen.scanner.index'),
+                      icon: 'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h4M7 12h10M7 16h4',
+                  },
+              ]
+            : []),
         {
             label: 'Notifikasi',
             href: route('notifications.index'),
@@ -275,6 +285,7 @@ export function MobileDrawer({
     user,
     isAdmin,
     canApprove,
+    canVerifyCanteen = false,
     unreadNotificationsCount = 0,
 }) {
     const drawerRef = useRef(null);
@@ -335,6 +346,15 @@ export function MobileDrawer({
                         >
                             Reservasi Saya
                         </Link>
+                        {canVerifyCanteen && (
+                            <Link
+                                href={route('canteen.scanner.index')}
+                                onClick={onClose}
+                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                            >
+                                Scanner Kantin
+                            </Link>
+                        )}
                         <Link
                             href={route('notifications.index')}
                             onClick={onClose}

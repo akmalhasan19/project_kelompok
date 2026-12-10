@@ -8,6 +8,7 @@ use App\Http\Requests\UpdateCanteenRequest;
 use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\TimeSlot;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -51,6 +52,8 @@ class CanteenController extends Controller
             'canteen' => null,
             'tables' => [],
             'slots' => [],
+            'staff' => [],
+            'staffOptions' => $this->canteenStaffOptions(),
             'defaults' => $this->defaults(),
         ]);
     }
@@ -60,10 +63,25 @@ class CanteenController extends Controller
      */
     public function store(StoreCanteenRequest $request): RedirectResponse
     {
-        $canteen = DB::transaction(fn (): Canteen => Canteen::query()->create([
-            ...$request->validated(),
-            'is_active' => $request->boolean('is_active', true),
-        ]));
+        $data = $request->validated();
+        $hasStaffInput = $request->has('staff_ids');
+        $staffIds = (array) ($data['staff_ids'] ?? []);
+        $isActive = $request->boolean('is_active', true);
+
+        unset($data['staff_ids']);
+
+        $canteen = DB::transaction(function () use ($data, $staffIds, $hasStaffInput, $isActive): Canteen {
+            $canteen = Canteen::query()->create([
+                ...$data,
+                'is_active' => $isActive,
+            ]);
+
+            if ($hasStaffInput) {
+                $this->syncStaff($canteen, $staffIds);
+            }
+
+            return $canteen;
+        });
 
         return redirect()
             ->route('admin.canteens.edit', $canteen)
@@ -77,7 +95,7 @@ class CanteenController extends Controller
     {
         Gate::authorize('manage-system');
 
-        $canteen->load(['tables', 'timeSlots']);
+        $canteen->load(['tables', 'timeSlots', 'staff:id,name,email']);
 
         return Inertia::render('Admin/Canteens/Form', [
             'canteen' => $this->summary($canteen),
@@ -104,6 +122,15 @@ class CanteenController extends Controller
                 ])
                 ->values()
                 ->all(),
+            'staff' => $canteen->staff
+                ->map(fn (User $member): array => [
+                    'id' => $member->getKey(),
+                    'name' => $member->name,
+                    'email' => $member->email,
+                ])
+                ->values()
+                ->all(),
+            'staffOptions' => $this->canteenStaffOptions(),
             'defaults' => $this->defaults(),
         ]);
     }
@@ -114,8 +141,18 @@ class CanteenController extends Controller
     public function update(UpdateCanteenRequest $request, Canteen $canteen): RedirectResponse
     {
         DB::transaction(function () use ($request, $canteen): void {
-            $canteen->fill($request->validated());
+            $data = $request->validated();
+            $hasStaffInput = $request->has('staff_ids');
+            $staffIds = (array) ($data['staff_ids'] ?? []);
+
+            unset($data['staff_ids']);
+
+            $canteen->fill($data);
             $canteen->save();
+
+            if ($hasStaffInput) {
+                $this->syncStaff($canteen, $staffIds);
+            }
         });
 
         return redirect()
@@ -176,5 +213,41 @@ class CanteenController extends Controller
             'auto_release_before_minutes' => 0,
             'slot_duration' => 30,
         ];
+    }
+
+    /**
+     * Akun ber-role CanteenStaff yang dapat ditugaskan ke kantin.
+     *
+     * @return array<int, array{id: int, name: string, email: string}>
+     */
+    private function canteenStaffOptions(): array
+    {
+        return User::query()
+            ->role('CanteenStaff')
+            ->orderBy('name')
+            ->get(['id', 'name', 'email'])
+            ->map(fn (User $user): array => [
+                'id' => (int) $user->getKey(),
+                'name' => (string) $user->name,
+                'email' => (string) $user->email,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Sinkronkan penugasan penjaga kantin; hanya akun CanteenStaff yang dipakai.
+     *
+     * @param  array<int, mixed>  $staffIds
+     */
+    private function syncStaff(Canteen $canteen, array $staffIds): void
+    {
+        $ids = User::query()
+            ->role('CanteenStaff')
+            ->whereIn('id', array_map('intval', $staffIds))
+            ->pluck('id')
+            ->all();
+
+        $canteen->staff()->sync($ids);
     }
 }

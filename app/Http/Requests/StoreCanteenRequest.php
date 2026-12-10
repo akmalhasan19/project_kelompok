@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\User;
+use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -50,6 +52,21 @@ class StoreCanteenRequest extends FormRequest
             'no_show_grace_minutes' => ['required', 'integer', 'min:0', 'max:120'],
             'auto_release_before_minutes' => ['required', 'integer', 'min:0', 'max:120'],
             'is_active' => ['sometimes', 'boolean'],
+            'staff_ids' => ['sometimes', 'array'],
+            'staff_ids.*' => [
+                'integer',
+                Rule::exists('users', 'id'),
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    $isCanteenStaff = User::query()
+                        ->role('CanteenStaff')
+                        ->whereKey($value)
+                        ->exists();
+
+                    if (! $isCanteenStaff) {
+                        $fail('Pengguna yang dipilih bukan penjaga kantin.');
+                    }
+                },
+            ],
         ];
     }
 }

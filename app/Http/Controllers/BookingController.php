@@ -15,9 +15,11 @@ use App\Models\Facility;
 use App\Models\Reservation;
 use App\Models\ReservationStatusHistory;
 use App\Models\TimeSlot;
+use App\Models\User;
 use App\Services\Availability\AvailabilityService;
 use App\Services\Availability\BookingRulesDto;
 use App\Services\Availability\RuleResolver;
+use App\Services\Booking\CanteenQrPayloadService;
 use App\Services\Booking\ConsecutiveSlotResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -87,6 +89,7 @@ class BookingController extends Controller
                 return array_merge($payload, [
                     'can_cancel' => $user->can('cancel', $reservation) && $cancelCheck['allowed'],
                     'can_check_in' => $user->can('checkIn', $reservation) && $checkInCheck['allowed'],
+                    'has_qr_pass' => $this->hasQrPass($reservation),
                 ]);
             });
 
@@ -154,6 +157,7 @@ class BookingController extends Controller
                 'start_time_label' => $nearestStartLocal?->format('H:i').' WIB',
                 'status' => $nearestModel->status->value,
                 'can_check_in' => $user->can('checkIn', $nearestModel) && $nearestCheckIn['allowed'],
+                'has_qr_pass' => $this->hasQrPass($nearestModel),
             ];
         }
 
@@ -269,6 +273,7 @@ class BookingController extends Controller
         Reservation $reservation,
         CancelReservationAction $cancelAction,
         CheckInReservationAction $checkInAction,
+        CanteenQrPayloadService $qrPayloads,
     ): Response {
         Gate::authorize('view', $reservation);
 
@@ -282,6 +287,7 @@ class BookingController extends Controller
             'canteenTable.canteen:id,code,name,location,no_show_grace_minutes',
             'timeSlot:id,label,start_time,end_time',
             'approvedBy:id,name',
+            'checkedInBy:id,name',
             'slotClaim:id,reservation_id,released_at',
             'histories.actor:id,name',
         ]);
@@ -304,8 +310,17 @@ class BookingController extends Controller
             $checkInBlockedReason = $checkInCheck['reason'];
         }
 
+        // Booking meja kantin tidak boleh di-check-in sendiri dari jarak jauh:
+        // mahasiswa wajib menunjukkan QR Pass ke petugas/kiosk di kantin.
+        if ($reservation->canteen_table_id !== null
+            && $reservation->status === ReservationStatus::Approved
+            && ! $this->isCanteenOperator($user, $reservation)) {
+            $canCheckIn = false;
+            $checkInBlockedReason = 'Check-in meja kantin dilakukan dengan menunjukkan QR Pass ke penjaga kantin atau alat scanner di kantin. Window check-in dibuka 30 menit sebelum jadwal.';
+        }
+
         return Inertia::render('Bookings/Show', [
-            'reservation' => $this->detailPayload($reservation),
+            'reservation' => $this->detailPayload($reservation, $user, $qrPayloads),
             'histories' => $reservation->histories
                 ->map(fn (ReservationStatusHistory $history): array => [
                     'id' => $history->getKey(),
@@ -535,8 +550,11 @@ class BookingController extends Controller
      *
      * @return array<string, mixed>
      */
-    private function detailPayload(Reservation $reservation): array
-    {
+    private function detailPayload(
+        Reservation $reservation,
+        User $viewer,
+        CanteenQrPayloadService $qrPayloads,
+    ): array {
         $summary = $this->summaryPayload($reservation);
         $isRoom = $reservation->facility_id !== null;
 
@@ -580,7 +598,75 @@ class BookingController extends Controller
                 'no_show_grace_minutes' => $reservation->canteenTable->canteen->no_show_grace_minutes ?? 15,
                 'has_active_claim' => $reservation->slotClaims()->whereNull('released_at')->exists(),
             ] : null,
+            'qr_pass' => ! $isRoom && $this->canViewQrPass($viewer, $reservation)
+                ? $this->qrPassPayload($reservation, $qrPayloads)
+                : null,
         ]);
+    }
+
+    /**
+     * QR Pass hanya untuk pemilik reservasi, Admin, atau petugas kantin terkait.
+     */
+    private function canViewQrPass(User $viewer, Reservation $reservation): bool
+    {
+        return (int) $viewer->getKey() === (int) $reservation->user_id
+            || $viewer->hasRole('Admin')
+            || $this->isCanteenOperator($viewer, $reservation);
+    }
+
+    /**
+     * Bukti booking kantin: payload QR, PIN fallback, dan status hak meja.
+     *
+     * @return array<string, mixed>
+     */
+    private function qrPassPayload(Reservation $reservation, CanteenQrPayloadService $qrPayloads): array
+    {
+        $startLocal = $reservation->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
+        $canteen = $reservation->canteenTable?->canteen;
+        $graceMinutes = $canteen instanceof Canteen ? (int) $canteen->no_show_grace_minutes : 15;
+        $token = (string) $reservation->check_in_token;
+
+        return [
+            'payload' => $token !== '' ? $qrPayloads->buildPayload($reservation) : null,
+            'pin' => $reservation->check_in_pin,
+            'code' => $reservation->code,
+            'checked_in_by_name' => $reservation->checkedInBy?->name,
+            'check_in_method' => $reservation->check_in_method,
+            'window_start_local' => $startLocal
+                ?->subMinutes(CheckInReservationAction::EARLY_WINDOW_MINUTES)
+                ->format('H:i'),
+            'window_end_local' => $startLocal?->addMinutes($graceMinutes)->format('H:i'),
+            'is_active_table_claim' => $reservation->status === ReservationStatus::CheckedIn
+                && $reservation->ends_at !== null
+                && $reservation->ends_at->greaterThan(CarbonImmutable::now('UTC')),
+        ];
+    }
+
+    /**
+     * Apakah user adalah Admin atau penjaga yang ditugaskan pada kantin reservasi.
+     */
+    private function isCanteenOperator(User $user, Reservation $reservation): bool
+    {
+        if ($user->hasRole('Admin')) {
+            return true;
+        }
+
+        $canteen = $reservation->canteenTable?->canteen;
+
+        return $canteen instanceof Canteen
+            && $user->can('canteen.checkin')
+            && $canteen->isStaffedBy($user);
+    }
+
+    /**
+     * Apakah reservasi kantin masih berhak menampilkan QR Pass.
+     */
+    private function hasQrPass(Reservation $reservation): bool
+    {
+        return $reservation->canteen_table_id !== null
+            && in_array($reservation->status, [ReservationStatus::Approved, ReservationStatus::CheckedIn], true)
+            && $reservation->ends_at !== null
+            && $reservation->ends_at->greaterThanOrEqualTo(CarbonImmutable::now('UTC'));
     }
 
     /**

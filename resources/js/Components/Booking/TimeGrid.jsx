@@ -149,6 +149,7 @@ export default function TimeGrid({
     serviceDate = '',
     onSelectDate = null,
     bufferMinutes = 15,
+    minDurationMinutes = 30,
     maxDurationMinutes = 240,
 }) {
     const buttonRefs = useRef([]);
@@ -162,6 +163,14 @@ export default function TimeGrid({
     const selEndMin = timeToMinutes(selectedEnd);
     const hasSelection =
         selStartMin !== null && selEndMin !== null && selEndMin > selStartMin;
+    const selectedDurationMinutes = hasSelection ? selEndMin - selStartMin : 0;
+    const isBelowMinimumDuration =
+        hasSelection && selectedDurationMinutes < (minDurationMinutes || 0);
+    const blocksNeededForMinimum = isBelowMinimumDuration
+        ? Math.ceil(
+              (minDurationMinutes - selectedDurationMinutes) / 30,
+          )
+        : 0;
 
     // Group slots into hourly rows (each row has up to 2 half-hour segments: :00 and :30)
     const hourlyRows = useMemo(() => {
@@ -204,6 +213,16 @@ export default function TimeGrid({
         return sMin >= selStartMin && sMin < selEndMin;
     };
 
+    // True bila semua blok yang mulai pada [fromMin, toMin) tersedia.
+    const areBlocksAvailable = (fromMin, toMin) =>
+        slots.every((candidate) => {
+            const cStart = timeToMinutes(candidate.local_start);
+            if (cStart === null || cStart < fromMin || cStart >= toMin) {
+                return true;
+            }
+            return candidate.available;
+        });
+
     const handleSlotClick = (slot) => {
         if (!slot?.available || !onSelectSlot) {
             return;
@@ -211,43 +230,71 @@ export default function TimeGrid({
 
         const clickedStart = timeToMinutes(slot.local_start);
         const clickedEnd = timeToMinutes(slot.local_end);
-
-        // Try extending the current selection if user clicked a later slot
-        if (
-            hasSelection &&
-            clickedStart !== null &&
-            clickedEnd !== null &&
-            clickedStart >= selStartMin &&
-            clickedEnd > selEndMin
-        ) {
-            const totalMinutes = clickedEnd - selStartMin;
-            const withinMax =
-                !maxDurationMinutes || totalMinutes <= maxDurationMinutes;
-
-            if (withinMax) {
-                // Verify every slot between selStartMin and clickedStart is available
-                const allIntermediateAvailable = slots.every((candidate) => {
-                    const cStart = timeToMinutes(candidate.local_start);
-                    if (cStart === null) {
-                        return true;
-                    }
-                    if (cStart >= selStartMin && cStart <= clickedStart) {
-                        return candidate.available;
-                    }
-                    return true;
-                });
-
-                if (allIntermediateAvailable) {
-                    onSelectSlot({
-                        local_start: selectedStart,
-                        local_end: slot.local_end,
-                    });
-                    return;
-                }
-            }
+        if (clickedStart === null || clickedEnd === null) {
+            return;
         }
 
-        // Otherwise start a fresh selection from this slot
+        // Belum ada pilihan: klik blok untuk memilihnya (30 menit).
+        if (!hasSelection) {
+            onSelectSlot({
+                local_start: slot.local_start,
+                local_end: slot.local_end,
+            });
+            return;
+        }
+
+        // Blok yang sedang terpilih: klik lagi untuk membatalkan/memperpendek.
+        if (clickedStart >= selStartMin && clickedStart < selEndMin) {
+            if (clickedStart === selStartMin && clickedEnd === selEndMin) {
+                // Satu-satunya blok terpilih: batalkan seluruh pilihan.
+                onSelectSlot({ local_start: '', local_end: '' });
+            } else if (clickedStart === selStartMin) {
+                // Blok pertama: hapus blok ini, pilihan dimulai setelahnya.
+                onSelectSlot({
+                    local_start: slot.local_end,
+                    local_end: selectedEnd,
+                });
+            } else {
+                // Blok terakhir/tengah: akhiri pilihan sebelum blok ini
+                // (blok ini dan semua blok sesudahnya dibatalkan).
+                onSelectSlot({
+                    local_start: selectedStart,
+                    local_end: slot.local_start,
+                });
+            }
+            return;
+        }
+
+        // Blok di luar pilihan: perluas pilihan bila terhubung penuh oleh
+        // blok-blok tersedia dan tidak melewati durasi maksimal.
+        const withinMax = (totalMinutes) =>
+            !maxDurationMinutes || totalMinutes <= maxDurationMinutes;
+
+        if (
+            clickedEnd <= selStartMin &&
+            withinMax(selEndMin - clickedStart) &&
+            areBlocksAvailable(clickedStart, selStartMin)
+        ) {
+            onSelectSlot({
+                local_start: slot.local_start,
+                local_end: selectedEnd,
+            });
+            return;
+        }
+
+        if (
+            clickedStart >= selEndMin &&
+            withinMax(clickedEnd - selStartMin) &&
+            areBlocksAvailable(selEndMin, clickedEnd)
+        ) {
+            onSelectSlot({
+                local_start: selectedStart,
+                local_end: slot.local_end,
+            });
+            return;
+        }
+
+        // Tidak terhubung atau melewati batas maks: mulai pilihan baru.
         onSelectSlot({
             local_start: slot.local_start,
             local_end: slot.local_end,
@@ -355,14 +402,13 @@ export default function TimeGrid({
                     buttonRefs.current[slot._index] = el;
                 }}
                 type="button"
-                role="option"
-                aria-selected={isSelected}
+                aria-pressed={isSelected}
                 onClick={() => handleSlotClick(slot)}
                 onKeyDown={(event) => handleKeyDown(event, slot._index)}
                 title={
                     isSelected
-                        ? `Dipilih: ${selectedStart} – ${selectedEnd} WIB`
-                        : `Pilih slot ${slot.local_start} – ${slot.local_end} WIB`
+                        ? `Terpilih ${selectedStart} – ${selectedEnd} WIB · klik untuk batalkan blok ${slot.local_start} – ${slot.local_end}`
+                        : `Pilih blok 30 menit ${slot.local_start} – ${slot.local_end} WIB`
                 }
                 className={`group relative flex h-11 w-full items-center justify-center border px-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] focus-visible:ring-offset-1 ${mergedRadius} ${
                     isSelected
@@ -371,15 +417,9 @@ export default function TimeGrid({
                 }`}
             >
                 {isSelected ? (
-                    isRowMergedSelected ? (
-                        <span className="sr-only">
-                            {slot.local_start}–{slot.local_end} WIB terpilih
-                        </span>
-                    ) : (
-                        <span className="truncate font-bold tracking-tight">
-                            {slot.local_start} – {slot.local_end} WIB
-                        </span>
-                    )
+                    <span className="truncate text-[11px] font-bold tracking-tight">
+                        {slot.local_start} – {slot.local_end}
+                    </span>
                 ) : (
                     <span className="text-[11px] font-medium text-[#94A3B8] transition group-hover:font-semibold group-hover:text-[#1D4ED8]">
                         {slot.local_start}
@@ -538,8 +578,8 @@ export default function TimeGrid({
                         </div>
 
                         <div
-                            role="listbox"
-                            aria-label="Pilihan slot waktu ruangan"
+                            role="group"
+                            aria-label="Pilihan blok waktu 30 menit ruangan"
                             className="max-h-[380px] divide-y divide-[#F1F5F9] overflow-y-auto"
                         >
                             {hourlyRows.map((row) => {
@@ -562,7 +602,7 @@ export default function TimeGrid({
                                         </span>
 
                                         {bothSelected ? (
-                                            <div className="relative col-span-2 grid grid-cols-2">
+                                            <div className="col-span-2 grid grid-cols-2">
                                                 {renderCell(
                                                     row.first,
                                                     true,
@@ -573,13 +613,6 @@ export default function TimeGrid({
                                                     true,
                                                     'right',
                                                 )}
-                                                <span
-                                                    aria-hidden="true"
-                                                    className="pointer-events-none absolute inset-0 flex items-center justify-center text-xs font-bold tracking-tight text-white"
-                                                >
-                                                    {selectedStart} –{' '}
-                                                    {selectedEnd} WIB
-                                                </span>
                                             </div>
                                         ) : (
                                             <>
@@ -635,9 +668,27 @@ export default function TimeGrid({
                                 </span>
                             ) : (
                                 <span>
-                                    Klik slot lain setelahnya untuk perpanjang
-                                    durasi
+                                    Klik blok untuk memilih · klik lagi blok
+                                    biru untuk membatalkan · tiap blok 30
+                                    menit
+                                    {isBelowMinimumDuration
+                                        ? ` · pilih ${blocksNeededForMinimum} blok lagi (minimal ${minDurationMinutes} menit)`
+                                        : ''}
                                 </span>
+                            )}
+                            {hasSelection && onSelectSlot && (
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        onSelectSlot({
+                                            local_start: '',
+                                            local_end: '',
+                                        })
+                                    }
+                                    className="shrink-0 rounded-md border border-red-200 px-2 py-1 text-[11px] font-semibold text-[#B91C1C] transition hover:bg-red-50"
+                                >
+                                    Batalkan pilihan
+                                </button>
                             )}
                         </div>
                     </div>

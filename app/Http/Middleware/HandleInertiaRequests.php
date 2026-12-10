@@ -48,6 +48,9 @@ class HandleInertiaRequests extends Middleware
                     'roles' => $user->roleNames(),
                     'permissions' => $user->permissionNames(),
                 ] : null,
+                'assigned_canteen_ids' => fn (): array => $user !== null && $user->can('canteen.verify')
+                    ? $user->assignedCanteens()->pluck('canteens.id')->all()
+                    : [],
             ],
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

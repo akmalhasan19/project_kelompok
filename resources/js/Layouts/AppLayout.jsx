@@ -28,8 +28,10 @@ export default function AppLayout({ title, children }) {
 
     const user = auth?.user ?? null;
     const roles = user?.roles ?? [];
+    const permissions = user?.permissions ?? [];
     const isAdmin = roles.includes('Admin');
     const canApprove = isAdmin || roles.includes('Manager');
+    const canVerifyCanteen = permissions.includes('canteen.verify');
 
     const isBackofficeRoute =
         url.startsWith('/admin') || url.startsWith('/manager');
@@ -48,6 +50,8 @@ export default function AppLayout({ title, children }) {
     const isBookingsActive =
         url === '/bookings' ||
         (url.startsWith('/bookings/') && !url.startsWith('/bookings/create'));
+
+    const isCanteenScannerActive = url.startsWith('/canteen/scanner');
 
     useEffect(() => {
         if (!userMenuOpen) {
@@ -241,6 +245,39 @@ export default function AppLayout({ title, children }) {
                                 </Link>
                             )}
 
+                            {canVerifyCanteen && (
+                                <Link
+                                    href={route('canteen.scanner.index')}
+                                    aria-current={
+                                        isCanteenScannerActive
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                    className={`relative inline-flex h-full items-center gap-2 px-3.5 text-sm font-semibold transition ${
+                                        isCanteenScannerActive
+                                            ? 'text-[#0F766E]'
+                                            : 'text-[#475569] hover:text-[#0F172A]'
+                                    }`}
+                                >
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-5 w-5"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="1.9"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h4M7 12h10M7 16h4" />
+                                    </svg>
+                                    <span>Scanner Kantin</span>
+                                    {isCanteenScannerActive && (
+                                        <span className="absolute inset-x-2 bottom-0 h-[2.5px] rounded-full bg-[#0F766E]" />
+                                    )}
+                                </Link>
+                            )}
+
                             {canApprove && (
                                 <Link
                                     href={route('manager.index')}
@@ -377,6 +414,22 @@ export default function AppLayout({ title, children }) {
                                                 >
                                                     Booking Saya
                                                 </Link>
+                                                {canVerifyCanteen && (
+                                                    <Link
+                                                        href={route(
+                                                            'canteen.scanner.index',
+                                                        )}
+                                                        role="menuitem"
+                                                        onClick={() =>
+                                                            setUserMenuOpen(
+                                                                false,
+                                                            )
+                                                        }
+                                                        className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#0F172A]"
+                                                    >
+                                                        Scanner Kantin
+                                                    </Link>
+                                                )}
                                                 <Link
                                                     href={route('profile.edit')}
                                                     role="menuitem"
@@ -523,6 +576,7 @@ export default function AppLayout({ title, children }) {
                     user={user}
                     isAdmin={isAdmin}
                     canApprove={canApprove}
+                    canVerifyCanteen={canVerifyCanteen}
                     unreadNotificationsCount={unreadNotificationsCount}
                 />
             </header>
@@ -533,6 +587,7 @@ export default function AppLayout({ title, children }) {
                         user={user}
                         isAdmin={isAdmin}
                         canApprove={canApprove}
+                        canVerifyCanteen={canVerifyCanteen}
                         unreadNotificationsCount={unreadNotificationsCount}
                     />
                 )}

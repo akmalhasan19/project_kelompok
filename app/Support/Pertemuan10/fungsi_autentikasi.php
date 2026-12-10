@@ -16,7 +16,7 @@ function mulaiSessionNative(): void
         ]);
     }
 
-    if (! isset($_SESSION) || ! is_array($_SESSION)) {
+    if (! isset($_SESSION)) {
         $_SESSION = [];
     }
 }

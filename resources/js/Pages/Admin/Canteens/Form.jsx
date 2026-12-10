@@ -4,7 +4,14 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import CanteenSlots from './Partials/CanteenSlots';
 import CanteenTables from './Partials/CanteenTables';
 
-export default function CanteenForm({ canteen, tables, slots, defaults }) {
+export default function CanteenForm({
+    canteen,
+    tables,
+    slots,
+    defaults,
+    staff = [],
+    staffOptions = [],
+}) {
     const isEdit = Boolean(canteen);
 
     const { data, setData, post, patch, processing, errors } = useForm({
@@ -19,6 +26,7 @@ export default function CanteenForm({ canteen, tables, slots, defaults }) {
             canteen?.auto_release_before_minutes ??
             defaults.auto_release_before_minutes,
         is_active: canteen?.is_active ?? true,
+        staff_ids: staff.map((member) => member.id),
     });
 
     const submit = (event) => {
@@ -233,6 +241,68 @@ export default function CanteenForm({ canteen, tables, slots, defaults }) {
                         Kantin aktif dan tampil di katalog publik
                     </label>
                 </section>
+
+                {isEdit && (
+                    <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                        <h2 className="text-base font-bold text-[#0F172A]">
+                            Penjaga kantin
+                        </h2>
+                        <p className="mt-1 text-sm text-[#475569]">
+                            Pilih akun CanteenStaff yang bertugas memverifikasi
+                            QR Pass di kantin ini.
+                        </p>
+
+                        {staffOptions.length === 0 ? (
+                            <p className="mt-3 rounded-lg border border-dashed border-[#E2E8F0] bg-slate-50 px-3 py-2 text-sm text-[#475569]">
+                                Belum ada akun penjaga kantin. Tambahkan user
+                                ber-role CanteenStaff terlebih dahulu.
+                            </p>
+                        ) : (
+                            <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                                {staffOptions.map((option) => (
+                                    <label
+                                        key={option.id}
+                                        className="flex items-start gap-3 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={data.staff_ids.includes(
+                                                option.id,
+                                            )}
+                                            onChange={(event) => {
+                                                const next = event.target
+                                                    .checked
+                                                    ? [
+                                                          ...data.staff_ids,
+                                                          option.id,
+                                                      ]
+                                                    : data.staff_ids.filter(
+                                                          (id) =>
+                                                              id !== option.id,
+                                                      );
+
+                                                setData('staff_ids', next);
+                                            }}
+                                            className="mt-0.5 rounded border-[#E2E8F0] text-[#1D4ED8]"
+                                        />
+                                        <span>
+                                            <span className="block font-medium text-[#0F172A]">
+                                                {option.name}
+                                            </span>
+                                            <span className="block text-xs text-[#475569]">
+                                                {option.email}
+                                            </span>
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
+                        )}
+                        <InputError
+                            message={errors.staff_ids}
+                            className="mt-2"
+                        />
+                    </section>
+                )}
 
                 <div className="flex flex-wrap items-center gap-3">
                     <button

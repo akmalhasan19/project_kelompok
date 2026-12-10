@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\TimeSlotController;
 use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CanteenPublicController;
+use App\Http\Controllers\CanteenScannerController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\Manager\BlackoutDateController as ManagerBlackoutDateController;
 use App\Http\Controllers\Manager\DashboardController as ManagerDashboardController;
@@ -38,7 +39,7 @@ Route::get('/', function (CatalogCacheService $catalogCache) {
             'name' => $facility->name,
             'description' => $facility->description,
             'capacity' => $facility->capacity,
-            'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType?->requires_approval ?? true),
+            'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType->requires_approval ?? true),
             'building' => $facility->building?->only(['code', 'name']),
             'type' => $facility->facilityType?->only(['name', 'slug']),
             'cover_url' => $facility->coverImage?->publicUrl(),
@@ -102,6 +103,20 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:check-in')
         ->whereNumber('reservation')
         ->name('bookings.check-in');
+
+    Route::middleware('permission:canteen.verify')
+        ->prefix('canteen/scanner')
+        ->name('canteen.scanner.')
+        ->group(function () {
+            Route::get('/', [CanteenScannerController::class, 'index'])
+                ->name('index');
+            Route::post('/verify', [CanteenScannerController::class, 'verify'])
+                ->middleware('throttle:canteen-verify')
+                ->name('verify');
+            Route::post('/check-in', [CanteenScannerController::class, 'checkIn'])
+                ->middleware('throttle:check-in')
+                ->name('check-in');
+        });
 
     Route::get('/notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');

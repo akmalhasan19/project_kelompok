@@ -22,8 +22,8 @@ test('user can upload a jpg, png, or webp profile picture and it is stored as we
 
     expect($path)
         ->toStartWith('avatars/'.$user->id.'/')
-        ->toEndWith('.webp')
-        ->not->toContain('foto profilku');
+        ->toEndWith('.webp');
+    expect($path)->not->toContain('foto profilku');
 
     Storage::disk('public')->assertExists($path);
 

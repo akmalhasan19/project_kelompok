@@ -17,6 +17,8 @@ class RolePermissionSeeder extends Seeder
     public const PERMISSIONS = [
         'facility.manage',
         'canteen.manage',
+        'canteen.verify',
+        'canteen.checkin',
         'reservation.approve',
         'report.view',
         'user.manage',
@@ -31,6 +33,7 @@ class RolePermissionSeeder extends Seeder
     public const ROLE_PERMISSIONS = [
         'Admin' => self::PERMISSIONS,
         'Manager' => ['facility.manage', 'reservation.approve', 'report.view'],
+        'CanteenStaff' => ['canteen.verify', 'canteen.checkin'],
         'User' => [],
     ];
 

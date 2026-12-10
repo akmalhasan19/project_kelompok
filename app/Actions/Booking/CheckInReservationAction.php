@@ -102,13 +102,19 @@ class CheckInReservationAction
 
     /**
      * Lakukan check-in dalam transaksi dengan lock baris reservasi.
+     *
+     * `$method` mencatat kanal verifikasi (`qr_scan`, `manual_code`, `kiosk`,
+     * atau `self` untuk check-in mandiri reservasi ruangan).
      */
     public function execute(
         Reservation $reservation,
         User $actor,
         ?CarbonInterface $now = null,
+        string $method = 'self',
     ): Reservation {
-        return DB::transaction(function () use ($reservation, $actor, $now): Reservation {
+        $method = in_array($method, ['self', 'qr_scan', 'manual_code', 'kiosk'], true) ? $method : 'self';
+
+        return DB::transaction(function () use ($reservation, $actor, $now, $method): Reservation {
             /** @var Reservation $current */
             $current = Reservation::query()
                 ->whereKey($reservation->getKey())
@@ -128,7 +134,10 @@ class CheckInReservationAction
                 ReservationStatus::CheckedIn,
                 $actor,
                 'Check-in berhasil.',
-                ['grace_minutes' => $check['grace_minutes']],
+                [
+                    'grace_minutes' => $check['grace_minutes'],
+                    'check_in_method' => $method,
+                ],
             );
 
             DB::afterCommit(static function () use ($checkedIn, $actor): void {

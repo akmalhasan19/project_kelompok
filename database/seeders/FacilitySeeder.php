@@ -87,7 +87,7 @@ class FacilitySeeder extends Seeder
             'ruang-kelas' => [
                 'name' => 'Ruang Kelas',
                 'default_buffer_minutes' => 15,
-                'default_min_duration_minutes' => 60,
+                'default_min_duration_minutes' => 30,
                 'default_max_duration_minutes' => 180,
                 'default_min_notice_hours' => 2,
                 'default_max_advance_days' => 14,
@@ -97,7 +97,7 @@ class FacilitySeeder extends Seeder
             'laboratorium' => [
                 'name' => 'Laboratorium',
                 'default_buffer_minutes' => 15,
-                'default_min_duration_minutes' => 60,
+                'default_min_duration_minutes' => 30,
                 'default_max_duration_minutes' => 240,
                 'default_min_notice_hours' => 4,
                 'default_max_advance_days' => 14,
@@ -107,7 +107,7 @@ class FacilitySeeder extends Seeder
             'aula' => [
                 'name' => 'Aula',
                 'default_buffer_minutes' => 30,
-                'default_min_duration_minutes' => 120,
+                'default_min_duration_minutes' => 30,
                 'default_max_duration_minutes' => 480,
                 'default_min_notice_hours' => 24,
                 'default_max_advance_days' => 30,
@@ -117,7 +117,7 @@ class FacilitySeeder extends Seeder
             'lapangan' => [
                 'name' => 'Lapangan',
                 'default_buffer_minutes' => 0,
-                'default_min_duration_minutes' => 60,
+                'default_min_duration_minutes' => 30,
                 'default_max_duration_minutes' => 240,
                 'default_min_notice_hours' => 2,
                 'default_max_advance_days' => 7,
@@ -127,7 +127,7 @@ class FacilitySeeder extends Seeder
             'ruang-seminar' => [
                 'name' => 'Ruang Seminar',
                 'default_buffer_minutes' => 15,
-                'default_min_duration_minutes' => 60,
+                'default_min_duration_minutes' => 30,
                 'default_max_duration_minutes' => 240,
                 'default_min_notice_hours' => 4,
                 'default_max_advance_days' => 14,
@@ -137,7 +137,7 @@ class FacilitySeeder extends Seeder
             'perpustakaan' => [
                 'name' => 'Ruang Baca Perpustakaan',
                 'default_buffer_minutes' => 0,
-                'default_min_duration_minutes' => 60,
+                'default_min_duration_minutes' => 30,
                 'default_max_duration_minutes' => 180,
                 'default_min_notice_hours' => 2,
                 'default_max_advance_days' => 7,
@@ -147,7 +147,7 @@ class FacilitySeeder extends Seeder
             'studio' => [
                 'name' => 'Studio',
                 'default_buffer_minutes' => 15,
-                'default_min_duration_minutes' => 60,
+                'default_min_duration_minutes' => 30,
                 'default_max_duration_minutes' => 240,
                 'default_min_notice_hours' => 4,
                 'default_max_advance_days' => 14,

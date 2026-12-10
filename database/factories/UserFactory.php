@@ -63,6 +63,14 @@ class UserFactory extends Factory
     }
 
     /**
+     * Create the user with the CanteenStaff role.
+     */
+    public function canteenStaff(): static
+    {
+        return $this->withRole('CanteenStaff');
+    }
+
+    /**
      * Create the user with the regular User role.
      */
     public function user(): static

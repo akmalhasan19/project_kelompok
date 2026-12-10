@@ -41,6 +41,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('report.viewGlobal', [ReportPolicy::class, 'viewGlobal']);
         Gate::define('report.viewFacility', [ReportPolicy::class, 'viewFacility']);
         Gate::define('manage-users', fn (User $user) => $user->can('user.manage'));
+        Gate::define('verify-canteen', fn (User $user) => $user->can('canteen.verify'));
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(
             (int) config('booking.rate_limits.login', 10),
@@ -56,6 +57,10 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('check-in', fn (Request $request) => Limit::perMinute(
             (int) config('booking.rate_limits.check_in', 15),
+        )->by($request->user()?->getKey() ?: $request->ip()));
+
+        RateLimiter::for('canteen-verify', fn (Request $request) => Limit::perMinute(
+            (int) config('booking.rate_limits.canteen_verify', 60),
         )->by($request->user()?->getKey() ?: $request->ip()));
 
         Event::subscribe(ReservationNotificationListener::class);

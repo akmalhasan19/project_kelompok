@@ -48,7 +48,7 @@ function ambilDataFasilitasSession(): array
     if (! isset($_SESSION['p10_fasilitas']) || ! is_array($_SESSION['p10_fasilitas'])) {
         $_SESSION['p10_fasilitas'] = array_map(
             static function (array $item): array {
-                $item['perlengkapan'] = $item['perlengkapan'] ?? ['AC', 'Papan Tulis'];
+                $item['perlengkapan'] = ['AC', 'Papan Tulis'];
 
                 return $item;
             },

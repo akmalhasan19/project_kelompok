@@ -9,9 +9,9 @@ beforeEach(function () {
     $this->seed(RolePermissionSeeder::class);
 });
 
-test('three roles are available after seeding', function () {
+test('four roles are available after seeding', function () {
     expect(Role::pluck('name')->all())
-        ->toContain('Admin', 'Manager', 'User');
+        ->toContain('Admin', 'Manager', 'CanteenStaff', 'User');
 });
 
 test('initial permissions are seeded', function () {
@@ -19,6 +19,8 @@ test('initial permissions are seeded', function () {
         ->toContain(
             'facility.manage',
             'canteen.manage',
+            'canteen.verify',
+            'canteen.checkin',
             'reservation.approve',
             'report.view',
             'user.manage',
@@ -55,9 +57,20 @@ test('regular user has no administrative permission', function () {
         ->and($user->can('manage-system'))->toBeFalse();
 });
 
+test('canteen staff only receives canteen verification permissions', function () {
+    $staff = User::factory()->canteenStaff()->create();
+
+    expect($staff->hasRole('CanteenStaff'))->toBeTrue()
+        ->and($staff->can('canteen.verify'))->toBeTrue()
+        ->and($staff->can('canteen.checkin'))->toBeTrue()
+        ->and($staff->can('canteen.manage'))->toBeFalse()
+        ->and($staff->can('reservation.approve'))->toBeFalse()
+        ->and($staff->can('user.manage'))->toBeFalse();
+});
+
 test('seeding roles is idempotent', function () {
     $this->seed(RolePermissionSeeder::class);
 
-    expect(Role::count())->toBe(3)
+    expect(Role::count())->toBe(4)
         ->and(Permission::count())->toBe(count(RolePermissionSeeder::PERMISSIONS));
 });

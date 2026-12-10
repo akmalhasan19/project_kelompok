@@ -29,7 +29,7 @@ class IntervalBookingStrategy implements AvailabilityStrategy
     /**
      * @return array{available: bool, reason: string|null}
      */
-    public function evaluate(AvailabilityContext $context): array
+    public function evaluate(AvailabilityContext $context, bool $enforceDurationLimits = true): array
     {
         $facility = $context->resource;
 
@@ -74,18 +74,22 @@ class IntervalBookingStrategy implements AvailabilityStrategy
 
         $duration = (int) $context->startsAt->diffInMinutes($context->endsAt);
 
-        if ($duration < $rules->minDurationMinutes) {
-            return $this->unavailable(sprintf(
-                'Durasi minimal penggunaan adalah %d menit.',
-                $rules->minDurationMinutes,
-            ));
-        }
+        // Batas durasi hanya berlaku untuk keseluruhan booking yang diajukan,
+        // bukan per blok grid 30 menit pada tampilan ketersediaan.
+        if ($enforceDurationLimits) {
+            if ($duration < $rules->minDurationMinutes) {
+                return $this->unavailable(sprintf(
+                    'Durasi minimal penggunaan adalah %d menit.',
+                    $rules->minDurationMinutes,
+                ));
+            }
 
-        if ($rules->maxDurationMinutes > 0 && $duration > $rules->maxDurationMinutes) {
-            return $this->unavailable(sprintf(
-                'Durasi maksimal penggunaan adalah %d menit.',
-                $rules->maxDurationMinutes,
-            ));
+            if ($rules->maxDurationMinutes > 0 && $duration > $rules->maxDurationMinutes) {
+                return $this->unavailable(sprintf(
+                    'Durasi maksimal penggunaan adalah %d menit.',
+                    $rules->maxDurationMinutes,
+                ));
+            }
         }
 
         $now = $context->nowInstant();
@@ -169,7 +173,10 @@ class IntervalBookingStrategy implements AvailabilityStrategy
             return [];
         }
 
-        $duration = max(self::SLOT_STEP_MINUTES, $context->rules->minDurationMinutes);
+        // Grid selalu terdiri dari blok 30 menit yang dapat diklik pengguna
+        // untuk menambah/mengurangi durasi booking; durasi minimal dan
+        // maksimal booking diterapkan pada interval keseluruhan saat submit.
+        $duration = self::SLOT_STEP_MINUTES;
         $cursor = $context->atLocalTime($hour->opens_at);
         $closes = $context->atLocalTime($hour->closes_at);
 
@@ -187,7 +194,7 @@ class IntervalBookingStrategy implements AvailabilityStrategy
             $evaluation = $this->evaluate($context->withSchedule(
                 $context->toUtc($cursor),
                 $context->toUtc($slotEnd),
-            ));
+            ), enforceDurationLimits: false);
 
             $slots[] = [
                 'start' => $context->toUtc($cursor)->toIso8601String(),

@@ -40,6 +40,8 @@ test('check-in succeeds within window and rejects duplicate check-in with 409', 
 
     expect($reservation->status)->toBe(ReservationStatus::CheckedIn)
         ->and($reservation->checked_in_at)->not->toBeNull()
+        ->and($reservation->checked_in_by)->toBe($this->user->id)
+        ->and($reservation->check_in_method)->toBe('self')
         ->and(AuditLog::query()->where('action', 'reservation.checked_in')->count())->toBe(1);
 
     // Second check-in returns 409 without duplicate audit (EC-13)

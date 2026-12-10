@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Canteen;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -20,6 +21,7 @@ test('dashboard shares the authenticated user with roles and permissions only', 
             ->where('auth.user.email', $admin->email)
             ->where('auth.user.roles', ['Admin'])
             ->has('auth.user.permissions', count(RolePermissionSeeder::PERMISSIONS))
+            ->where('auth.assigned_canteen_ids', [])
             ->missing('auth.user.password')
             ->missing('auth.user.remember_token')
             ->where('auth.user', fn ($user) => array_keys(collect($user)->all()) === [
@@ -45,6 +47,20 @@ test('regular user dashboard shares the User role without administrative permiss
         ->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.roles', ['User'])
             ->where('auth.user.permissions', [])
+            ->where('auth.assigned_canteen_ids', [])
+        );
+});
+
+test('canteen staff dashboard shares the canteens they are assigned to', function () {
+    $canteen = Canteen::factory()->create();
+    $staff = User::factory()->canteenStaff()->create();
+    $staff->assignedCanteens()->attach($canteen);
+
+    $this->actingAs($staff)
+        ->get('/dashboard')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('auth.user.roles', ['CanteenStaff'])
+            ->where('auth.assigned_canteen_ids', [$canteen->id])
         );
 });
 

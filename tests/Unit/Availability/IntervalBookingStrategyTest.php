@@ -213,3 +213,22 @@ test('the availability grid explains why a slot is unavailable', function () {
         ->and($slots->firstWhere('local_start', '12:30')['reason'])->toContain('blackout')
         ->and($slots->last()['local_end'])->toBe('21:00');
 });
+
+test('the availability grid is built from 30 minute blocks regardless of the minimum booking duration', function () {
+    $facility = makeAvailabilityFacility(['min_duration_minutes' => 60]);
+
+    $rules = app(RuleResolver::class)->forFacility($facility);
+    $context = AvailabilityContext::make('interval', $facility, '2026-12-02', $rules, 5);
+
+    $slots = collect($this->strategy->availability($context));
+
+    expect($slots->firstWhere('local_start', '09:00')['local_end'])->toBe('09:30')
+        ->and($slots->firstWhere('local_start', '09:00')['available'])->toBeTrue()
+        ->and($slots->last()['local_end'])->toBe('21:00');
+
+    // Batas durasi tetap berlaku untuk booking yang diajukan secara utuh.
+    $tooShort = availabilityContextForFacility($facility, '2026-12-02', '10:00', '10:30');
+
+    expect($this->strategy->isAvailable($tooShort))->toBeFalse()
+        ->and($this->strategy->explainUnavailable($tooShort))->toContain('Durasi minimal');
+});

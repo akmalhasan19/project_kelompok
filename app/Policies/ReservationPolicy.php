@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\ReservationStatus;
+use App\Models\Canteen;
 use App\Models\Reservation;
 use App\Models\User;
 
@@ -40,9 +41,49 @@ class ReservationPolicy
         return $this->owns($user, $reservation);
     }
 
+    /**
+     * Check-in reservasi.
+     *
+     * Reservasi meja kantin hanya boleh di-check-in oleh Admin atau penjaga
+     * kantin yang ditugaskan pada kantin tersebut. Reservasi ruangan tetap
+     * memakai aturan lama (pemilik, Admin, atau moderator fasilitas).
+     */
     public function checkIn(User $user, mixed $reservation = null): bool
     {
+        if ($reservation instanceof Reservation && $reservation->canteen_table_id !== null) {
+            return $this->canCheckInCanteenTable($user, $reservation);
+        }
+
+        if (! $reservation instanceof Reservation && $user->can('canteen.checkin')) {
+            return true;
+        }
+
         return $this->owns($user, $reservation) || $user->hasRole('Admin') || $this->canModerate($user, $reservation);
+    }
+
+    /**
+     * Izin memindai/melihat status validitas booking kantin.
+     *
+     * Penjaga kantin tetap boleh memindai kode apa pun agar mendapat jawaban
+     * `wrong_canteen`, tetapi hanya reservasi di kantinnya yang dianggap sah.
+     */
+    public function verifyCanteen(User $user, mixed $reservation = null): bool
+    {
+        if (! $user->can('canteen.verify')) {
+            return false;
+        }
+
+        if ($user->hasRole('Admin')) {
+            return true;
+        }
+
+        if (! $reservation instanceof Reservation || $reservation->canteen_table_id === null) {
+            return true;
+        }
+
+        $canteen = $this->canteenOf($reservation);
+
+        return $canteen instanceof Canteen && $canteen->isStaffedBy($user);
     }
 
     public function approve(User $user, mixed $reservation = null): bool
@@ -84,6 +125,34 @@ class ReservationPolicy
         }
 
         return $facility->isManageableBy($user);
+    }
+
+    /**
+     * Apakah aktor berwenang melakukan check-in pada meja kantin reservasi ini.
+     */
+    protected function canCheckInCanteenTable(User $user, Reservation $reservation): bool
+    {
+        if ($user->hasRole('Admin')) {
+            return true;
+        }
+
+        if (! $user->can('canteen.checkin')) {
+            return false;
+        }
+
+        $canteen = $this->canteenOf($reservation);
+
+        return $canteen instanceof Canteen && $canteen->isStaffedBy($user);
+    }
+
+    /**
+     * Kantin pemilik meja pada reservasi kantin.
+     */
+    protected function canteenOf(Reservation $reservation): ?Canteen
+    {
+        $table = $reservation->canteenTable;
+
+        return $table?->canteen;
     }
 
     /**

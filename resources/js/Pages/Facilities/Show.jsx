@@ -164,6 +164,25 @@ export default function FacilityShow({ facility }) {
         [data.starts_at, data.ends_at],
     );
 
+    const minDurationMinutes = rules.min_duration_minutes ?? 30;
+    const selectedDurationMinutes = useMemo(() => {
+        if (!data.starts_at || !data.ends_at) {
+            return 0;
+        }
+        const [sh, sm] = data.starts_at.split(':').map(Number);
+        const [eh, em] = data.ends_at.split(':').map(Number);
+        if ([sh, sm, eh, em].some(Number.isNaN)) {
+            return 0;
+        }
+        let diff = eh * 60 + em - (sh * 60 + sm);
+        if (diff <= 0) {
+            diff += 24 * 60;
+        }
+        return diff;
+    }, [data.starts_at, data.ends_at]);
+    const isBelowMinDuration =
+        hasSelectedTime && selectedDurationMinutes < minDurationMinutes;
+
     // Order operating hours Monday (1) -> Saturday (6) -> Sunday (0)
     const { leftHours, rightHours } = useMemo(() => {
         const order = [1, 2, 3, 4, 5, 6, 0];
@@ -213,7 +232,13 @@ export default function FacilityShow({ facility }) {
     const handleSubmit = (event) => {
         event.preventDefault();
 
-        if (!user || processing || isBelowMinimum) {
+        if (
+            !user ||
+            processing ||
+            isBelowMinimum ||
+            !hasSelectedTime ||
+            isBelowMinDuration
+        ) {
             return;
         }
 
@@ -711,6 +736,7 @@ export default function FacilityShow({ facility }) {
                             serviceDate={data.service_date}
                             onSelectDate={handleSelectDate}
                             bufferMinutes={rules.buffer_minutes ?? 15}
+                            minDurationMinutes={minDurationMinutes}
                             maxDurationMinutes={
                                 rules.max_duration_minutes ?? 240
                             }
@@ -945,7 +971,31 @@ export default function FacilityShow({ facility }) {
                             </div>
                         )}
 
-                        {hasSelectedTime ? (
+                        {hasSelectedTime && isBelowMinDuration ? (
+                            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-200/90 bg-[#FFFBEB] p-3.5">
+                                <span
+                                    aria-hidden="true"
+                                    className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#D97706] text-xs font-bold text-white"
+                                >
+                                    !
+                                </span>
+                                <div className="min-w-0 text-xs">
+                                    <p className="font-bold leading-snug text-[#0F172A]">
+                                        {formattedDate} · {data.starts_at} –{' '}
+                                        {data.ends_at} WIB
+                                        {durationLabel
+                                            ? ` · ${durationLabel}`
+                                            : ''}
+                                    </p>
+                                    <p className="mt-1 font-semibold leading-relaxed text-[#B45309]">
+                                        Durasi kurang dari minimal{' '}
+                                        {minDurationMinutes} menit — klik blok
+                                        biru lain untuk menambah durasi (tiap
+                                        blok 30 menit).
+                                    </p>
+                                </div>
+                            </div>
+                        ) : hasSelectedTime ? (
                             <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-emerald-200/90 bg-[#ECFDF5] p-3.5">
                                 <span
                                     aria-hidden="true"
@@ -983,8 +1033,11 @@ export default function FacilityShow({ facility }) {
                                     Belum ada jadwal dipilih
                                 </p>
                                 <p className="mt-0.5">
-                                    Klik slot tersedia pada grid jadwal di
-                                    samping untuk memilih waktu reservasi.
+                                    Klik blok 30 menit pada grid jadwal untuk
+                                    memilih waktu reservasi. Klik blok biru
+                                    yang sama lagi untuk membatalkan &
+                                    memperpendek durasi — minimal booking{' '}
+                                    {minDurationMinutes} menit (1 blok).
                                 </p>
                             </div>
                         )}
@@ -1201,7 +1254,8 @@ export default function FacilityShow({ facility }) {
                                 disabled={
                                     processing ||
                                     !hasSelectedTime ||
-                                    isBelowMinimum
+                                    isBelowMinimum ||
+                                    isBelowMinDuration
                                 }
                                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#1E40AF] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                             >

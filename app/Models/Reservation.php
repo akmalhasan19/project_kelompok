@@ -30,6 +30,10 @@ use InvalidArgumentException;
  * @property CarbonImmutable|null $ends_at
  * @property CarbonImmutable|null $approved_at
  * @property CarbonImmutable|null $checked_in_at
+ * @property string|null $check_in_token
+ * @property string|null $check_in_pin
+ * @property int|null $checked_in_by
+ * @property string|null $check_in_method
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable|null $expires_at
  * @property CarbonImmutable|null $completed_at
@@ -59,6 +63,10 @@ class Reservation extends Model
         'approved_by',
         'approved_at',
         'checked_in_at',
+        'check_in_token',
+        'check_in_pin',
+        'checked_in_by',
+        'check_in_method',
         'cancelled_at',
         'expires_at',
         'completed_at',
@@ -111,6 +119,16 @@ class Reservation extends Model
             if ($reservation->code === null || $reservation->code === '') {
                 $reservation->code = self::generateCode();
             }
+
+            if ($reservation->canteen_table_id !== null) {
+                if ($reservation->check_in_token === null || $reservation->check_in_token === '') {
+                    $reservation->check_in_token = self::generateCheckInToken();
+                }
+
+                if ($reservation->check_in_pin === null || $reservation->check_in_pin === '') {
+                    $reservation->check_in_pin = self::generateCheckInPin();
+                }
+            }
         });
 
         static::saving(function (self $reservation): void {
@@ -138,6 +156,29 @@ class Reservation extends Model
     public static function generateCode(): string
     {
         return 'RSV-'.now()->format('ymd').'-'.Str::upper(Str::random(5));
+    }
+
+    /**
+     * Token verifikasi check-in kantin (64 karakter hex) untuk payload QR.
+     */
+    public static function generateCheckInToken(): string
+    {
+        return bin2hex(random_bytes(32));
+    }
+
+    /**
+     * PIN check-in manual 6 karakter tanpa karakter ambigu (`0/O/1/I`).
+     */
+    public static function generateCheckInPin(): string
+    {
+        $alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        $pin = '';
+
+        for ($i = 0; $i < 6; $i++) {
+            $pin .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        return $pin;
     }
 
     /**
@@ -188,6 +229,16 @@ class Reservation extends Model
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    /**
+     * Petugas/kiosk yang memverifikasi check-in reservasi kantin.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function checkedInBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'checked_in_by');
     }
 
     /**

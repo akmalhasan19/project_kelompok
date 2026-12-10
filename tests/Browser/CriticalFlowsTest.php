@@ -150,9 +150,22 @@ test('critical flow 3: canteen slot booking auto-approves, claims table, and sup
     // Advance to check-in window (11:45 WIB)
     $this->travelTo(CarbonImmutable::parse('2026-12-02 11:45', 'Asia/Jakarta'));
 
+    // Mahasiswa tidak bisa self-check-in untuk reservasi kantin (wajib via petugas/scanner)
     $this->actingAs($user)
         ->post(route('bookings.check-in', $reservation))
-        ->assertRedirect(route('bookings.show', $reservation));
+        ->assertForbidden();
+
+    $staff = User::factory()->canteenStaff()->create();
+    $staff->assignedCanteens()->attach($canteen);
+
+    $this->actingAs($staff)
+        ->postJson(route('canteen.scanner.check-in'), [
+            'reservation_id' => $reservation->id,
+            'method' => 'qr_scan',
+            'canteen_id' => $canteen->id,
+        ])
+        ->assertOk()
+        ->assertJsonPath('reservation.status', ReservationStatus::CheckedIn->value);
 
     expect($reservation->fresh()->status)->toBe(ReservationStatus::CheckedIn);
 });

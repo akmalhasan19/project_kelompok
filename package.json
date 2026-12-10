@@ -22,5 +22,9 @@
     },
     "optionalDependencies": {
         "@laravel/multiplex": "^0.4.1"
+    },
+    "dependencies": {
+        "html5-qrcode": "^2.3.9",
+        "qrcode.react": "^4.2.0"
     }
 }

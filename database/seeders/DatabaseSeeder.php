@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
             RolePermissionSeeder::class,
             FacilitySeeder::class,
             CanteenSeeder::class,
+            CanteenStaffSeeder::class,
         ]);
 
         User::factory()->admin()->create([

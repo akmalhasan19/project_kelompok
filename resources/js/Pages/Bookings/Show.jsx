@@ -1,4 +1,5 @@
 import CancelReservationModal from '@/Components/Booking/CancelReservationModal';
+import CanteenQrPassCard from '@/Components/Booking/CanteenQrPassCard';
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -80,6 +81,12 @@ export default function BookingShow({
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [checkingIn, setCheckingIn] = useState(false);
     const isRoom = reservation.resource_type === 'interval';
+    const isCanteenBooking = reservation.resource_type === 'table_slot';
+    const showQrPass =
+        isCanteenBooking &&
+        (reservation.status === 'approved' ||
+            reservation.status === 'checked_in') &&
+        Boolean(reservation.qr_pass?.payload);
     const formattedCode = reservation.code?.startsWith('#')
         ? reservation.code
         : `#${reservation.code}`;
@@ -497,8 +504,15 @@ export default function BookingShow({
                     </div>
                 </section>
 
-                {/* Right Column: Riwayat Status & Cover Photo */}
+                {/* Right Column: QR Pass, Riwayat Status & Cover Photo */}
                 <div className="space-y-5">
+                    {showQrPass && (
+                        <CanteenQrPassCard
+                            reservation={reservation}
+                            qrPass={reservation.qr_pass}
+                        />
+                    )}
+
                     <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
                         <h2 className="text-base font-bold text-[#0F172A]">
                             Riwayat Status
@@ -576,8 +590,9 @@ export default function BookingShow({
                                                 Menunggu Check-in
                                             </p>
                                             <p className="mt-0.5 text-xs text-[#64748B]">
-                                                Check-in dapat dilakukan mulai
-                                                30 menit sebelum jadwal.
+                                                {isRoom
+                                                    ? 'Check-in dapat dilakukan mulai 30 menit sebelum jadwal.'
+                                                    : 'Tunjukkan QR Code ke penjaga kantin atau alat scanner di kantin mulai 30 menit sebelum jadwal.'}
                                             </p>
                                         </div>
                                     </li>

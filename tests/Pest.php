@@ -66,6 +66,10 @@ function ensureAvailabilityReservationTables(): void
             $table->dateTime('ends_at');
             $table->string('status', 30);
             $table->unsignedSmallInteger('participant_count')->default(1);
+            $table->string('check_in_token', 64)->nullable();
+            $table->string('check_in_pin', 8)->nullable();
+            $table->unsignedBigInteger('checked_in_by')->nullable();
+            $table->string('check_in_method', 32)->nullable();
             $table->timestamps();
 
             $table->index(['facility_id', 'status', 'starts_at', 'ends_at']);

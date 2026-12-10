@@ -451,7 +451,7 @@ export default function BookingsIndex({
                                 </p>
                             </div>
 
-                            <div className="mt-3">
+                            <div className="mt-3 space-y-2">
                                 {nearest.can_check_in ? (
                                     <button
                                         type="button"
@@ -473,6 +473,15 @@ export default function BookingsIndex({
                                         className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
                                     >
                                         <span>Lihat Detail →</span>
+                                    </Link>
+                                )}
+
+                                {nearest.has_qr_pass && (
+                                    <Link
+                                        href={route('bookings.show', nearest.id)}
+                                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+                                    >
+                                        <span>Buka QR Pass</span>
                                     </Link>
                                 )}
                             </div>
@@ -751,6 +760,15 @@ export default function BookingsIndex({
                                                     : 'Check-in'}
                                             </span>
                                         </button>
+                                    )}
+
+                                    {item.has_qr_pass && (
+                                        <Link
+                                            href={route('bookings.show', item.id)}
+                                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 sm:flex-none sm:text-sm"
+                                        >
+                                            <span>Buka QR Pass</span>
+                                        </Link>
                                     )}
 
                                     <Link

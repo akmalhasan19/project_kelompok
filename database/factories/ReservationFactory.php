@@ -3,8 +3,10 @@
 namespace Database\Factories;
 
 use App\Enums\ReservationStatus;
+use App\Models\CanteenTable;
 use App\Models\Facility;
 use App\Models\Reservation;
+use App\Models\TimeSlot;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -39,8 +41,29 @@ class ReservationFactory extends Factory
             'contact_phone' => fake()->numerify('08##########'),
             'buffer_before_minutes' => 0,
             'buffer_after_minutes' => 0,
+            'check_in_token' => null,
+            'check_in_pin' => null,
+            'checked_in_by' => null,
+            'check_in_method' => null,
             'expires_at' => null,
         ];
+    }
+
+    /**
+     * Reservasi meja kantin dengan token verifikasi QR dan PIN yang valid.
+     *
+     * Meja dan slot dibuat dari factory masing-masing; pemanggil dapat
+     * menimpa `canteen_table_id`/`time_slot_id` dengan kantin yang sama.
+     */
+    public function canteen(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'facility_id' => null,
+            'canteen_table_id' => CanteenTable::factory(),
+            'time_slot_id' => TimeSlot::factory(),
+            'check_in_token' => Reservation::generateCheckInToken(),
+            'check_in_pin' => Reservation::generateCheckInPin(),
+        ]);
     }
 
     /**

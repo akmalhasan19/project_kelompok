@@ -70,7 +70,11 @@ class StateTransitionService
                 'approved_at' => now(),
                 'approved_by' => $actor?->getKey(),
             ],
-            ReservationStatus::CheckedIn => $attributes += ['checked_in_at' => now()],
+            ReservationStatus::CheckedIn => $attributes += [
+                'checked_in_at' => now(),
+                'checked_in_by' => $actor?->getKey(),
+                'check_in_method' => (string) ($metadata['check_in_method'] ?? 'self'),
+            ],
             ReservationStatus::Cancelled => $attributes += [
                 'cancelled_at' => now(),
                 'cancellation_reason' => $reason,

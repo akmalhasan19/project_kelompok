@@ -58,6 +58,16 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Kantin yang ditugaskan ke user ini (untuk role CanteenStaff).
+     *
+     * @return BelongsToMany<Canteen, $this>
+     */
+    public function assignedCanteens(): BelongsToMany
+    {
+        return $this->belongsToMany(Canteen::class, 'canteen_user')->withTimestamps();
+    }
+
+    /**
      * The role names assigned to the user.
      *
      * @return array<int, string>
