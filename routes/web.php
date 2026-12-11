@@ -15,6 +15,7 @@ use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CanteenPublicController;
 use App\Http\Controllers\CanteenScannerController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\Manager\BlackoutDateController as ManagerBlackoutDateController;
 use App\Http\Controllers\Manager\DashboardController as ManagerDashboardController;
@@ -87,9 +88,7 @@ Route::get('/canteens/{canteen}', [CanteenPublicController::class, 'show'])
     ->name('canteens.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('/dashboard', function () {
-        return Inertia::render('Dashboard');
-    })->name('dashboard');
+    Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/bookings', [BookingController::class, 'index'])
         ->name('bookings.index');

@@ -24,6 +24,7 @@ use App\Services\Availability\BookingRulesDto;
 use App\Services\Availability\RuleResolver;
 use App\Services\Booking\CanteenQrPayloadService;
 use App\Services\Booking\ConsecutiveSlotResolver;
+use App\Services\Booking\UserBookingSummaryService;
 use App\Services\Calendar\ReservationCalendarService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -53,6 +54,7 @@ class BookingController extends Controller
         CheckInReservationAction $checkInAction,
         CompleteReservationAction $completeAction,
         RescheduleReservationAction $rescheduleAction,
+        UserBookingSummaryService $summaryService,
     ): Response {
         $user = $request->user();
         $statusFilter = $this->validStatusFilter($request->query('status'));
@@ -104,13 +106,7 @@ class BookingController extends Controller
                 ]);
             });
 
-        $rawCounts = Reservation::query()
-            ->where('user_id', $user->getKey())
-            ->selectRaw('status, COUNT(*) as total')
-            ->groupBy('status')
-            ->pluck('total', 'status')
-            ->map(fn ($count): int => (int) $count)
-            ->all();
+        $rawCounts = $summaryService->statusCounts($user);
 
         $statusCounts = [
             'all' => array_sum($rawCounts),
@@ -124,53 +120,7 @@ class BookingController extends Controller
             ReservationStatus::NoShow->value => $rawCounts[ReservationStatus::NoShow->value] ?? 0,
         ];
 
-        $nowLocal = CarbonImmutable::now(self::LOCAL_TIMEZONE);
-        $weekStartUtc = $nowLocal->startOfWeek()->utc();
-        $weekEndUtc = $nowLocal->endOfWeek()->utc();
-
-        $weeklyActiveCount = Reservation::query()
-            ->where('user_id', $user->getKey())
-            ->whereIn('status', [
-                ReservationStatus::Pending->value,
-                ReservationStatus::Approved->value,
-                ReservationStatus::CheckedIn->value,
-            ])
-            ->whereBetween('starts_at', [$weekStartUtc, $weekEndUtc])
-            ->count();
-
-        $nearestModel = Reservation::query()
-            ->where('user_id', $user->getKey())
-            ->whereIn('status', [
-                ReservationStatus::Approved->value,
-                ReservationStatus::CheckedIn->value,
-                ReservationStatus::Pending->value,
-            ])
-            ->where('ends_at', '>=', CarbonImmutable::now('UTC'))
-            ->with($baseRelations)
-            ->orderByRaw("CASE status WHEN 'approved' THEN 0 WHEN 'checked_in' THEN 1 ELSE 2 END")
-            ->orderBy('starts_at')
-            ->first();
-
-        $nearestReservation = null;
-
-        if ($nearestModel !== null) {
-            $nearestSummary = $this->summaryPayload($nearestModel);
-            $nearestStartLocal = $nearestModel->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
-            $nearestCheckIn = $checkInAction->canCheckIn($nearestModel);
-
-            $nearestReservation = [
-                'id' => $nearestModel->getKey(),
-                'code' => $nearestModel->code,
-                'resource_name' => $nearestSummary['resource_name'],
-                'service_date_label' => $nearestSummary['service_date_label'],
-                'time_range_label' => $nearestSummary['time_range_label'],
-                'is_today' => $nearestStartLocal?->isSameDay($nowLocal) ?? false,
-                'start_time_label' => $nearestStartLocal?->format('H:i').' WIB',
-                'status' => $nearestModel->status->value,
-                'can_check_in' => $user->can('checkIn', $nearestModel) && $nearestCheckIn['allowed'],
-                'has_qr_pass' => $this->hasQrPass($nearestModel),
-            ];
-        }
+        $summary = $summaryService->forUser($user);
 
         return Inertia::render('Bookings/Index', [
             'reservations' => $reservations,
@@ -188,10 +138,12 @@ class BookingController extends Controller
                 ->all(),
             'summary' => [
                 'status_counts' => $statusCounts,
-                'active_count' => $weeklyActiveCount,
-                'weekly_quota_limit' => 3,
+                'active_count' => $summary['weekly_active_count'],
+                'weekly_quota_limit' => $summary['weekly_quota_limit'],
                 'pending_count' => $statusCounts[ReservationStatus::Pending->value],
-                'nearest_reservation' => $nearestReservation,
+                'approved_count' => $summary['approved_count'],
+                'checked_in_count' => $summary['checked_in_count'],
+                'nearest_reservation' => $summary['nearest_reservation'],
             ],
         ]);
     }
