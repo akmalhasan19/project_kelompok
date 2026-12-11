@@ -1,6 +1,13 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+
+const LONG_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+});
 
 function paginationLabel(label) {
     return label
@@ -88,12 +95,7 @@ function formatIndonesianDate(isoDate) {
         return isoDate ?? '';
     }
     const [year, month, day] = parts;
-    return new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    }).format(new Date(year, month - 1, day));
+    return LONG_DATE_FORMATTER.format(new Date(year, month - 1, day));
 }
 
 export default function FacilityCatalog({
@@ -190,7 +192,7 @@ export default function FacilityCatalog({
     const featuredCanteens = canteens.slice(0, 2);
 
     return (
-        <AppLayout title="Katalog Fasilitas">
+        <>
             <Head title="Katalog Fasilitas" />
 
             {/* Hero Banner + Floating Filter Bar */}
@@ -232,7 +234,8 @@ export default function FacilityCatalog({
                         </span>
                         <Link
                             href={route('canteens.index')}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-[#475569] transition hover:text-[#0F172A]"
+                            prefetch
+                            className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-[#475569] transition-colors hover:text-[#0F172A]"
                         >
                             <svg
                                 aria-hidden="true"
@@ -597,17 +600,20 @@ export default function FacilityCatalog({
                         {sortedItems.map((facility) => (
                             <li
                                 key={facility.id}
-                                className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-tokenMd"
+                                className="cv-card group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-tokenMd"
                             >
                                 <Link
                                     href={route('facilities.show', facility.id)}
+                                    prefetch
                                     className="relative block h-48 w-full overflow-hidden bg-slate-100"
                                 >
                                     {facility.cover_url ? (
                                         <img
                                             src={facility.cover_url}
                                             alt={`Foto ${facility.name}`}
-                                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                         />
                                     ) : (
                                         <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#3B82F6] text-white">
@@ -622,7 +628,7 @@ export default function FacilityCatalog({
                                     )}
 
                                     {facility.building?.name && (
-                                        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm backdrop-blur-sm">
+                                        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
                                             <svg
                                                 aria-hidden="true"
                                                 className="h-3 w-3 text-[#475569]"
@@ -639,7 +645,7 @@ export default function FacilityCatalog({
                                         </span>
                                     )}
 
-                                    <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm backdrop-blur-sm">
+                                    <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
                                         <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                                         {isSearchMode
                                             ? 'Tersedia pada jam ini'
@@ -760,6 +766,7 @@ export default function FacilityCatalog({
                                     <Link
                                         key={index}
                                         href={link.url}
+                                        prefetch
                                         preserveScroll
                                         className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                                             link.active
@@ -867,6 +874,8 @@ export default function FacilityCatalog({
                     </div>
                 </section>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+FacilityCatalog.layout = renderAppLayout;

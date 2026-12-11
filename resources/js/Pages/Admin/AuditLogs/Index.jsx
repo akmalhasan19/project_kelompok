@@ -1,4 +1,4 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import Modal from '@/Components/Modal';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
@@ -99,7 +99,7 @@ export default function AdminAuditLogsIndex({
     };
 
     return (
-        <AppLayout title="Audit Log">
+        <>
             <Head title="Audit Log" />
 
             <div className="mb-5">
@@ -509,6 +509,8 @@ export default function AdminAuditLogsIndex({
                     </div>
                 )}
             </Modal>
-        </AppLayout>
+        </>
     );
 }
+
+AdminAuditLogsIndex.layout = renderAppLayout;

@@ -1,6 +1,12 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useRef, useState } from 'react';
+
+const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
 
 function formatShortDate(isoDate) {
     if (!isoDate) {
@@ -11,11 +17,7 @@ function formatShortDate(isoDate) {
         return isoDate;
     }
     const date = new Date(parts[0], parts[1] - 1, parts[2]);
-    return new Intl.DateTimeFormat('id-ID', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(date);
+    return SHORT_DATE_FORMATTER.format(date);
 }
 
 function TypeIcon({ slug = '', className = 'h-4 w-4' }) {
@@ -167,7 +169,7 @@ export default function Home({
     const featuredCanteens = canteens.slice(0, 2);
 
     return (
-        <AppLayout title="Beranda">
+        <>
             <Head title="Beranda" />
 
             {/* Hero Section + Floating Search Bar */}
@@ -624,20 +626,23 @@ export default function Home({
                             {visibleFacilities.map((facility) => (
                                 <li
                                     key={facility.id}
-                                    className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-tokenMd"
+                                    className="cv-card group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-tokenMd"
                                 >
                                     <Link
                                         href={route(
                                             'facilities.show',
                                             facility.id,
                                         )}
+                                        prefetch
                                         className="relative block h-48 w-full overflow-hidden bg-slate-100"
                                     >
                                         {facility.cover_url ? (
                                             <img
                                                 src={facility.cover_url}
                                                 alt={`Foto ${facility.name}`}
-                                                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                                loading="lazy"
+                                                decoding="async"
+                                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                             />
                                         ) : (
                                             <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#3B82F6] text-white">
@@ -653,7 +658,7 @@ export default function Home({
 
                                         {/* Floating Top-Left Building Pill */}
                                         {facility.building?.name && (
-                                            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm backdrop-blur-sm">
+                                            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
                                                 <svg
                                                     aria-hidden="true"
                                                     className="h-3 w-3 text-[#475569]"
@@ -671,7 +676,7 @@ export default function Home({
                                         )}
 
                                         {/* Floating Top-Right Available Pill */}
-                                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm backdrop-blur-sm">
+                                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
                                             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                                             Tersedia
                                         </span>
@@ -758,7 +763,8 @@ export default function Home({
                                                     'facilities.show',
                                                     facility.id,
                                                 )}
-                                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-white px-4 py-2.5 text-xs font-bold text-[#1D4ED8] transition hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white"
+                                                prefetch
+                                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-white px-4 py-2.5 text-xs font-bold text-[#1D4ED8] transition-colors hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white"
                                             >
                                                 <span>Cek Jadwal</span>
                                                 <span aria-hidden="true">→</span>
@@ -772,7 +778,8 @@ export default function Home({
                         <div className="mt-4 flex justify-end">
                             <Link
                                 href={route('facilities.index')}
-                                className="inline-flex items-center gap-1 text-xs font-bold text-[#1D4ED8] transition hover:text-[#1E40AF]"
+                                prefetch
+                                className="inline-flex items-center gap-1 text-xs font-bold text-[#1D4ED8] transition-colors hover:text-[#1E40AF]"
                             >
                                 <span>Lihat semua katalog ruangan</span>
                                 <span aria-hidden="true">→</span>
@@ -829,6 +836,7 @@ export default function Home({
                                 <Link
                                     key={canteen.id}
                                     href={route('canteens.show', canteen.id)}
+                                    prefetch
                                     className="group flex items-center gap-3.5 rounded-xl border border-[#E2E8F0] bg-white p-2.5 shadow-sm transition hover:border-[#0F766E]/50 hover:shadow-md"
                                 >
                                     <div className="flex h-16 w-24 shrink-0 flex-col items-center justify-center rounded-lg bg-gradient-to-br from-[#0F766E] to-[#14B8A6] text-white">
@@ -876,6 +884,8 @@ export default function Home({
                     </div>
                 </div>
             </section>
-        </AppLayout>
+        </>
     );
 }
+
+Home.layout = renderAppLayout;

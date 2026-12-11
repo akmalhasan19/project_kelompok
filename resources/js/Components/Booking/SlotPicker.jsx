@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 
 function shortUnavailableLabel(reason) {
     if (!reason) {
@@ -20,7 +20,7 @@ function shortUnavailableLabel(reason) {
     return 'Penuh';
 }
 
-export default function SlotPicker({
+export default memo(function SlotPicker({
     slots = [],
     loading = false,
     error = null,
@@ -254,4 +254,4 @@ export default function SlotPicker({
             </button>
         </div>
     );
-}
+});

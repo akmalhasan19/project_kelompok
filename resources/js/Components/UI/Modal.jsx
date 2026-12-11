@@ -1,5 +1,5 @@
 import { useFocusTrap } from '@/Hooks/useFocus';
-import { useId, useRef } from 'react';
+import { useCallback, useId, useRef } from 'react';
 
 const MAX_WIDTH_CLASSES = {
     sm: 'sm:max-w-sm',
@@ -27,11 +27,11 @@ export default function Modal({
     const titleId = useId();
     const descId = useId();
 
-    const handleClose = () => {
+    const handleClose = useCallback(() => {
         if (closeable && typeof onClose === 'function') {
             onClose();
         }
-    };
+    }, [closeable, onClose]);
 
     useFocusTrap(open, dialogRef, {
         onClose: handleClose,
@@ -50,7 +50,7 @@ export default function Modal({
             <div
                 aria-hidden="true"
                 onClick={handleClose}
-                className="fixed inset-0 bg-slate-900/50 backdrop-blur-[1px]"
+                className="animate-modal-backdrop fixed inset-0 bg-slate-900/55"
             />
 
             <div
@@ -60,7 +60,7 @@ export default function Modal({
                 aria-labelledby={title ? titleId : undefined}
                 aria-describedby={description ? descId : undefined}
                 tabIndex={-1}
-                className={`relative z-10 w-full rounded-2xl border border-[#E2E8F0] bg-white shadow-tokenMd focus:outline-none ${
+                className={`animate-modal-panel relative z-10 w-full rounded-2xl border border-[#E2E8F0] bg-white shadow-tokenMd focus:outline-none ${
                     MAX_WIDTH_CLASSES[maxWidth] ?? MAX_WIDTH_CLASSES.lg
                 }`}
             >

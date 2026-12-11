@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { memo, useMemo, useRef } from 'react';
 
 const SHORT_DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const SHORT_MONTHS = [
@@ -138,7 +138,7 @@ const BUFFER_STRIPE_STYLE = {
         'repeating-linear-gradient(-45deg, #FFF1F2, #FFF1F2 6px, #FFE4E6 6px, #FFE4E6 11px)',
 };
 
-export default function TimeGrid({
+export default memo(function TimeGrid({
     slots = [],
     loading = false,
     error = null,
@@ -148,6 +148,7 @@ export default function TimeGrid({
     onRetry,
     serviceDate = '',
     onSelectDate = null,
+    onPrefetchDate = null,
     bufferMinutes = 15,
     minDurationMinutes = 30,
     maxDurationMinutes = 240,
@@ -442,6 +443,12 @@ export default function TimeGrid({
                                     key={day.iso}
                                     type="button"
                                     onClick={() => onSelectDate(day.iso)}
+                                    onMouseEnter={() =>
+                                        !isActive && onPrefetchDate?.(day.iso)
+                                    }
+                                    onFocus={() =>
+                                        !isActive && onPrefetchDate?.(day.iso)
+                                    }
                                     aria-pressed={isActive}
                                     className={`flex min-w-[46px] flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
                                         isActive
@@ -696,4 +703,4 @@ export default function TimeGrid({
             )}
         </div>
     );
-}
+});

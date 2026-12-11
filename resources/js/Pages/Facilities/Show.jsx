@@ -1,10 +1,17 @@
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
-import useAvailability from '@/Hooks/useAvailability';
+import useAvailability, { prefetchAvailability } from '@/Hooks/useAvailability';
 import { useFocusFirstError } from '@/Hooks/useFocus';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+
+const ID_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
 
 function getTomorrowIsoWib() {
     const now = new Date();
@@ -70,12 +77,7 @@ function formatIndonesianDate(isoDate) {
     }
     const [year, month, day] = parts;
     const date = new Date(year, month - 1, day);
-    return new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(date);
+    return ID_DATE_FORMATTER.format(date);
 }
 
 export default function FacilityShow({ facility }) {
@@ -198,27 +200,45 @@ export default function FacilityShow({ facility }) {
         };
     }, [facility.hours]);
 
-    const handleSelectDate = (nextDate) => {
-        if (!nextDate) {
-            return;
-        }
-        setData((prev) => ({
-            ...prev,
-            service_date: nextDate,
-            starts_at: '',
-            ends_at: '',
-        }));
-        clearErrors('booking', 'service_date', 'starts_at', 'ends_at');
-    };
+    const handleSelectDate = useCallback(
+        (nextDate) => {
+            if (!nextDate) {
+                return;
+            }
+            setData((prev) => ({
+                ...prev,
+                service_date: nextDate,
+                starts_at: '',
+                ends_at: '',
+            }));
+            clearErrors('booking', 'service_date', 'starts_at', 'ends_at');
+        },
+        [setData, clearErrors],
+    );
 
-    const handleSelectSlot = (slot) => {
-        setData((prev) => ({
-            ...prev,
-            starts_at: slot.local_start,
-            ends_at: slot.local_end,
-        }));
-        clearErrors('booking', 'starts_at', 'ends_at');
-    };
+    const handleSelectSlot = useCallback(
+        (slot) => {
+            setData((prev) => ({
+                ...prev,
+                starts_at: slot.local_start,
+                ends_at: slot.local_end,
+            }));
+            clearErrors('booking', 'starts_at', 'ends_at');
+        },
+        [setData, clearErrors],
+    );
+
+    const handlePrefetchDate = useCallback(
+        (targetDate) => {
+            prefetchAvailability({
+                resourceType: 'interval',
+                resourceId: facility.id,
+                date: targetDate,
+                participants: data.participant_count || 1,
+            });
+        },
+        [facility.id, data.participant_count],
+    );
 
     const handleParticipantsChange = (nextCount) => {
         const clamped = Math.min(
@@ -264,7 +284,7 @@ export default function FacilityShow({ facility }) {
     });
 
     return (
-        <AppLayout title={facility.name}>
+        <>
             <Head title={facility.name} />
 
             {/* Breadcrumb */}
@@ -362,7 +382,8 @@ export default function FacilityShow({ facility }) {
                                         orderedImages[0].alt_text ??
                                         facility.name
                                     }
-                                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                                    decoding="async"
+                                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
                                 />
                             </button>
                         ) : orderedImages.length === 2 ? (
@@ -377,7 +398,8 @@ export default function FacilityShow({ facility }) {
                                         <img
                                             src={img.url}
                                             alt={img.alt_text ?? facility.name}
-                                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                            decoding="async"
+                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                         />
                                     </button>
                                 ))}
@@ -395,7 +417,8 @@ export default function FacilityShow({ facility }) {
                                             orderedImages[0].alt_text ??
                                             facility.name
                                         }
-                                        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                        decoding="async"
+                                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                     />
                                 </button>
                                 <div className="grid grid-rows-2 gap-2">
@@ -410,7 +433,9 @@ export default function FacilityShow({ facility }) {
                                                 orderedImages[1].alt_text ??
                                                 facility.name
                                             }
-                                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                         />
                                     </button>
                                     <button
@@ -424,10 +449,12 @@ export default function FacilityShow({ facility }) {
                                                 orderedImages[2].alt_text ??
                                                 facility.name
                                             }
-                                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                                            loading="lazy"
+                                            decoding="async"
+                                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                                         />
                                         {extraPhotoCount > 0 && (
-                                            <span className="absolute bottom-2 right-2 rounded-lg bg-[#0F172A]/80 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-sm">
+                                            <span className="absolute bottom-2 right-2 rounded-lg bg-[#0F172A]/85 px-2.5 py-1 text-xs font-bold text-white">
                                                 +{extraPhotoCount} Foto
                                             </span>
                                         )}
@@ -735,6 +762,7 @@ export default function FacilityShow({ facility }) {
                             onRetry={availability.refresh}
                             serviceDate={data.service_date}
                             onSelectDate={handleSelectDate}
+                            onPrefetchDate={handlePrefetchDate}
                             bufferMinutes={rules.buffer_minutes ?? 15}
                             minDurationMinutes={minDurationMinutes}
                             maxDurationMinutes={
@@ -1312,11 +1340,11 @@ export default function FacilityShow({ facility }) {
                     aria-modal="true"
                     aria-label="Galeri foto ruangan"
                     onClick={() => setLightboxIndex(null)}
-                    className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/85 p-4 backdrop-blur-sm"
+                    className="animate-modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/90 p-4"
                 >
                     <div
                         onClick={(e) => e.stopPropagation()}
-                        className="relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-[#0F172A] shadow-2xl"
+                        className="animate-modal-panel relative max-h-[90vh] w-full max-w-4xl overflow-hidden rounded-2xl bg-[#0F172A] shadow-2xl"
                     >
                         <button
                             type="button"
@@ -1373,6 +1401,8 @@ export default function FacilityShow({ facility }) {
                     </div>
                 </div>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+FacilityShow.layout = renderAppLayout;

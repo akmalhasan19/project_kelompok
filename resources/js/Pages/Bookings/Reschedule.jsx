@@ -1,10 +1,17 @@
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
-import useAvailability from '@/Hooks/useAvailability';
+import useAvailability, { prefetchAvailability } from '@/Hooks/useAvailability';
 import { useFocusFirstError } from '@/Hooks/useFocus';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+
+const ID_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
 
 function formatIndonesianDate(isoDate) {
     if (!isoDate) {
@@ -15,12 +22,7 @@ function formatIndonesianDate(isoDate) {
         return isoDate;
     }
     const [year, month, day] = parts;
-    return new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(new Date(year, month - 1, day));
+    return ID_DATE_FORMATTER.format(new Date(year, month - 1, day));
 }
 
 export default function Reschedule({ reservation, facilityRules = null }) {
@@ -78,27 +80,46 @@ export default function Reschedule({ reservation, facilityRules = null }) {
     const isBelowMinDuration =
         hasSelectedTime && selectedDurationMinutes < minDurationMinutes;
 
-    const handleSelectDate = (nextDate) => {
-        if (!nextDate) {
-            return;
-        }
-        setData((prev) => ({
-            ...prev,
-            service_date: nextDate,
-            starts_at: '',
-            ends_at: '',
-        }));
-        clearErrors('booking', 'service_date', 'starts_at', 'ends_at');
-    };
+    const handleSelectDate = useCallback(
+        (nextDate) => {
+            if (!nextDate) {
+                return;
+            }
+            setData((prev) => ({
+                ...prev,
+                service_date: nextDate,
+                starts_at: '',
+                ends_at: '',
+            }));
+            clearErrors('booking', 'service_date', 'starts_at', 'ends_at');
+        },
+        [setData, clearErrors],
+    );
 
-    const handleSelectSlot = (slot) => {
-        setData((prev) => ({
-            ...prev,
-            starts_at: slot.local_start,
-            ends_at: slot.local_end,
-        }));
-        clearErrors('booking', 'starts_at', 'ends_at');
-    };
+    const handleSelectSlot = useCallback(
+        (slot) => {
+            setData((prev) => ({
+                ...prev,
+                starts_at: slot.local_start,
+                ends_at: slot.local_end,
+            }));
+            clearErrors('booking', 'starts_at', 'ends_at');
+        },
+        [setData, clearErrors],
+    );
+
+    const handlePrefetchDate = useCallback(
+        (targetDate) => {
+            prefetchAvailability({
+                resourceType: 'interval',
+                resourceId: reservation.facility_id,
+                date: targetDate,
+                participants: data.participant_count || 1,
+                ignoreReservationId: reservation.id,
+            });
+        },
+        [reservation.facility_id, reservation.id, data.participant_count],
+    );
 
     const handleParticipantsChange = (nextCount) => {
         const clamped = Math.min(
@@ -139,7 +160,7 @@ export default function Reschedule({ reservation, facilityRules = null }) {
         'mt-1.5 block w-full rounded-xl border-[#CBD5E1] px-3.5 py-2.5 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#1D4ED8] focus:ring-[#1D4ED8]';
 
     return (
-        <AppLayout title={`Ubah Jadwal ${reservation.code}`}>
+        <>
             <Head title={`Ubah Jadwal ${reservation.code}`} />
 
             <nav
@@ -292,6 +313,7 @@ export default function Reschedule({ reservation, facilityRules = null }) {
                         onRetry={availability.refresh}
                         serviceDate={data.service_date}
                         onSelectDate={handleSelectDate}
+                        onPrefetchDate={handlePrefetchDate}
                         bufferMinutes={rules.buffer_minutes ?? 15}
                         minDurationMinutes={minDurationMinutes}
                         maxDurationMinutes={rules.max_duration_minutes ?? 240}
@@ -540,6 +562,8 @@ export default function Reschedule({ reservation, facilityRules = null }) {
                     </div>
                 </section>
             </form>
-        </AppLayout>
+        </>
     );
 }
+
+Reschedule.layout = renderAppLayout;

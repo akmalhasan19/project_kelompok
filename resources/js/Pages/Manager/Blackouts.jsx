@@ -1,6 +1,6 @@
 import AffectedReservationsPanel from '@/Components/Blackout/AffectedReservationsPanel';
 import InputError from '@/Components/InputError';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 
 export default function ManagerBlackouts({
@@ -33,7 +33,7 @@ export default function ManagerBlackouts({
     const items = blackouts?.data ?? [];
 
     return (
-        <AppLayout title="Kelola Blackout Manager">
+        <>
             <Head title="Kelola Blackout Manager" />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -275,6 +275,8 @@ export default function ManagerBlackouts({
                     )}
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+ManagerBlackouts.layout = renderAppLayout;

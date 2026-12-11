@@ -1,4 +1,4 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -54,7 +54,7 @@ export default function NotificationsIndex({
     };
 
     return (
-        <AppLayout title="Notifikasi">
+        <>
             <Head title="Notifikasi" />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -124,7 +124,7 @@ export default function NotificationsIndex({
                     {items.map((item) => (
                         <li
                             key={item.id}
-                            className={`rounded-2xl border p-4 shadow-sm transition ${
+                            className={`cv-auto rounded-2xl border p-4 shadow-sm transition-colors ${
                                 item.is_read
                                     ? 'border-[#E2E8F0] bg-white'
                                     : 'border-blue-200 bg-blue-50/40'
@@ -152,6 +152,7 @@ export default function NotificationsIndex({
                                     {item.url && (
                                         <Link
                                             href={item.url}
+                                            prefetch
                                             className="rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#1D4ED8] hover:bg-blue-50"
                                         >
                                             Lihat Detail
@@ -203,6 +204,8 @@ export default function NotificationsIndex({
                     ))}
                 </nav>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+NotificationsIndex.layout = renderAppLayout;

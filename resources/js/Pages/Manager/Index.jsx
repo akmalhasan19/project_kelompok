@@ -1,9 +1,9 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 
 export default function ManagerIndex() {
     return (
-        <AppLayout title="Panel Manager">
+        <>
             <Head title="Panel Manager" />
 
             <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
@@ -24,6 +24,8 @@ export default function ManagerIndex() {
                     </Link>
                 </div>
             </section>
-        </AppLayout>
+        </>
     );
 }
+
+ManagerIndex.layout = renderAppLayout;

@@ -1,7 +1,7 @@
 import Checkbox from '@/Components/Checkbox';
 import InputError from '@/Components/InputError';
 import { useFocusFirstError } from '@/Hooks/useFocus';
-import GuestLayout from '@/Layouts/GuestLayout';
+import { renderGuestLayout } from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -25,7 +25,7 @@ export default function Login({ status, canResetPassword }) {
     };
 
     return (
-        <GuestLayout>
+        <>
             <Head title="Masuk" />
 
             <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-[28px]">
@@ -200,6 +200,7 @@ export default function Login({ status, canResetPassword }) {
                     {canResetPassword && (
                         <Link
                             href={route('password.request')}
+                            prefetch
                             className="text-sm font-semibold text-[#1D4ED8] transition hover:text-[#1E40AF] hover:underline"
                         >
                             Lupa kata sandi?
@@ -227,11 +228,14 @@ export default function Login({ status, canResetPassword }) {
                 Belum punya akun?{' '}
                 <Link
                     href={route('register')}
+                    prefetch
                     className="font-semibold text-[#1D4ED8] transition hover:text-[#1E40AF] hover:underline"
                 >
                     Daftar sekarang
                 </Link>
             </p>
-        </GuestLayout>
+        </>
     );
 }
+
+Login.layout = renderGuestLayout;

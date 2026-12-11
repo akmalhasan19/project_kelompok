@@ -1,4 +1,4 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -42,7 +42,7 @@ export default function AdminUsersIndex({ users, filters }) {
     };
 
     return (
-        <AppLayout title="Pengguna">
+        <>
             <Head title="Pengguna" />
 
             <div className="mb-5">
@@ -229,6 +229,8 @@ export default function AdminUsersIndex({ users, filters }) {
                     )}
                 </>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+AdminUsersIndex.layout = renderAppLayout;

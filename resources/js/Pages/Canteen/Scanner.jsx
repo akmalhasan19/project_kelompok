@@ -1,8 +1,19 @@
-import QrCameraScanner from '@/Components/Canteen/QrCameraScanner';
 import VerificationResultCard from '@/Components/Canteen/VerificationResultCard';
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, router } from '@inertiajs/react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    Suspense,
+    lazy,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
+
+const QrCameraScanner = lazy(
+    () => import('@/Components/Canteen/QrCameraScanner'),
+);
 
 const STATUS_STYLES = {
     approved: 'border-amber-200 bg-amber-50 text-amber-700',
@@ -42,7 +53,7 @@ function getXsrfToken() {
     return match ? decodeURIComponent(match[1]) : null;
 }
 
-async function postScannerJson(url, payload) {
+async function postScannerJson(url, payload, signal = undefined) {
     const token = getXsrfToken();
 
     const response = await fetch(url, {
@@ -55,6 +66,7 @@ async function postScannerJson(url, payload) {
             ...(token ? { 'X-XSRF-TOKEN': token } : {}),
         },
         body: JSON.stringify(payload),
+        signal,
     });
 
     const data = await response.json().catch(() => ({}));
@@ -111,6 +123,16 @@ export default function CanteenScanner({
     const verifyingRef = useRef(false);
     const confirmingRef = useRef(false);
     const autoCheckInAttemptRef = useRef(null);
+    const verifyAbortRef = useRef(null);
+    const mountedRef = useRef(true);
+
+    useEffect(() => {
+        mountedRef.current = true;
+        return () => {
+            mountedRef.current = false;
+            verifyAbortRef.current?.abort();
+        };
+    }, []);
 
     useEffect(() => {
         setTodayReservations(reservations);
@@ -158,24 +180,38 @@ export default function CanteenScanner({
                 ? { canteen_id: selectedCanteenId }
                 : {};
 
+            verifyAbortRef.current?.abort();
+            const controller = new AbortController();
+            verifyAbortRef.current = controller;
+
             try {
                 const result = await postScannerJson(
                     route('canteen.scanner.verify'),
                     isQr
                         ? { qr_payload: text, ...canteenPayload }
                         : { manual_code: text, ...canteenPayload },
+                    controller.signal,
                 );
+
+                if (!mountedRef.current) {
+                    return null;
+                }
 
                 setVerification(result);
                 setLastMethod(isQr ? 'qr_scan' : 'manual_code');
 
                 return result;
             } catch (error) {
+                if (error.name === 'AbortError' || !mountedRef.current) {
+                    return null;
+                }
                 setRequestError(error.message);
                 return null;
             } finally {
                 verifyingRef.current = false;
-                setVerifying(false);
+                if (mountedRef.current) {
+                    setVerifying(false);
+                }
             }
         },
         [selectedCanteenId],
@@ -526,13 +562,24 @@ export default function CanteenScanner({
                             </div>
 
                             {activeTab === 'camera' ? (
-                                <QrCameraScanner
-                                    active
-                                    onScan={handleCameraScan}
-                                    onSwitchToManual={() =>
-                                        setActiveTab('manual')
+                                <Suspense
+                                    fallback={
+                                        <div
+                                            aria-busy="true"
+                                            className="flex min-h-[280px] flex-col items-center justify-center rounded-xl bg-slate-900/95 text-sm font-medium text-slate-300 motion-safe:animate-pulse"
+                                        >
+                                            Memuat pemindai kamera…
+                                        </div>
                                     }
-                                />
+                                >
+                                    <QrCameraScanner
+                                        active
+                                        onScan={handleCameraScan}
+                                        onSwitchToManual={() =>
+                                            setActiveTab('manual')
+                                        }
+                                    />
+                                </Suspense>
                             ) : (
                                 <form onSubmit={handleManualSubmit}>
                                     <label
@@ -719,7 +766,10 @@ export default function CanteenScanner({
                                     <tbody className="divide-y divide-[#E2E8F0]">
                                         {filteredReservations.map(
                                             (reservation) => (
-                                                <tr key={reservation.id}>
+                                                <tr
+                                                    key={reservation.id}
+                                                    className="cv-auto"
+                                                >
                                                     <td className="whitespace-nowrap px-4 py-3 font-medium text-[#0F172A]">
                                                         {
                                                             reservation.time_range_label

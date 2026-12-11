@@ -1,9 +1,9 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 
 export default function AdminIndex() {
     return (
-        <AppLayout title="Panel Admin">
+        <>
             <Head title="Panel Admin" />
 
             <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
@@ -22,6 +22,8 @@ export default function AdminIndex() {
                     </Link>
                 </div>
             </section>
-        </AppLayout>
+        </>
     );
 }
+
+AdminIndex.layout = renderAppLayout;

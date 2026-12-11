@@ -1,5 +1,5 @@
 import InputError from '@/Components/InputError';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 const ROLE_OPTIONS = [
@@ -37,7 +37,7 @@ export default function AdminUserForm({
     };
 
     return (
-        <AppLayout title={`Pengguna ${user.name}`}>
+        <>
             <Head title={`Pengguna ${user.name}`} />
 
             <div className="mb-4">
@@ -211,6 +211,8 @@ export default function AdminUserForm({
                     </div>
                 </form>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+AdminUserForm.layout = renderAppLayout;

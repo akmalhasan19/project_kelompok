@@ -1,4 +1,4 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -55,7 +55,7 @@ export default function AdminFacilitiesIndex({
     };
 
     return (
-        <AppLayout title="Master Fasilitas">
+        <>
             <Head title="Master Fasilitas" />
 
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -378,6 +378,8 @@ export default function AdminFacilitiesIndex({
                     )}
                 </>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+AdminFacilitiesIndex.layout = renderAppLayout;

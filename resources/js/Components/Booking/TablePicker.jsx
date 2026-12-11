@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 function isWindowZone(zone) {
     return typeof zone === 'string' && /jendela|window/i.test(zone);
@@ -143,7 +143,7 @@ function PlantCluster({ x, y, scale = 1 }) {
     );
 }
 
-function FloorTableNode({
+const FloorTableNode = memo(function FloorTableNode({
     table,
     isSelected,
     participants,
@@ -324,43 +324,67 @@ function FloorTableNode({
 
             {renderChairs()}
 
-            {/* Tabletop */}
+            {/* Tabletop + lightweight offset shadow (no CPU-heavy feDropShadow Gaussian filter) */}
             {isRound ? (
-                <circle
-                    cx="0"
-                    cy="0"
-                    r="42"
-                    fill={tabletopFill}
-                    fillOpacity={isInsufficient ? 0.72 : 1}
-                    stroke={tabletopStroke}
-                    strokeWidth={isSelected ? '2.5' : '1.8'}
-                    strokeDasharray={isInsufficient ? '6 4' : undefined}
-                    filter={isInsufficient ? undefined : 'url(#tableShadow)'}
-                    className={
-                        !disabled && !isSelected
-                            ? 'transition-colors group-hover:stroke-[#0F766E]'
-                            : ''
-                    }
-                />
+                <>
+                    {!isInsufficient && (
+                        <circle
+                            cx="0"
+                            cy="3"
+                            r="42"
+                            fill="#0F172A"
+                            fillOpacity="0.10"
+                            aria-hidden="true"
+                        />
+                    )}
+                    <circle
+                        cx="0"
+                        cy="0"
+                        r="42"
+                        fill={tabletopFill}
+                        fillOpacity={isInsufficient ? 0.72 : 1}
+                        stroke={tabletopStroke}
+                        strokeWidth={isSelected ? '2.5' : '1.8'}
+                        strokeDasharray={isInsufficient ? '6 4' : undefined}
+                        className={
+                            !disabled && !isSelected
+                                ? 'transition-colors group-hover:stroke-[#0F766E]'
+                                : ''
+                        }
+                    />
+                </>
             ) : (
-                <rect
-                    x={-rectW / 2}
-                    y={-rectH / 2}
-                    width={rectW}
-                    height={rectH}
-                    rx="10"
-                    fill={tabletopFill}
-                    fillOpacity={isInsufficient ? 0.72 : 1}
-                    stroke={tabletopStroke}
-                    strokeWidth={isSelected ? '2.5' : '1.8'}
-                    strokeDasharray={isInsufficient ? '6 4' : undefined}
-                    filter={isInsufficient ? undefined : 'url(#tableShadow)'}
-                    className={
-                        !disabled && !isSelected
-                            ? 'transition-colors group-hover:stroke-[#0F766E]'
-                            : ''
-                    }
-                />
+                <>
+                    {!isInsufficient && (
+                        <rect
+                            x={-rectW / 2}
+                            y={-rectH / 2 + 3}
+                            width={rectW}
+                            height={rectH}
+                            rx="10"
+                            fill="#0F172A"
+                            fillOpacity="0.10"
+                            aria-hidden="true"
+                        />
+                    )}
+                    <rect
+                        x={-rectW / 2}
+                        y={-rectH / 2}
+                        width={rectW}
+                        height={rectH}
+                        rx="10"
+                        fill={tabletopFill}
+                        fillOpacity={isInsufficient ? 0.72 : 1}
+                        stroke={tabletopStroke}
+                        strokeWidth={isSelected ? '2.5' : '1.8'}
+                        strokeDasharray={isInsufficient ? '6 4' : undefined}
+                        className={
+                            !disabled && !isSelected
+                                ? 'transition-colors group-hover:stroke-[#0F766E]'
+                                : ''
+                        }
+                    />
+                </>
             )}
 
             {/* Inner crisp border for selected */}
@@ -479,9 +503,225 @@ function FloorTableNode({
             )}
         </g>
     );
-}
+});
 
-export default function TablePicker({
+const FloorStaticBackdrop = memo(function FloorStaticBackdrop() {
+    return (
+        <>
+            <defs>
+                <pattern
+                    id="tileGrid"
+                    width="34"
+                    height="34"
+                    patternUnits="userSpaceOnUse"
+                >
+                    <path
+                        d="M 34 0 L 0 0 0 34"
+                        fill="none"
+                        stroke="#E4DFD4"
+                        strokeWidth="1"
+                    />
+                </pattern>
+                <pattern
+                    id="woodPlanks"
+                    width="120"
+                    height="18"
+                    patternUnits="userSpaceOnUse"
+                >
+                    <rect width="120" height="18" fill="#EAD6BD" />
+                    <line
+                        x1="0"
+                        y1="18"
+                        x2="120"
+                        y2="18"
+                        stroke="#D8BE9E"
+                        strokeWidth="1"
+                    />
+                    <line
+                        x1="60"
+                        y1="0"
+                        x2="60"
+                        y2="18"
+                        stroke="#DFC7A9"
+                        strokeWidth="0.7"
+                        opacity="0.6"
+                    />
+                </pattern>
+            </defs>
+
+            {/* Indoor Ceramic Floor */}
+            <rect x="10" y="10" width="560" height="455" fill="#F5F2EB" />
+            <rect x="10" y="10" width="560" height="455" fill="url(#tileGrid)" />
+
+            {/* Outdoor Wooden Deck */}
+            <rect x="570" y="10" width="220" height="455" fill="url(#woodPlanks)" />
+
+            {/* Outer Architectural Walls */}
+            <rect
+                x="10"
+                y="10"
+                width="780"
+                height="455"
+                fill="none"
+                stroke="#475569"
+                strokeWidth="12"
+            />
+
+            {/* Left Window Trim */}
+            <rect
+                x="5"
+                y="75"
+                width="10"
+                height="120"
+                fill="#93C5FD"
+                stroke="#334155"
+                strokeWidth="1.5"
+            />
+            <rect
+                x="5"
+                y="245"
+                width="10"
+                height="120"
+                fill="#93C5FD"
+                stroke="#334155"
+                strokeWidth="1.5"
+            />
+
+            {/* Partition Wall between Indoor & Outdoor */}
+            <line
+                x1="570"
+                y1="10"
+                x2="570"
+                y2="465"
+                stroke="#64748B"
+                strokeWidth="6"
+                strokeDasharray="10 0"
+            />
+            <line
+                x1="570"
+                y1="150"
+                x2="570"
+                y2="340"
+                stroke="#CBD5E1"
+                strokeWidth="4"
+            />
+
+            {/* Top Counter: Area Tenant / Kasir */}
+            <g transform="translate(225, 16)">
+                <rect
+                    x="0"
+                    y="0"
+                    width="255"
+                    height="70"
+                    rx="4"
+                    fill="#E2E8F0"
+                    stroke="#94A3B8"
+                    strokeWidth="2"
+                />
+                <rect x="14" y="58" width="227" height="12" fill="#CBD5E1" />
+                <g transform="translate(56, 23)">
+                    <rect
+                        x="0"
+                        y="6"
+                        width="16"
+                        height="12"
+                        rx="1.5"
+                        fill="none"
+                        stroke="#1E293B"
+                        strokeWidth="1.6"
+                    />
+                    <path
+                        d="M-1 6 L2 1 H14 L17 6"
+                        fill="none"
+                        stroke="#1E293B"
+                        strokeWidth="1.6"
+                    />
+                    <text
+                        x="24"
+                        y="15"
+                        fill="#0F172A"
+                        fontSize="13.5"
+                        fontWeight="700"
+                    >
+                        Area Tenant / Kasir
+                    </text>
+                </g>
+            </g>
+
+            {/* Pintu Masuk & Door Swing */}
+            <g transform="translate(565, 10)">
+                <rect
+                    x="-34"
+                    y="-4"
+                    width="72"
+                    height="56"
+                    rx="4"
+                    fill="#F8FAFC"
+                    opacity="0.92"
+                />
+                <text
+                    x="2"
+                    y="17"
+                    textAnchor="middle"
+                    fill="#0F172A"
+                    fontSize="12"
+                    fontWeight="700"
+                >
+                    Pintu
+                </text>
+                <text
+                    x="2"
+                    y="32"
+                    textAnchor="middle"
+                    fill="#0F172A"
+                    fontSize="12"
+                    fontWeight="700"
+                >
+                    Masuk
+                </text>
+                <path
+                    d="M2 37 V47 M-3 43 L2 48 L7 43"
+                    fill="none"
+                    stroke="#0F172A"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                />
+                <path
+                    d="M5 55 L5 108 A53 53 0 0 0 58 55"
+                    fill="none"
+                    stroke="#64748B"
+                    strokeWidth="1.4"
+                    strokeDasharray="3 2"
+                />
+                <line
+                    x1="5"
+                    y1="55"
+                    x2="5"
+                    y2="108"
+                    stroke="#475569"
+                    strokeWidth="2.5"
+                />
+            </g>
+
+            {/* Decorative Plants */}
+            <PlantCluster x="36" y="48" scale={0.95} />
+            <PlantCluster x="36" y="300" scale={0.95} />
+            <PlantCluster x="36" y="425" scale={0.95} />
+            <PlantCluster x="665" y="44" scale={1.1} />
+            <PlantCluster x="715" y="42" scale={1.0} />
+            <PlantCluster x="758" y="48" scale={1.1} />
+            <PlantCluster x="395" y="438" scale={0.9} />
+            <PlantCluster x="426" y="440" scale={0.85} />
+            <PlantCluster x="598" y="438" scale={1.05} />
+            <PlantCluster x="642" y="442" scale={0.95} />
+            <PlantCluster x="720" y="442" scale={1.0} />
+            <PlantCluster x="758" y="435" scale={1.1} />
+        </>
+    );
+});
+
+export default memo(function TablePicker({
     tables = [],
     participants = 1,
     selectedTableId = null,
@@ -596,6 +836,7 @@ export default function TablePicker({
                                 transform: `scale(${zoom})`,
                                 transformOrigin: 'center center',
                                 transition: 'transform 180ms ease-out',
+                                willChange: zoom !== 1 ? 'transform' : undefined,
                             }}
                             className="min-w-[600px] sm:min-w-0"
                         >
@@ -605,260 +846,7 @@ export default function TablePicker({
                                 aria-label="Denah meja kantin interaktif"
                                 className="block h-auto w-full select-none"
                             >
-                                <defs>
-                                    <pattern
-                                        id="tileGrid"
-                                        width="34"
-                                        height="34"
-                                        patternUnits="userSpaceOnUse"
-                                    >
-                                        <path
-                                            d="M 34 0 L 0 0 0 34"
-                                            fill="none"
-                                            stroke="#E4DFD4"
-                                            strokeWidth="1"
-                                        />
-                                    </pattern>
-                                    <pattern
-                                        id="woodPlanks"
-                                        width="120"
-                                        height="18"
-                                        patternUnits="userSpaceOnUse"
-                                    >
-                                        <rect
-                                            width="120"
-                                            height="18"
-                                            fill="#EAD6BD"
-                                        />
-                                        <line
-                                            x1="0"
-                                            y1="18"
-                                            x2="120"
-                                            y2="18"
-                                            stroke="#D8BE9E"
-                                            strokeWidth="1"
-                                        />
-                                        <line
-                                            x1="60"
-                                            y1="0"
-                                            x2="60"
-                                            y2="18"
-                                            stroke="#DFC7A9"
-                                            strokeWidth="0.7"
-                                            opacity="0.6"
-                                        />
-                                    </pattern>
-                                    <filter
-                                        id="tableShadow"
-                                        x="-20%"
-                                        y="-20%"
-                                        width="140%"
-                                        height="140%"
-                                    >
-                                        <feDropShadow
-                                            dx="0"
-                                            dy="3"
-                                            stdDeviation="4"
-                                            floodColor="#0F172A"
-                                            floodOpacity="0.12"
-                                        />
-                                    </filter>
-                                </defs>
-
-                                {/* Indoor Ceramic Floor */}
-                                <rect
-                                    x="10"
-                                    y="10"
-                                    width="560"
-                                    height="455"
-                                    fill="#F5F2EB"
-                                />
-                                <rect
-                                    x="10"
-                                    y="10"
-                                    width="560"
-                                    height="455"
-                                    fill="url(#tileGrid)"
-                                />
-
-                                {/* Outdoor Wooden Deck */}
-                                <rect
-                                    x="570"
-                                    y="10"
-                                    width="220"
-                                    height="455"
-                                    fill="url(#woodPlanks)"
-                                />
-
-                                {/* Outer Architectural Walls */}
-                                <rect
-                                    x="10"
-                                    y="10"
-                                    width="780"
-                                    height="455"
-                                    fill="none"
-                                    stroke="#475569"
-                                    strokeWidth="12"
-                                />
-
-                                {/* Left Window Trim */}
-                                <rect
-                                    x="5"
-                                    y="75"
-                                    width="10"
-                                    height="120"
-                                    fill="#93C5FD"
-                                    stroke="#334155"
-                                    strokeWidth="1.5"
-                                />
-                                <rect
-                                    x="5"
-                                    y="245"
-                                    width="10"
-                                    height="120"
-                                    fill="#93C5FD"
-                                    stroke="#334155"
-                                    strokeWidth="1.5"
-                                />
-
-                                {/* Partition Wall between Indoor & Outdoor */}
-                                <line
-                                    x1="570"
-                                    y1="10"
-                                    x2="570"
-                                    y2="465"
-                                    stroke="#64748B"
-                                    strokeWidth="6"
-                                    strokeDasharray="10 0"
-                                />
-                                <line
-                                    x1="570"
-                                    y1="150"
-                                    x2="570"
-                                    y2="340"
-                                    stroke="#CBD5E1"
-                                    strokeWidth="4"
-                                />
-
-                                {/* Top Counter: Area Tenant / Kasir */}
-                                <g transform="translate(225, 16)">
-                                    <rect
-                                        x="0"
-                                        y="0"
-                                        width="255"
-                                        height="70"
-                                        rx="4"
-                                        fill="#E2E8F0"
-                                        stroke="#94A3B8"
-                                        strokeWidth="2"
-                                    />
-                                    <rect
-                                        x="14"
-                                        y="58"
-                                        width="227"
-                                        height="12"
-                                        fill="#CBD5E1"
-                                    />
-                                    {/* Storefront icon + label */}
-                                    <g transform="translate(56, 23)">
-                                        <rect
-                                            x="0"
-                                            y="6"
-                                            width="16"
-                                            height="12"
-                                            rx="1.5"
-                                            fill="none"
-                                            stroke="#1E293B"
-                                            strokeWidth="1.6"
-                                        />
-                                        <path
-                                            d="M-1 6 L2 1 H14 L17 6"
-                                            fill="none"
-                                            stroke="#1E293B"
-                                            strokeWidth="1.6"
-                                        />
-                                        <text
-                                            x="24"
-                                            y="15"
-                                            fill="#0F172A"
-                                            fontSize="13.5"
-                                            fontWeight="700"
-                                        >
-                                            Area Tenant / Kasir
-                                        </text>
-                                    </g>
-                                </g>
-
-                                {/* Pintu Masuk & Door Swing */}
-                                <g transform="translate(565, 10)">
-                                    <rect
-                                        x="-34"
-                                        y="-4"
-                                        width="72"
-                                        height="56"
-                                        rx="4"
-                                        fill="#F8FAFC"
-                                        opacity="0.92"
-                                    />
-                                    <text
-                                        x="2"
-                                        y="17"
-                                        textAnchor="middle"
-                                        fill="#0F172A"
-                                        fontSize="12"
-                                        fontWeight="700"
-                                    >
-                                        Pintu
-                                    </text>
-                                    <text
-                                        x="2"
-                                        y="32"
-                                        textAnchor="middle"
-                                        fill="#0F172A"
-                                        fontSize="12"
-                                        fontWeight="700"
-                                    >
-                                        Masuk
-                                    </text>
-                                    <path
-                                        d="M2 37 V47 M-3 43 L2 48 L7 43"
-                                        fill="none"
-                                        stroke="#0F172A"
-                                        strokeWidth="1.8"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    />
-                                    {/* Architectural Door Arc */}
-                                    <path
-                                        d="M5 55 L5 108 A53 53 0 0 0 58 55"
-                                        fill="none"
-                                        stroke="#64748B"
-                                        strokeWidth="1.4"
-                                        strokeDasharray="3 2"
-                                    />
-                                    <line
-                                        x1="5"
-                                        y1="55"
-                                        x2="5"
-                                        y2="108"
-                                        stroke="#475569"
-                                        strokeWidth="2.5"
-                                    />
-                                </g>
-
-                                {/* Decorative Plants */}
-                                <PlantCluster x="36" y="48" scale={0.95} />
-                                <PlantCluster x="36" y="300" scale={0.95} />
-                                <PlantCluster x="36" y="425" scale={0.95} />
-                                <PlantCluster x="665" y="44" scale={1.1} />
-                                <PlantCluster x="715" y="42" scale={1.0} />
-                                <PlantCluster x="758" y="48" scale={1.1} />
-                                <PlantCluster x="395" y="438" scale={0.9} />
-                                <PlantCluster x="426" y="440" scale={0.85} />
-                                <PlantCluster x="598" y="438" scale={1.05} />
-                                <PlantCluster x="642" y="442" scale={0.95} />
-                                <PlantCluster x="720" y="442" scale={1.0} />
-                                <PlantCluster x="758" y="435" scale={1.1} />
+                                <FloorStaticBackdrop />
 
                                 {/* Zone Labels */}
                                 {layout.hasWindow && (
@@ -1029,4 +1017,4 @@ export default function TablePicker({
             )}
         </div>
     );
-}
+});

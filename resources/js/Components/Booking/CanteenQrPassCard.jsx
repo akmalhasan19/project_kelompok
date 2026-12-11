@@ -19,9 +19,12 @@ export default function CanteenQrPassCard({ reservation, qrPass }) {
     const [actionError, setActionError] = useState(null);
     const qrSvgRef = useRef(null);
     const copyTimeoutRef = useRef(null);
+    const mountedRef = useRef(true);
 
     useEffect(() => {
+        mountedRef.current = true;
         return () => {
+            mountedRef.current = false;
             if (copyTimeoutRef.current) {
                 window.clearTimeout(copyTimeoutRef.current);
             }
@@ -117,6 +120,11 @@ export default function CanteenQrPassCard({ reservation, qrPass }) {
         const image = new Image();
 
         image.onload = () => {
+            if (!mountedRef.current) {
+                URL.revokeObjectURL(svgUrl);
+                return;
+            }
+
             const canvas = document.createElement('canvas');
             canvas.width = exportSize;
             canvas.height = exportSize;
@@ -136,9 +144,11 @@ export default function CanteenQrPassCard({ reservation, qrPass }) {
 
             canvas.toBlob((blob) => {
                 if (!blob) {
-                    setActionError(
-                        'Gagal membuat PNG. Coba lagi sebentar lagi.',
-                    );
+                    if (mountedRef.current) {
+                        setActionError(
+                            'Gagal membuat PNG. Coba lagi sebentar lagi.',
+                        );
+                    }
                     return;
                 }
 
@@ -155,7 +165,9 @@ export default function CanteenQrPassCard({ reservation, qrPass }) {
 
         image.onerror = () => {
             URL.revokeObjectURL(svgUrl);
-            setActionError('Gagal membuat PNG. Coba lagi sebentar lagi.');
+            if (mountedRef.current) {
+                setActionError('Gagal membuat PNG. Coba lagi sebentar lagi.');
+            }
         };
 
         image.src = svgUrl;

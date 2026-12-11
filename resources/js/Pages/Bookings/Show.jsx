@@ -1,8 +1,13 @@
-import CancelReservationModal from '@/Components/Booking/CancelReservationModal';
-import CanteenQrPassCard from '@/Components/Booking/CanteenQrPassCard';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
+
+const CancelReservationModal = lazy(
+    () => import('@/Components/Booking/CancelReservationModal'),
+);
+const CanteenQrPassCard = lazy(
+    () => import('@/Components/Booking/CanteenQrPassCard'),
+);
 
 const STATUS_BADGE_MAP = {
     pending: {
@@ -128,7 +133,7 @@ export default function BookingShow({
         reservation.status === 'approved' && !reservation.checked_in_at_local;
 
     return (
-        <AppLayout title={`Detail Reservasi ${formattedCode}`}>
+        <>
             <Head title={`Detail Reservasi ${formattedCode}`} />
 
             {/* Breadcrumb */}
@@ -159,7 +164,8 @@ export default function BookingShow({
                 </span>
                 <Link
                     href={route('bookings.index')}
-                    className="transition hover:text-[#1D4ED8]"
+                    prefetch
+                    className="transition-colors hover:text-[#1D4ED8]"
                 >
                     Booking Saya
                 </Link>
@@ -278,7 +284,8 @@ export default function BookingShow({
                         {permissions.can_reschedule && (
                             <Link
                                 href={route('bookings.reschedule', reservation.id)}
-                                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-sm transition hover:bg-slate-50"
+                                prefetch
+                                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-sm transition-colors hover:bg-slate-50"
                             >
                                 <svg
                                     aria-hidden="true"
@@ -629,10 +636,19 @@ export default function BookingShow({
                 {/* Right Column: QR Pass, Riwayat Status & Cover Photo */}
                 <div className="space-y-5">
                     {showQrPass && (
-                        <CanteenQrPassCard
-                            reservation={reservation}
-                            qrPass={reservation.qr_pass}
-                        />
+                        <Suspense
+                            fallback={
+                                <div
+                                    aria-busy="true"
+                                    className="h-80 rounded-2xl border border-[#E2E8F0] bg-white p-6 motion-safe:animate-pulse"
+                                />
+                            }
+                        >
+                            <CanteenQrPassCard
+                                reservation={reservation}
+                                qrPass={reservation.qr_pass}
+                            />
+                        </Suspense>
                     )}
 
                     <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm sm:p-6">
@@ -729,6 +745,8 @@ export default function BookingShow({
                             <img
                                 src={reservation.cover_url}
                                 alt={reservation.resource_name}
+                                loading="lazy"
+                                decoding="async"
                                 className="h-52 w-full object-cover"
                             />
                         ) : (
@@ -780,12 +798,18 @@ export default function BookingShow({
                 </div>
             </div>
 
-            <CancelReservationModal
-                reservation={reservation}
-                show={showCancelModal}
-                isForceCancel={Boolean(permissions.is_force_cancel)}
-                onClose={() => setShowCancelModal(false)}
-            />
-        </AppLayout>
+            {showCancelModal && (
+                <Suspense fallback={null}>
+                    <CancelReservationModal
+                        reservation={reservation}
+                        show={showCancelModal}
+                        isForceCancel={Boolean(permissions.is_force_cancel)}
+                        onClose={() => setShowCancelModal(false)}
+                    />
+                </Suspense>
+            )}
+        </>
     );
 }
+
+BookingShow.layout = renderAppLayout;

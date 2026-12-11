@@ -1,7 +1,10 @@
-import CancelReservationModal from '@/Components/Booking/CancelReservationModal';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { Suspense, lazy, useState } from 'react';
+
+const CancelReservationModal = lazy(
+    () => import('@/Components/Booking/CancelReservationModal'),
+);
 
 const STATUS_BADGE_MAP = {
     pending: {
@@ -83,6 +86,7 @@ function ResourceThumbnail({ item }) {
                     alt={item.resource_name}
                     className="h-full w-full object-cover"
                     loading="lazy"
+                    decoding="async"
                 />
             ) : (
                 <div
@@ -126,7 +130,7 @@ function ResourceThumbnail({ item }) {
             )}
 
             <span
-                className={`absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-sm backdrop-blur-sm ${
+                className={`absolute bottom-2 left-2 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-sm ${
                     isRoom
                         ? 'bg-white/95 text-[#1D4ED8]'
                         : 'bg-[#ECFDF5]/95 text-[#0F766E]'
@@ -261,7 +265,7 @@ export default function BookingsIndex({
     const hasFilter = Boolean(filters.status || filters.from || filters.to);
 
     return (
-        <AppLayout title="Booking Saya">
+        <>
             <Head title="Booking Saya" />
 
             {/* Header */}
@@ -368,8 +372,8 @@ export default function BookingsIndex({
 
                     <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                            className="h-full rounded-full bg-[#1D4ED8] transition-all duration-300"
-                            style={{ width: `${quotaPercent}%` }}
+                            className="h-full w-full origin-left rounded-full bg-[#1D4ED8] transition-transform duration-300 ease-out"
+                            style={{ transform: `scaleX(${quotaPercent / 100})` }}
                         />
                     </div>
                 </div>
@@ -661,7 +665,7 @@ export default function BookingsIndex({
                         return (
                             <article
                                 key={item.id}
-                                className="flex flex-col gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm transition hover:border-slate-300 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+                                className="cv-auto flex flex-col gap-4 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm transition-colors hover:border-slate-300 sm:flex-row sm:items-center sm:justify-between sm:p-5"
                             >
                                 <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row sm:items-center">
                                     <ResourceThumbnail item={item} />
@@ -810,7 +814,8 @@ export default function BookingsIndex({
                                     {item.has_qr_pass && (
                                         <Link
                                             href={route('bookings.show', item.id)}
-                                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-teal-800 sm:flex-none sm:text-sm"
+                                            prefetch
+                                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#0F766E] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 sm:flex-none sm:text-sm"
                                         >
                                             <span>Buka QR Pass</span>
                                         </Link>
@@ -818,7 +823,8 @@ export default function BookingsIndex({
 
                                     <Link
                                         href={route('bookings.show', item.id)}
-                                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] transition hover:bg-slate-50 sm:flex-none sm:text-sm"
+                                        prefetch
+                                        className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#1D4ED8] transition-colors hover:bg-slate-50 sm:flex-none sm:text-sm"
                                     >
                                         <span>Detail →</span>
                                     </Link>
@@ -826,7 +832,8 @@ export default function BookingsIndex({
                                     {item.can_reschedule && (
                                         <Link
                                             href={route('bookings.reschedule', item.id)}
-                                            className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:flex-none sm:text-sm"
+                                            prefetch
+                                            className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition-colors hover:bg-slate-50 sm:flex-none sm:text-sm"
                                         >
                                             Ubah Jadwal
                                         </Link>
@@ -877,12 +884,16 @@ export default function BookingsIndex({
             )}
 
             {cancelTarget && (
-                <CancelReservationModal
-                    reservation={cancelTarget}
-                    show={Boolean(cancelTarget)}
-                    onClose={() => setCancelTarget(null)}
-                />
+                <Suspense fallback={null}>
+                    <CancelReservationModal
+                        reservation={cancelTarget}
+                        show={Boolean(cancelTarget)}
+                        onClose={() => setCancelTarget(null)}
+                    />
+                </Suspense>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+BookingsIndex.layout = renderAppLayout;

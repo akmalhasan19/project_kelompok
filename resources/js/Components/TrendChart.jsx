@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 
 function buildSmoothPath(points) {
     if (points.length === 0) {
@@ -18,11 +18,119 @@ function buildSmoothPath(points) {
     return d;
 }
 
+const SVG_WIDTH = 640;
+const SVG_HEIGHT = 220;
+const LEFT_PAD = 40;
+const RIGHT_PAD = 18;
+const TOP_PAD = 18;
+const BOTTOM_PAD = 30;
+const PLOT_W = SVG_WIDTH - LEFT_PAD - RIGHT_PAD;
+const PLOT_H = SVG_HEIGHT - TOP_PAD - BOTTOM_PAD;
+
+const DualLineStaticLayers = memo(function DualLineStaticLayers({
+    yMax,
+    roomArea,
+    canteenArea,
+    roomLine,
+    canteenLine,
+    data,
+    roomPoints,
+    labelStep,
+}) {
+    return (
+        <>
+            <defs>
+                <linearGradient id="roomAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#1D4ED8" stopOpacity="0.16" />
+                    <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0.0" />
+                </linearGradient>
+                <linearGradient id="canteenAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#059669" stopOpacity="0.14" />
+                    <stop offset="100%" stopColor="#059669" stopOpacity="0.0" />
+                </linearGradient>
+            </defs>
+
+            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+                const y = TOP_PAD + PLOT_H * (1 - ratio);
+                const tickVal = Math.round(yMax * ratio);
+
+                return (
+                    <g key={ratio}>
+                        <line
+                            x1={LEFT_PAD}
+                            x2={SVG_WIDTH - RIGHT_PAD}
+                            y1={y}
+                            y2={y}
+                            stroke="#E2E8F0"
+                            strokeDasharray={ratio === 0 ? '' : '3 3'}
+                        />
+                        <text
+                            x={LEFT_PAD - 8}
+                            y={y + 4}
+                            textAnchor="end"
+                            fontSize="10"
+                            fill="#64748B"
+                        >
+                            {tickVal}
+                        </text>
+                    </g>
+                );
+            })}
+
+            {roomArea && <path d={roomArea} fill="url(#roomAreaGrad)" />}
+            {canteenArea && <path d={canteenArea} fill="url(#canteenAreaGrad)" />}
+
+            {roomLine && (
+                <path
+                    d={roomLine}
+                    fill="none"
+                    stroke="#1D4ED8"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                />
+            )}
+            {canteenLine && (
+                <path
+                    d={canteenLine}
+                    fill="none"
+                    stroke="#059669"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                />
+            )}
+
+            {data.map((item, idx) => {
+                const showLabel =
+                    idx === 0 ||
+                    idx === data.length - 1 ||
+                    idx % labelStep === 0;
+
+                if (!showLabel) {
+                    return null;
+                }
+
+                return (
+                    <text
+                        key={item.date}
+                        x={roomPoints[idx].x}
+                        y={SVG_HEIGHT - 8}
+                        textAnchor="middle"
+                        fontSize="10"
+                        fill="#64748B"
+                    >
+                        {item.label}
+                    </text>
+                );
+            })}
+        </>
+    );
+});
+
 /**
  * Grafik tren reservasi harian: mendukung mode dual-line (`Ruangan` vs `Kantin`)
  * dengan tooltip interaktif serta mode batang (`bar`) dan tabel data aksesibel.
  */
-export default function TrendChart({
+export default memo(function TrendChart({
     data = [],
     title = 'Tren Reservasi Harian',
     periodLabel = '',
@@ -33,54 +141,54 @@ export default function TrendChart({
 
     const isDualLine = mode === 'dual-line';
 
-    const hasData =
-        data.length > 0 &&
-        data.some(
-            (item) =>
-                (item.total ?? 0) > 0 ||
-                (item.room_count ?? 0) > 0 ||
-                (item.canteen_count ?? 0) > 0,
+    const { hasData, maxValue, yMax } = useMemo(() => {
+        const present =
+            data.length > 0 &&
+            data.some(
+                (item) =>
+                    (item.total ?? 0) > 0 ||
+                    (item.room_count ?? 0) > 0 ||
+                    (item.canteen_count ?? 0) > 0,
+            );
+
+        const max = Math.max(
+            1,
+            ...data.map((item) =>
+                isDualLine
+                    ? Math.max(item.room_count ?? 0, item.canteen_count ?? 0)
+                    : Math.max(item.total ?? 0, item.confirmed ?? 0),
+            ),
         );
 
-    const maxValue = Math.max(
-        1,
-        ...data.map((item) =>
-            isDualLine
-                ? Math.max(item.room_count ?? 0, item.canteen_count ?? 0)
-                : Math.max(item.total ?? 0, item.confirmed ?? 0),
-        ),
-    );
+        return {
+            hasData: present,
+            maxValue: max,
+            yMax: Math.max(4, Math.ceil(max / 4) * 4),
+        };
+    }, [data, isDualLine]);
 
-    // Nice rounded Y-axis ceiling (multiple of 4 for clean 4-step ticks)
-    const yMax = Math.max(4, Math.ceil(maxValue / 4) * 4);
+    const dualLineGeometry = useMemo(() => {
+        if (!isDualLine) {
+            return null;
+        }
 
-    if (isDualLine) {
-        const svgWidth = 640;
-        const svgHeight = 220;
-        const leftPad = 40;
-        const rightPad = 18;
-        const topPad = 18;
-        const bottomPad = 30;
-        const plotW = svgWidth - leftPad - rightPad;
-        const plotH = svgHeight - topPad - bottomPad;
-
-        const stepX = data.length > 1 ? plotW / (data.length - 1) : 0;
+        const stepX = data.length > 1 ? PLOT_W / (data.length - 1) : 0;
 
         const roomPoints = data.map((item, idx) => ({
             x:
                 data.length === 1
-                    ? leftPad + plotW / 2
-                    : leftPad + idx * stepX,
-            y: topPad + plotH * (1 - (item.room_count ?? 0) / yMax),
+                    ? LEFT_PAD + PLOT_W / 2
+                    : LEFT_PAD + idx * stepX,
+            y: TOP_PAD + PLOT_H * (1 - (item.room_count ?? 0) / yMax),
             val: item.room_count ?? 0,
         }));
 
         const canteenPoints = data.map((item, idx) => ({
             x:
                 data.length === 1
-                    ? leftPad + plotW / 2
-                    : leftPad + idx * stepX,
-            y: topPad + plotH * (1 - (item.canteen_count ?? 0) / yMax),
+                    ? LEFT_PAD + PLOT_W / 2
+                    : LEFT_PAD + idx * stepX,
+            y: TOP_PAD + PLOT_H * (1 - (item.canteen_count ?? 0) / yMax),
             val: item.canteen_count ?? 0,
         }));
 
@@ -89,20 +197,47 @@ export default function TrendChart({
 
         const roomArea =
             roomPoints.length > 0
-                ? `${roomLine} L ${roomPoints[roomPoints.length - 1].x} ${topPad + plotH} L ${roomPoints[0].x} ${topPad + plotH} Z`
+                ? `${roomLine} L ${roomPoints[roomPoints.length - 1].x} ${TOP_PAD + PLOT_H} L ${roomPoints[0].x} ${TOP_PAD + PLOT_H} Z`
                 : '';
         const canteenArea =
             canteenPoints.length > 0
-                ? `${canteenLine} L ${canteenPoints[canteenPoints.length - 1].x} ${topPad + plotH} L ${canteenPoints[0].x} ${topPad + plotH} Z`
+                ? `${canteenLine} L ${canteenPoints[canteenPoints.length - 1].x} ${TOP_PAD + PLOT_H} L ${canteenPoints[0].x} ${TOP_PAD + PLOT_H} Z`
                 : '';
+
+        const labelStep = Math.max(1, Math.ceil(data.length / 6));
+
+        return {
+            stepX,
+            roomPoints,
+            canteenPoints,
+            roomLine,
+            canteenLine,
+            roomArea,
+            canteenArea,
+            labelStep,
+        };
+    }, [data, isDualLine, yMax]);
+
+    if (isDualLine && dualLineGeometry) {
+        const {
+            stepX,
+            roomPoints,
+            canteenPoints,
+            roomLine,
+            canteenLine,
+            roomArea,
+            canteenArea,
+            labelStep,
+        } = dualLineGeometry;
 
         const activeIndex =
             hoveredIndex !== null && data[hoveredIndex] ? hoveredIndex : null;
         const activePoint = activeIndex !== null ? data[activeIndex] : null;
         const activeX = activeIndex !== null ? roomPoints[activeIndex].x : 0;
-
-        // Show ~6 X-axis labels cleanly
-        const labelStep = Math.max(1, Math.ceil(data.length / 6));
+        const tooltipPercent = Math.min(
+            82,
+            Math.max(18, (activeX / SVG_WIDTH) * 100),
+        );
 
         return (
             <section
@@ -172,32 +307,34 @@ export default function TrendChart({
                         {/* Floating Tooltip */}
                         {activePoint && (
                             <div
-                                className="pointer-events-none absolute top-2 z-10 w-44 -translate-x-1/2 rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs shadow-lg"
+                                className="pointer-events-none absolute left-0 top-2 z-10 w-full will-change-transform"
                                 style={{
-                                    left: `${Math.min(82, Math.max(18, (activeX / svgWidth) * 100))}%`,
+                                    transform: `translate3d(${tooltipPercent}%, 0, 0)`,
                                 }}
                             >
-                                <p className="font-bold text-[#0F172A]">
-                                    {activePoint.date}
-                                </p>
-                                <div className="mt-1.5 space-y-1">
-                                    <div className="flex items-center justify-between">
-                                        <span className="inline-flex items-center gap-1.5 text-[#475569]">
-                                            <span className="h-2 w-2 rounded-full bg-[#1D4ED8]" />
-                                            Ruangan
-                                        </span>
-                                        <span className="font-bold text-[#0F172A]">
-                                            {activePoint.room_count ?? 0}
-                                        </span>
-                                    </div>
-                                    <div className="flex items-center justify-between">
-                                        <span className="inline-flex items-center gap-1.5 text-[#475569]">
-                                            <span className="h-2 w-2 rounded-full bg-[#059669]" />
-                                            Kantin
-                                        </span>
-                                        <span className="font-bold text-[#0F172A]">
-                                            {activePoint.canteen_count ?? 0}
-                                        </span>
+                                <div className="w-44 -translate-x-1/2 rounded-xl border border-[#E2E8F0] bg-white p-3 text-xs shadow-lg">
+                                    <p className="font-bold text-[#0F172A]">
+                                        {activePoint.date}
+                                    </p>
+                                    <div className="mt-1.5 space-y-1">
+                                        <div className="flex items-center justify-between">
+                                            <span className="inline-flex items-center gap-1.5 text-[#475569]">
+                                                <span className="h-2 w-2 rounded-full bg-[#1D4ED8]" />
+                                                Ruangan
+                                            </span>
+                                            <span className="font-bold text-[#0F172A]">
+                                                {activePoint.room_count ?? 0}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <span className="inline-flex items-center gap-1.5 text-[#475569]">
+                                                <span className="h-2 w-2 rounded-full bg-[#059669]" />
+                                                Kantin
+                                            </span>
+                                            <span className="font-bold text-[#0F172A]">
+                                                {activePoint.canteen_count ?? 0}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -206,116 +343,27 @@ export default function TrendChart({
                         <svg
                             role="img"
                             aria-label={`${title}${periodLabel ? ` — ${periodLabel}` : ''}`}
-                            viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
                             className="h-56 w-full"
                             onMouseLeave={() => setHoveredIndex(null)}
                         >
-                            <defs>
-                                <linearGradient
-                                    id="roomAreaGrad"
-                                    x1="0"
-                                    y1="0"
-                                    x2="0"
-                                    y2="1"
-                                >
-                                    <stop
-                                        offset="0%"
-                                        stopColor="#1D4ED8"
-                                        stopOpacity="0.16"
-                                    />
-                                    <stop
-                                        offset="100%"
-                                        stopColor="#1D4ED8"
-                                        stopOpacity="0.0"
-                                    />
-                                </linearGradient>
-                                <linearGradient
-                                    id="canteenAreaGrad"
-                                    x1="0"
-                                    y1="0"
-                                    x2="0"
-                                    y2="1"
-                                >
-                                    <stop
-                                        offset="0%"
-                                        stopColor="#059669"
-                                        stopOpacity="0.14"
-                                    />
-                                    <stop
-                                        offset="100%"
-                                        stopColor="#059669"
-                                        stopOpacity="0.0"
-                                    />
-                                </linearGradient>
-                            </defs>
-
-                            {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                                const y = topPad + plotH * (1 - ratio);
-                                const tickVal = Math.round(yMax * ratio);
-
-                                return (
-                                    <g key={ratio}>
-                                        <line
-                                            x1={leftPad}
-                                            x2={svgWidth - rightPad}
-                                            y1={y}
-                                            y2={y}
-                                            stroke="#E2E8F0"
-                                            strokeDasharray={
-                                                ratio === 0 ? '' : '3 3'
-                                            }
-                                        />
-                                        <text
-                                            x={leftPad - 8}
-                                            y={y + 4}
-                                            textAnchor="end"
-                                            fontSize="10"
-                                            fill="#64748B"
-                                        >
-                                            {tickVal}
-                                        </text>
-                                    </g>
-                                );
-                            })}
-
-                            {roomArea && (
-                                <path
-                                    d={roomArea}
-                                    fill="url(#roomAreaGrad)"
-                                />
-                            )}
-                            {canteenArea && (
-                                <path
-                                    d={canteenArea}
-                                    fill="url(#canteenAreaGrad)"
-                                />
-                            )}
-
-                            {roomLine && (
-                                <path
-                                    d={roomLine}
-                                    fill="none"
-                                    stroke="#1D4ED8"
-                                    strokeWidth="2.5"
-                                    strokeLinecap="round"
-                                />
-                            )}
-                            {canteenLine && (
-                                <path
-                                    d={canteenLine}
-                                    fill="none"
-                                    stroke="#059669"
-                                    strokeWidth="2.5"
-                                    strokeLinecap="round"
-                                />
-                            )}
+                            <DualLineStaticLayers
+                                yMax={yMax}
+                                roomArea={roomArea}
+                                canteenArea={canteenArea}
+                                roomLine={roomLine}
+                                canteenLine={canteenLine}
+                                data={data}
+                                roomPoints={roomPoints}
+                                labelStep={labelStep}
+                            />
 
                             {activeIndex !== null && (
                                 <line
                                     x1={activeX}
                                     x2={activeX}
-                                    y1={topPad}
-                                    y2={topPad + plotH}
+                                    y1={TOP_PAD}
+                                    y2={TOP_PAD + PLOT_H}
                                     stroke="#94A3B8"
                                     strokeDasharray="3 3"
                                 />
@@ -325,10 +373,6 @@ export default function TrendChart({
                                 const rp = roomPoints[idx];
                                 const cp = canteenPoints[idx];
                                 const isActive = activeIndex === idx;
-                                const showLabel =
-                                    idx === 0 ||
-                                    idx === data.length - 1 ||
-                                    idx % labelStep === 0;
 
                                 return (
                                     <g key={item.date}>
@@ -349,26 +393,14 @@ export default function TrendChart({
                                             strokeWidth="1.5"
                                         />
 
-                                        {showLabel && (
-                                            <text
-                                                x={rp.x}
-                                                y={svgHeight - 8}
-                                                textAnchor="middle"
-                                                fontSize="10"
-                                                fill="#64748B"
-                                            >
-                                                {item.label}
-                                            </text>
-                                        )}
-
                                         <rect
                                             x={
                                                 rp.x -
                                                 Math.max(12, stepX / 2)
                                             }
-                                            y={topPad}
+                                            y={TOP_PAD}
                                             width={Math.max(24, stepX)}
-                                            height={plotH}
+                                            height={PLOT_H}
                                             fill="transparent"
                                             className="cursor-pointer"
                                             onMouseEnter={() =>
@@ -627,4 +659,4 @@ export default function TrendChart({
             )}
         </section>
     );
-}
+});

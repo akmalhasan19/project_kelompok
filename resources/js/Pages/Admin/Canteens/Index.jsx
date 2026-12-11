@@ -1,4 +1,4 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 
 export default function AdminCanteensIndex({ canteens }) {
@@ -19,7 +19,7 @@ export default function AdminCanteensIndex({ canteens }) {
     };
 
     return (
-        <AppLayout title="Master Kantin">
+        <>
             <Head title="Master Kantin" />
 
             <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -211,6 +211,8 @@ export default function AdminCanteensIndex({ canteens }) {
                     </ul>
                 </>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+AdminCanteensIndex.layout = renderAppLayout;

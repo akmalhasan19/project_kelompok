@@ -16,4 +16,39 @@ export default defineConfig({
             '@': path.resolve(import.meta.dirname, 'resources/js'),
         },
     },
+    build: {
+        rollupOptions: {
+            output: {
+                manualChunks(id) {
+                    const normalized = id.replace(/\\/g, '/');
+
+                    if (!normalized.includes('/node_modules/')) {
+                        return undefined;
+                    }
+
+                    if (
+                        /\/node_modules\/(react|react-dom|scheduler)\//.test(
+                            normalized,
+                        )
+                    ) {
+                        return 'vendor-react';
+                    }
+
+                    if (normalized.includes('/node_modules/@inertiajs/')) {
+                        return 'vendor-inertia';
+                    }
+
+                    if (normalized.includes('/node_modules/html5-qrcode/')) {
+                        return 'vendor-qr-scanner';
+                    }
+
+                    if (normalized.includes('/node_modules/qrcode.react/')) {
+                        return 'vendor-qr-render';
+                    }
+
+                    return undefined;
+                },
+            },
+        },
+    },
 });

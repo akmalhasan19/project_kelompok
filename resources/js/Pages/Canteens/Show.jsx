@@ -1,7 +1,7 @@
 import TablePicker from '@/Components/Booking/TablePicker';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 
 export default function CanteenShow({ canteen }) {
     const hasSlots = canteen.slots.length > 0;
@@ -28,13 +28,18 @@ export default function CanteenShow({ canteen }) {
         [canteen.tables, highlightedTableId],
     );
 
+    const handleSelectTable = useCallback(
+        (table) => setHighlightedTableId(table.id),
+        [],
+    );
+
     const bookingHref = route('bookings.create', {
         resource_type: 'table_slot',
         canteen_id: canteen.id,
     });
 
     return (
-        <AppLayout title={canteen.name}>
+        <>
             <Head title={canteen.name} />
 
             {/* Breadcrumb */}
@@ -131,7 +136,8 @@ export default function CanteenShow({ canteen }) {
                 {hasSlots && hasTables && (
                     <Link
                         href={bookingHref}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#115E59]"
+                        prefetch
+                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#115E59]"
                     >
                         <svg
                             aria-hidden="true"
@@ -213,7 +219,7 @@ export default function CanteenShow({ canteen }) {
                     tables={previewTables}
                     participants={1}
                     selectedTableId={highlightedTableId}
-                    onSelectTable={(table) => setHighlightedTableId(table.id)}
+                    onSelectTable={handleSelectTable}
                     emptyTitle="Belum ada meja aktif"
                     emptyDescription="Admin belum menambahkan meja aktif untuk kantin ini."
                 />
@@ -296,7 +302,8 @@ export default function CanteenShow({ canteen }) {
                         {hasSlots && hasTables && (
                             <Link
                                 href={bookingHref}
-                                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#115E59]"
+                                prefetch
+                                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-4 py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-[#115E59]"
                             >
                                 <span>Pilih Slot &amp; Booking Meja</span>
                             </Link>
@@ -322,6 +329,8 @@ export default function CanteenShow({ canteen }) {
                     </section>
                 </aside>
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+CanteenShow.layout = renderAppLayout;

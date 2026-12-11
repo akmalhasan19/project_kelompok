@@ -1,18 +1,23 @@
 import { Transition } from '@headlessui/react';
 import { Link } from '@inertiajs/react';
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const DropDownContext = createContext();
 
 const Dropdown = ({ children }) => {
     const [open, setOpen] = useState(false);
 
-    const toggleOpen = () => {
+    const toggleOpen = useCallback(() => {
         setOpen((previousState) => !previousState);
-    };
+    }, []);
+
+    const contextValue = useMemo(
+        () => ({ open, setOpen, toggleOpen }),
+        [open, toggleOpen],
+    );
 
     return (
-        <DropDownContext.Provider value={{ open, setOpen, toggleOpen }}>
+        <DropDownContext.Provider value={contextValue}>
             <div className="relative">{children}</div>
         </DropDownContext.Provider>
     );
@@ -61,10 +66,10 @@ const Content = ({
         <>
             <Transition
                 show={open}
-                enter="transition ease-out duration-200"
+                enter="transition-[opacity,transform] ease-out duration-150"
                 enterFrom="opacity-0 scale-95"
                 enterTo="opacity-100 scale-100"
-                leave="transition ease-in duration-75"
+                leave="transition-[opacity,transform] ease-in duration-75"
                 leaveFrom="opacity-100 scale-100"
                 leaveTo="opacity-0 scale-95"
             >

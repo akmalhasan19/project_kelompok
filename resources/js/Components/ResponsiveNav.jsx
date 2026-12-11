@@ -1,6 +1,6 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import { Link, usePage } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 function NavIcon({ path, className = 'h-5 w-5' }) {
     return (
@@ -25,7 +25,7 @@ function NavIcon({ path, className = 'h-5 w-5' }) {
  * - Bottom navigation bar satu tangan pada mobile (< 768 px).
  * - Drawer menu sekunder mobile dengan dukungan ESC dan focus return.
  */
-export function DesktopSidebar({
+export const DesktopSidebar = memo(function DesktopSidebar({
     user,
     isAdmin,
     canApprove,
@@ -165,6 +165,7 @@ export function DesktopSidebar({
                     <Link
                         key={item.href}
                         href={item.href}
+                        prefetch
                         aria-current={active ? 'page' : undefined}
                         className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
                             active
@@ -224,9 +225,13 @@ export function DesktopSidebar({
             </nav>
         </aside>
     );
-}
+});
 
-export function MobileBottomNav({ user, onOpenMenu, mobileMenuOpen }) {
+export const MobileBottomNav = memo(function MobileBottomNav({
+    user,
+    onOpenMenu,
+    mobileMenuOpen,
+}) {
     const items = [
         {
             label: 'Beranda',
@@ -259,14 +264,15 @@ export function MobileBottomNav({ user, onOpenMenu, mobileMenuOpen }) {
     return (
         <nav
             aria-label="Navigasi bawah mobile"
-            className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E8F0] bg-white/95 backdrop-blur md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 transform-gpu border-t border-[#E2E8F0] bg-white/95 backdrop-blur-sm md:hidden"
         >
             <div className="grid grid-cols-5">
                 {items.map((item) => (
                     <Link
                         key={item.label}
                         href={item.href}
-                        className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition hover:text-[#1D4ED8]"
+                        prefetch
+                        className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition-colors hover:text-[#1D4ED8]"
                     >
                         <NavIcon path={item.icon} className="h-5 w-5" />
                         <span className="truncate">{item.label}</span>
@@ -292,9 +298,9 @@ export function MobileBottomNav({ user, onOpenMenu, mobileMenuOpen }) {
             </div>
         </nav>
     );
-}
+});
 
-export function MobileDrawer({
+export const MobileDrawer = memo(function MobileDrawer({
     open,
     onClose,
     user,
@@ -304,6 +310,11 @@ export function MobileDrawer({
     unreadNotificationsCount = 0,
 }) {
     const drawerRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         if (!open) {
@@ -312,13 +323,13 @@ export function MobileDrawer({
 
         const handleEsc = (event) => {
             if (event.key === 'Escape') {
-                onClose();
+                onCloseRef.current?.();
             }
         };
 
         document.addEventListener('keydown', handleEsc);
         return () => document.removeEventListener('keydown', handleEsc);
-    }, [open, onClose]);
+    }, [open]);
 
     if (!open) {
         return null;
@@ -490,4 +501,4 @@ export function MobileDrawer({
             </div>
         </div>
     );
-}
+});

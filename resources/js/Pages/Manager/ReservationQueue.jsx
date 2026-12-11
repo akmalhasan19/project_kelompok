@@ -1,7 +1,7 @@
 import BadgeStatus from '@/Components/BadgeStatus';
 import InputError from '@/Components/InputError';
 import Modal from '@/Components/Modal';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -72,7 +72,7 @@ export default function ReservationQueue({
     const links = reservations?.links ?? [];
 
     return (
-        <AppLayout title="Antrean Approval Manager">
+        <>
             <Head title="Antrean Approval Manager" />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -217,7 +217,7 @@ export default function ReservationQueue({
                     {items.map((item) => (
                         <article
                             key={item.id}
-                            className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
+                            className="cv-auto rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
                         >
                             <div className="flex flex-wrap items-start justify-between gap-4">
                                 <div>
@@ -391,6 +391,8 @@ export default function ReservationQueue({
                     </div>
                 </form>
             </Modal>
-        </AppLayout>
+        </>
     );
 }
+
+ReservationQueue.layout = renderAppLayout;

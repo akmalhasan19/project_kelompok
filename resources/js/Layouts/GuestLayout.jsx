@@ -1,19 +1,21 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
+
+const PREVIEW_TABLES = [
+    { code: 'M1', available: true },
+    { code: 'M2', available: false },
+    { code: 'M3', available: true, highlighted: true },
+    { code: 'M4', available: true },
+    { code: 'M5', available: false },
+    { code: 'M6', available: true },
+    { code: 'M7', available: true },
+    { code: 'M8', available: false },
+    { code: 'M9', available: false },
+    { code: 'M10', available: true },
+];
 
 export default function GuestLayout({ children }) {
-    const previewTables = [
-        { code: 'M1', available: true },
-        { code: 'M2', available: false },
-        { code: 'M3', available: true, highlighted: true },
-        { code: 'M4', available: true },
-        { code: 'M5', available: false },
-        { code: 'M6', available: true },
-        { code: 'M7', available: true },
-        { code: 'M8', available: false },
-        { code: 'M9', available: false },
-        { code: 'M10', available: true },
-    ];
+    const { component } = usePage();
 
     return (
         <div className="flex min-h-screen bg-white text-[#0F172A]">
@@ -22,7 +24,8 @@ export default function GuestLayout({ children }) {
                 {/* Back to Home */}
                 <Link
                     href="/"
-                    className="absolute left-6 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-semibold text-[#475569] shadow-sm transition hover:border-[#BFDBFE] hover:text-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 sm:left-12 lg:left-16"
+                    prefetch
+                    className="absolute left-6 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-semibold text-[#475569] shadow-sm transition-colors hover:border-[#BFDBFE] hover:text-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 sm:left-12 lg:left-16"
                 >
                     <svg
                         aria-hidden="true"
@@ -54,7 +57,9 @@ export default function GuestLayout({ children }) {
                         </span>
                     </Link>
 
-                    <div className="mt-8">{children}</div>
+                    <div key={component} className="mt-8 animate-page-enter">
+                        {children}
+                    </div>
                 </div>
 
                 {/* Subtle Campus Building Vector at Bottom-Left */}
@@ -62,6 +67,7 @@ export default function GuestLayout({ children }) {
                     src="/houses_vector.webp"
                     alt=""
                     aria-hidden="true"
+                    decoding="async"
                     className="pointer-events-none absolute bottom-0 left-0 w-[28rem] max-w-[95%] select-none object-contain object-bottom opacity-75"
                 />
             </div>
@@ -91,23 +97,32 @@ export default function GuestLayout({ children }) {
                     src="/gedung_hr_suparsono_transparan.webp"
                     alt=""
                     aria-hidden="true"
+                    decoding="async"
                     className="pointer-events-none absolute bottom-0 right-0 z-0 h-[58%] w-[92%] select-none object-cover object-bottom"
                 />
 
-                {/* Decorative Background Glows */}
+                {/* Decorative Background Glows (radial gradient — zero blur filter pass) */}
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full bg-white/10 blur-3xl"
+                    style={{
+                        background:
+                            'radial-gradient(circle, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 70%)',
+                    }}
+                    className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full"
                 />
                 <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-sky-300/20 blur-3xl"
+                    style={{
+                        background:
+                            'radial-gradient(circle, rgba(125,211,252,0.28) 0%, rgba(125,211,252,0) 70%)',
+                    }}
+                    className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full"
                 />
 
                 <div className="relative z-10 w-full max-w-xl">
                     {/* Top Floating Status Pill */}
                     <div className="mb-6 flex justify-end">
-                        <div className="inline-flex items-center gap-2.5 rounded-full bg-white/95 px-4 py-2 text-xs font-semibold text-[#0F172A] shadow-xl backdrop-blur">
+                        <div className="inline-flex items-center gap-2.5 rounded-full bg-white/95 px-4 py-2 text-xs font-semibold text-[#0F172A] shadow-xl">
                             <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#10B981] text-white">
                                 <svg
                                     aria-hidden="true"
@@ -127,7 +142,7 @@ export default function GuestLayout({ children }) {
                     </div>
 
                     {/* Center Tilted Canteen Floor Plan Preview Card */}
-                    <div className="-rotate-1 rounded-3xl border border-white/40 bg-white/95 p-5 shadow-2xl backdrop-blur">
+                    <div className="-rotate-1 rounded-3xl border border-white/40 bg-white/95 p-5 shadow-2xl">
                         <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
                             <div className="flex items-center gap-2">
                                 <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[#1D4ED8]">
@@ -184,7 +199,7 @@ export default function GuestLayout({ children }) {
                             </div>
 
                             <div className="grid flex-1 grid-cols-5 gap-2.5 rounded-2xl bg-[#F8FAFC] p-3">
-                                {previewTables.map((table) => (
+                                {PREVIEW_TABLES.map((table) => (
                                     <div
                                         key={table.code}
                                         className={`relative flex h-11 items-center justify-center rounded-xl border text-[11px] font-bold transition ${
@@ -209,7 +224,7 @@ export default function GuestLayout({ children }) {
 
                     {/* Bottom-Right Floating Reservation Card */}
                     <div className="mt-5 flex justify-end">
-                        <div className="flex w-full max-w-md items-center justify-between gap-4 rounded-2xl border border-white/40 bg-white/95 p-3.5 shadow-2xl backdrop-blur">
+                        <div className="flex w-full max-w-md items-center justify-between gap-4 rounded-2xl border border-white/40 bg-white/95 p-3.5 shadow-2xl">
                             <div className="flex items-center gap-3.5">
                                 <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-slate-200 via-blue-50 to-slate-100 text-[#1D4ED8]/50">
                                     <svg
@@ -249,4 +264,8 @@ export default function GuestLayout({ children }) {
             </div>
         </div>
     );
+}
+
+export function renderGuestLayout(page) {
+    return <GuestLayout>{page}</GuestLayout>;
 }

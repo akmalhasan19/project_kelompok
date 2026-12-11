@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 
 const VARIANT_CONFIG = {
     success: {
@@ -34,7 +34,7 @@ const VARIANT_CONFIG = {
 /**
  * Notifikasi toast aksesibel dengan ikon + teks, auto-dismiss kecuali error penting.
  */
-export default function Toast({
+export default memo(function Toast({
     variant = 'info',
     message = '',
     onDismiss,
@@ -118,4 +118,4 @@ export default function Toast({
             </button>
         </div>
     );
-}
+});

@@ -1,5 +1,5 @@
 import TrendChart from '@/Components/TrendChart';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 
 function getInitial(name = '') {
@@ -79,7 +79,7 @@ export default function AdminDashboard({
     ];
 
     return (
-        <AppLayout title="Ringkasan Sistem & Laporan">
+        <>
             <Head title="Ringkasan Sistem & Laporan" />
 
             {/* Header */}
@@ -329,6 +329,8 @@ export default function AdminDashboard({
                                                 <img
                                                     src={item.cover_url}
                                                     alt={item.facility_name}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className="h-full w-full object-cover"
                                                 />
                                             ) : (
@@ -396,7 +398,8 @@ export default function AdminDashboard({
 
                     <Link
                         href={route('admin.audit-logs.index')}
-                        className="text-xs font-semibold text-[#1D4ED8] transition hover:text-[#1E40AF] sm:text-sm"
+                        prefetch
+                        className="text-xs font-semibold text-[#1D4ED8] transition-colors hover:text-[#1E40AF] sm:text-sm"
                     >
                         Lihat Semua →
                     </Link>
@@ -460,6 +463,8 @@ export default function AdminDashboard({
                     </div>
                 )}
             </section>
-        </AppLayout>
+        </>
     );
 }
+
+AdminDashboard.layout = renderAppLayout;

@@ -54,6 +54,11 @@ export function useFocusTrap(
     { onClose, lockScroll = true } = {},
 ) {
     const previouslyFocusedRef = useRef(null);
+    const onCloseRef = useRef(onClose);
+
+    useEffect(() => {
+        onCloseRef.current = onClose;
+    }, [onClose]);
 
     useEffect(() => {
         if (!isOpen) {
@@ -83,8 +88,8 @@ export function useFocusTrap(
         function handleKeyDown(event) {
             if (event.key === 'Escape') {
                 event.preventDefault();
-                if (typeof onClose === 'function') {
-                    onClose();
+                if (typeof onCloseRef.current === 'function') {
+                    onCloseRef.current();
                 }
                 return;
             }
@@ -128,5 +133,5 @@ export function useFocusTrap(
                 previouslyFocusedRef.current.focus();
             }
         };
-    }, [isOpen, containerRef, onClose, lockScroll]);
+    }, [isOpen, containerRef, lockScroll]);
 }

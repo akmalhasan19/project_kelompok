@@ -1,4 +1,4 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
 const statusTone = {
@@ -111,7 +111,7 @@ export default function Dashboard({
     };
 
     return (
-        <AppLayout title="Dashboard">
+        <>
             <Head title="Dashboard" />
 
             <section className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-sm">
@@ -143,7 +143,8 @@ export default function Dashboard({
                             href={route('bookings.create', {
                                 resource_type: 'interval',
                             })}
-                            className="rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
+                            prefetch
+                            className="rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1E40AF]"
                         >
                             + Booking Ruangan
                         </Link>
@@ -151,7 +152,8 @@ export default function Dashboard({
                             href={route('bookings.create', {
                                 resource_type: 'table_slot',
                             })}
-                            className="rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+                            prefetch
+                            className="rounded-xl bg-[#0F766E] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800"
                         >
                             + Booking Kantin
                         </Link>
@@ -171,12 +173,12 @@ export default function Dashboard({
                     </div>
                     <div className="mt-4 h-2.5 w-full overflow-hidden rounded-full bg-slate-100">
                         <div
-                            className={`h-full rounded-full transition-all ${
+                            className={`h-full w-full origin-left rounded-full transition-transform duration-300 ease-out ${
                                 quota.weekly_active_count >= quota.weekly_quota_limit
                                     ? 'bg-amber-500'
                                     : 'bg-[#1D4ED8]'
                             }`}
-                            style={{ width: `${quotaPercent}%` }}
+                            style={{ transform: `scaleX(${quotaPercent / 100})` }}
                         />
                     </div>
                     <p className="mt-3 text-sm text-[#475569]">
@@ -489,6 +491,7 @@ export default function Dashboard({
                         </div>
                         <Link
                             href={card.href}
+                            prefetch
                             className="mt-4 inline-flex items-center text-sm font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
                         >
                             {card.cta}
@@ -526,6 +529,8 @@ export default function Dashboard({
                     </Link>
                 </div>
             </section>
-        </AppLayout>
+        </>
     );
 }
+
+Dashboard.layout = renderAppLayout;

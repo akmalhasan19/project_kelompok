@@ -1,5 +1,5 @@
 import PrimaryButton from '@/Components/PrimaryButton';
-import GuestLayout from '@/Layouts/GuestLayout';
+import { renderGuestLayout } from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -18,15 +18,24 @@ export default function VerifyEmail({ status }) {
     };
 
     useEffect(() => {
+        let closeTimer = null;
+        let redirectTimer = null;
+        let activeController = null;
+        let unmounted = false;
+
         const finish = () => {
-            if (handled.current) {
+            if (handled.current || unmounted) {
                 return;
             }
 
             handled.current = true;
             setIsVerified(true);
 
-            window.setTimeout(() => {
+            closeTimer = window.setTimeout(() => {
+                if (unmounted) {
+                    return;
+                }
+
                 try {
                     // Tab ini dibuka dari tautan email, jadi sebagian besar
                     // browser menolak menutupnya lewat script.
@@ -35,8 +44,10 @@ export default function VerifyEmail({ status }) {
                     // Diabaikan, kita pakai jalur pengalihan di bawah.
                 }
 
-                window.setTimeout(() => {
-                    window.location.replace(route('dashboard'));
+                redirectTimer = window.setTimeout(() => {
+                    if (!unmounted) {
+                        window.location.replace(route('dashboard'));
+                    }
                 }, 250);
             }, 800);
         };
@@ -54,17 +65,22 @@ export default function VerifyEmail({ status }) {
 
         // Cadangan untuk kasus email diverifikasi dari browser/perangkat lain.
         const checkStatus = async () => {
-            if (document.hidden) {
+            if (document.hidden || handled.current || unmounted) {
                 return;
             }
+
+            activeController?.abort();
+            const controller = new AbortController();
+            activeController = controller;
 
             try {
                 const response = await fetch(route('verification.status'), {
                     headers: { Accept: 'application/json' },
                     credentials: 'same-origin',
+                    signal: controller.signal,
                 });
 
-                if (!response.ok) {
+                if (!response.ok || unmounted) {
                     return;
                 }
 
@@ -74,7 +90,7 @@ export default function VerifyEmail({ status }) {
                     finish();
                 }
             } catch {
-                // Abaikan, percobaan berikutnya akan mengulang.
+                // Abaikan (termasuk AbortError), percobaan berikutnya akan mengulang.
             }
         };
 
@@ -89,7 +105,15 @@ export default function VerifyEmail({ status }) {
         document.addEventListener('visibilitychange', handleVisibilityChange);
 
         return () => {
+            unmounted = true;
             window.clearInterval(timer);
+            if (closeTimer) {
+                window.clearTimeout(closeTimer);
+            }
+            if (redirectTimer) {
+                window.clearTimeout(redirectTimer);
+            }
+            activeController?.abort();
             document.removeEventListener(
                 'visibilitychange',
                 handleVisibilityChange,
@@ -102,7 +126,7 @@ export default function VerifyEmail({ status }) {
     }, []);
 
     return (
-        <GuestLayout>
+        <>
             <Head title="Verifikasi Email" />
 
             <div className="mb-4 text-sm text-gray-600">
@@ -155,6 +179,8 @@ export default function VerifyEmail({ status }) {
                     </Link>
                 </div>
             </form>
-        </GuestLayout>
+        </>
     );
 }
+
+VerifyEmail.layout = renderGuestLayout;

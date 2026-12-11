@@ -1,9 +1,16 @@
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
-import useAvailability from '@/Hooks/useAvailability';
+import useAvailability, { prefetchAvailability } from '@/Hooks/useAvailability';
 import { useFocusFirstError } from '@/Hooks/useFocus';
 import { Link, useForm } from '@inertiajs/react';
-import { useMemo, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+
+const ID_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
 
 function formatCompactMinutes(minutes) {
     const value = Number(minutes) || 0;
@@ -56,12 +63,7 @@ function formatIndonesianDate(isoDate) {
     }
     const [year, month, day] = parts;
     const date = new Date(year, month - 1, day);
-    return new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(date);
+    return ID_DATE_FORMATTER.format(date);
 }
 
 export default function BookingWizard({
@@ -191,27 +193,45 @@ export default function BookingWizard({
         );
     };
 
-    const handleSelectDate = (nextDate) => {
-        if (!nextDate) {
-            return;
-        }
-        setData((prev) => ({
-            ...prev,
-            service_date: nextDate,
-            starts_at: '',
-            ends_at: '',
-        }));
-        clearErrors('booking', 'service_date', 'starts_at', 'ends_at');
-    };
+    const handleSelectDate = useCallback(
+        (nextDate) => {
+            if (!nextDate) {
+                return;
+            }
+            setData((prev) => ({
+                ...prev,
+                service_date: nextDate,
+                starts_at: '',
+                ends_at: '',
+            }));
+            clearErrors('booking', 'service_date', 'starts_at', 'ends_at');
+        },
+        [setData, clearErrors],
+    );
 
-    const handleSelectSlot = (slot) => {
-        setData((prev) => ({
-            ...prev,
-            starts_at: slot.local_start,
-            ends_at: slot.local_end,
-        }));
-        clearErrors('booking', 'starts_at', 'ends_at');
-    };
+    const handleSelectSlot = useCallback(
+        (slot) => {
+            setData((prev) => ({
+                ...prev,
+                starts_at: slot.local_start,
+                ends_at: slot.local_end,
+            }));
+            clearErrors('booking', 'starts_at', 'ends_at');
+        },
+        [setData, clearErrors],
+    );
+
+    const handlePrefetchDate = useCallback(
+        (targetDate) => {
+            prefetchAvailability({
+                resourceType: 'interval',
+                resourceId: data.resource_id,
+                date: targetDate,
+                participants: data.participant_count || 1,
+            });
+        },
+        [data.resource_id, data.participant_count],
+    );
 
     const handleParticipantsChange = (nextCount) => {
         const clamped = Math.min(
@@ -275,7 +295,7 @@ export default function BookingWizard({
                     {/* Left Visual / Room Selector Panel */}
                     <div className="flex h-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-[#1E3A8A] via-[#1D4ED8] to-[#2563EB] p-5 text-white">
                         <div className="flex items-start justify-between gap-3">
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white backdrop-blur-sm">
+                            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white">
                                 <svg
                                     aria-hidden="true"
                                     className="h-3.5 w-3.5"
@@ -318,7 +338,7 @@ export default function BookingWizard({
                                     onChange={(e) =>
                                         handleSelectFacility(e.target.value)
                                     }
-                                    className="w-full appearance-none rounded-xl border border-white/25 bg-white/10 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-white backdrop-blur-sm transition focus:border-white focus:bg-white/20 focus:outline-none focus:ring-0"
+                                    className="w-full appearance-none rounded-xl border border-white/25 bg-white/10 py-2.5 pl-3.5 pr-9 text-sm font-semibold text-white transition-colors focus:border-white focus:bg-white/20 focus:outline-none focus:ring-0"
                                 >
                                     {facilities.map((facility) => (
                                         <option
@@ -640,6 +660,7 @@ export default function BookingWizard({
                             onRetry={availability.refresh}
                             serviceDate={data.service_date}
                             onSelectDate={handleSelectDate}
+                            onPrefetchDate={handlePrefetchDate}
                             bufferMinutes={rules.buffer_minutes ?? 15}
                             minDurationMinutes={minDurationMinutes}
                             maxDurationMinutes={

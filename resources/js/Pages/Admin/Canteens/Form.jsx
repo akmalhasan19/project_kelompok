@@ -1,5 +1,5 @@
 import InputError from '@/Components/InputError';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import CanteenSlots from './Partials/CanteenSlots';
 import CanteenTables from './Partials/CanteenTables';
@@ -40,7 +40,7 @@ export default function CanteenForm({
     };
 
     return (
-        <AppLayout title={isEdit ? 'Edit Kantin' : 'Kantin Baru'}>
+        <>
             <Head title={isEdit ? 'Edit Kantin' : 'Kantin Baru'} />
 
             <div className="mb-4">
@@ -335,6 +335,8 @@ export default function CanteenForm({
                     />
                 </div>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+CanteenForm.layout = renderAppLayout;

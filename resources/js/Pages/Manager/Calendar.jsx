@@ -1,7 +1,7 @@
 import BadgeStatus from '@/Components/BadgeStatus';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 function eventColors(item) {
     if (item.kind === 'blackout') {
@@ -46,10 +46,24 @@ export default function ManagerCalendar({
         }
     };
 
-    const allEvents = [...blackouts, ...reservations, ...canteenSlots];
+    const eventsByDate = useMemo(() => {
+        const map = new Map();
+        const combined = [...blackouts, ...reservations, ...canteenSlots];
+
+        for (const event of combined) {
+            const list = map.get(event.date);
+            if (list) {
+                list.push(event);
+            } else {
+                map.set(event.date, [event]);
+            }
+        }
+
+        return map;
+    }, [blackouts, reservations, canteenSlots]);
 
     return (
-        <AppLayout title="Kalender Fasilitas Manager">
+        <>
             <Head title="Kalender Fasilitas Manager" />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -132,9 +146,7 @@ export default function ManagerCalendar({
             <div className="mt-5 grid gap-6 lg:grid-cols-[1.8fr_1fr]">
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-7">
                     {days.map((day) => {
-                        const dayItems = allEvents.filter(
-                            (event) => event.date === day.date,
-                        );
+                        const dayItems = eventsByDate.get(day.date) ?? [];
 
                         return (
                             <section
@@ -249,6 +261,8 @@ export default function ManagerCalendar({
                     )}
                 </aside>
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+ManagerCalendar.layout = renderAppLayout;

@@ -2,9 +2,16 @@ import SlotPicker from '@/Components/Booking/SlotPicker';
 import TablePicker from '@/Components/Booking/TablePicker';
 import InputError from '@/Components/InputError';
 import useAvailability from '@/Hooks/useAvailability';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+
+const ID_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+});
 
 function formatIndonesianDate(isoDate) {
     if (!isoDate) {
@@ -16,12 +23,7 @@ function formatIndonesianDate(isoDate) {
     }
     const [year, month, day] = parts;
     const date = new Date(year, month - 1, day);
-    return new Intl.DateTimeFormat('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-    }).format(date);
+    return ID_DATE_FORMATTER.format(date);
 }
 
 export default function CreateCanteen({
@@ -163,19 +165,25 @@ export default function CreateCanteen({
         clearErrors('booking', 'resource_id', 'slot_count');
     };
 
-    const handleSelectSlot = (slot) => {
-        setData((prev) => ({
-            ...prev,
-            time_slot_id: slot.time_slot_id,
-            resource_id: '',
-        }));
-        clearErrors('booking', 'time_slot_id', 'resource_id');
-    };
+    const handleSelectSlot = useCallback(
+        (slot) => {
+            setData((prev) => ({
+                ...prev,
+                time_slot_id: slot.time_slot_id,
+                resource_id: '',
+            }));
+            clearErrors('booking', 'time_slot_id', 'resource_id');
+        },
+        [setData, clearErrors],
+    );
 
-    const handleSelectTable = (table) => {
-        setData('resource_id', table.id);
-        clearErrors('booking', 'resource_id');
-    };
+    const handleSelectTable = useCallback(
+        (table) => {
+            setData('resource_id', table.id);
+            clearErrors('booking', 'resource_id');
+        },
+        [setData, clearErrors],
+    );
 
     const handleSubmit = (event) => {
         event.preventDefault();
@@ -205,7 +213,7 @@ export default function CreateCanteen({
         !processing;
 
     return (
-        <AppLayout title="Booking Meja Kantin">
+        <>
             <Head title="Booking Meja Kantin" />
 
             {/* Breadcrumb */}
@@ -925,6 +933,8 @@ export default function CreateCanteen({
                     </div>
                 </form>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+CreateCanteen.layout = renderAppLayout;

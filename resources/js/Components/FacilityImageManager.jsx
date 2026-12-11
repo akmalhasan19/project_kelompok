@@ -1,6 +1,6 @@
 import InputError from '@/Components/InputError';
 import { router, useForm } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_SIZE = 2 * 1024 * 1024;
@@ -9,6 +9,14 @@ export default function FacilityImageManager({ facilityId, images }) {
     const fileInput = useRef(null);
     const [preview, setPreview] = useState(null);
     const [clientError, setClientError] = useState(null);
+
+    useEffect(() => {
+        return () => {
+            if (preview) {
+                URL.revokeObjectURL(preview);
+            }
+        };
+    }, [preview]);
 
     const { data, setData, post, processing, errors, reset } = useForm({
         image: null,
@@ -223,6 +231,8 @@ function ImageCard({ facilityId, image, index, total, onMove }) {
                 <img
                     src={image.url}
                     alt={image.alt_text ?? 'Gambar fasilitas'}
+                    loading="lazy"
+                    decoding="async"
                     className="h-36 w-full object-cover"
                 />
                 {image.is_cover && (

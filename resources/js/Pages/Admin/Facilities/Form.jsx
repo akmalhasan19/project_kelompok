@@ -1,6 +1,6 @@
 import FacilityImageManager from '@/Components/FacilityImageManager';
 import InputError from '@/Components/InputError';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import BlackoutManager from './Partials/BlackoutManager';
 import OperatingHoursForm from './Partials/OperatingHoursForm';
@@ -116,7 +116,7 @@ export default function FacilityForm({
     };
 
     return (
-        <AppLayout title={isEdit ? 'Edit Fasilitas' : 'Fasilitas Baru'}>
+        <>
             <Head title={isEdit ? 'Edit Fasilitas' : 'Fasilitas Baru'} />
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -434,6 +434,8 @@ export default function FacilityForm({
                     />
                 </div>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+FacilityForm.layout = renderAppLayout;

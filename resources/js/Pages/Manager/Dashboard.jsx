@@ -1,5 +1,5 @@
 import BadgeStatus from '@/Components/BadgeStatus';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 
 export default function ManagerDashboard({
@@ -32,7 +32,7 @@ export default function ManagerDashboard({
     ];
 
     return (
-        <AppLayout title="Dashboard Manager">
+        <>
             <Head title="Dashboard Manager" />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -52,19 +52,22 @@ export default function ManagerDashboard({
                 <div className="flex flex-wrap gap-2">
                     <Link
                         href={route('manager.reservations.index')}
-                        className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
+                        prefetch
+                        className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#1E40AF]"
                     >
                         Antrean Approval
                     </Link>
                     <Link
                         href={route('manager.calendar.index')}
-                        className="rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800"
+                        prefetch
+                        className="rounded-lg bg-[#0F766E] px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800"
                     >
                         Kalender Mingguan
                     </Link>
                     <Link
                         href={route('manager.blackouts.index')}
-                        className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50"
+                        prefetch
+                        className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-slate-50"
                     >
                         Kelola Blackout
                     </Link>
@@ -193,6 +196,8 @@ export default function ManagerDashboard({
                     )}
                 </section>
             </div>
-        </AppLayout>
+        </>
     );
 }
+
+ManagerDashboard.layout = renderAppLayout;

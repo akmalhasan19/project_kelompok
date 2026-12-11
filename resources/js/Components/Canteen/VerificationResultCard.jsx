@@ -1,3 +1,5 @@
+import { memo } from 'react';
+
 const CHECK_IN_METHOD_LABELS = {
     qr_scan: 'Scan QR',
     manual_code: 'Kode Manual / PIN',
@@ -84,7 +86,7 @@ function ShieldAlertIcon({ className = 'h-5 w-5' }) {
  * untuk bukti pemilik meja sah yang aktif (sengketa meja), kuning untuk
  * terlalu awal/salah kantin, dan merah untuk kode tidak valid/kedaluwarsa.
  */
-export default function VerificationResultCard({
+export default memo(function VerificationResultCard({
     verification,
     confirmation = null,
     onConfirmCheckIn,
@@ -299,4 +301,4 @@ export default function VerificationResultCard({
             ) : null}
         </section>
     );
-}
+});

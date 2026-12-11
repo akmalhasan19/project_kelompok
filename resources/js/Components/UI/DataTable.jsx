@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { memo } from 'react';
 import Button from './Button';
 import EmptyState from './EmptyState';
 
@@ -6,7 +7,7 @@ import EmptyState from './EmptyState';
  * Tabel data responsif dengan state loading skeleton, error + retry, empty state,
  * pagination server-side, dan transformasi otomatis ke card list pada mobile (< 768 px).
  */
-export default function DataTable({
+export default memo(function DataTable({
     columns = [],
     rows = [],
     keyField = 'id',
@@ -89,7 +90,7 @@ export default function DataTable({
                     return (
                         <article
                             key={rowKey}
-                            className="rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-xs shadow-tokenSm"
+                            className="cv-auto rounded-xl border border-[#E2E8F0] bg-white p-3.5 text-xs shadow-tokenSm"
                         >
                             <dl className="space-y-2">
                                 {columns.map((column) => (
@@ -136,7 +137,7 @@ export default function DataTable({
                         {rows.map((row, rowIndex) => (
                             <tr
                                 key={row[keyField] ?? rowIndex}
-                                className="hover:bg-slate-50/70"
+                                className="cv-auto hover:bg-slate-50/70"
                             >
                                 {columns.map((column) => (
                                     <td
@@ -166,6 +167,7 @@ export default function DataTable({
                             <Link
                                 key={idx}
                                 href={link.url}
+                                prefetch
                                 preserveScroll
                                 aria-current={link.active ? 'page' : undefined}
                                 className={`inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
@@ -192,4 +194,4 @@ export default function DataTable({
             )}
         </div>
     );
-}
+});

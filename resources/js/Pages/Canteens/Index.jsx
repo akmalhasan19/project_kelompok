@@ -1,4 +1,4 @@
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
@@ -29,7 +29,7 @@ export default function CanteenCatalog({ canteens }) {
     }, [canteens, query]);
 
     return (
-        <AppLayout title="Katalog Kantin">
+        <>
             <Head title="Katalog Kantin" />
 
             {/* Hero Banner */}
@@ -62,7 +62,8 @@ export default function CanteenCatalog({ canteens }) {
                     <div className="grid shrink-0 grid-cols-2 rounded-xl bg-[#F1F5F9] p-1">
                         <Link
                             href={route('facilities.index')}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-[#475569] transition hover:text-[#0F172A]"
+                            prefetch
+                            className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-[#475569] transition-colors hover:text-[#0F172A]"
                         >
                             <svg
                                 aria-hidden="true"
@@ -198,10 +199,11 @@ export default function CanteenCatalog({ canteens }) {
                     {filteredCanteens.map((canteen) => (
                         <li
                             key={canteen.id}
-                            className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition hover:-translate-y-0.5 hover:shadow-tokenMd"
+                            className="cv-card group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_rgba(15,23,42,0.04)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-tokenMd"
                         >
                             <Link
                                 href={route('canteens.show', canteen.id)}
+                                prefetch
                                 className="relative flex h-36 w-full flex-col items-center justify-center bg-gradient-to-br from-[#0F766E] via-[#0D9488] to-[#14B8A6] text-white"
                             >
                                 <svg
@@ -223,12 +225,12 @@ export default function CanteenCatalog({ canteens }) {
                                 </span>
 
                                 {canteen.location && (
-                                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm backdrop-blur-sm">
+                                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
                                         {canteen.location}
                                     </span>
                                 )}
 
-                                <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm backdrop-blur-sm">
+                                <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
                                     <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                                     Auto-Approve
                                 </span>
@@ -291,7 +293,8 @@ export default function CanteenCatalog({ canteens }) {
                                             resource_type: 'table_slot',
                                             canteen_id: canteen.id,
                                         })}
-                                        className="flex-1 rounded-xl bg-[#0F766E] px-4 py-2.5 text-center text-xs font-bold text-white shadow-sm transition hover:bg-[#115E59]"
+                                        prefetch
+                                        className="flex-1 rounded-xl bg-[#0F766E] px-4 py-2.5 text-center text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#115E59]"
                                     >
                                         Booking Meja →
                                     </Link>
@@ -300,7 +303,8 @@ export default function CanteenCatalog({ canteens }) {
                                             'canteens.show',
                                             canteen.id,
                                         )}
-                                        className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] px-3.5 py-2.5 text-center text-xs font-bold text-[#0F766E] transition hover:bg-[#CCFBF1]"
+                                        prefetch
+                                        className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] px-3.5 py-2.5 text-center text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#CCFBF1]"
                                     >
                                         Denah
                                     </Link>
@@ -310,6 +314,8 @@ export default function CanteenCatalog({ canteens }) {
                     ))}
                 </ul>
             )}
-        </AppLayout>
+        </>
     );
 }
+
+CanteenCatalog.layout = renderAppLayout;

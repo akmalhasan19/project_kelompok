@@ -2,7 +2,7 @@ import BadgeStatus from '@/Components/UI/BadgeStatus';
 import DataTable from '@/Components/UI/DataTable';
 import TrendChart from '@/Components/TrendChart';
 import { useFocusFirstError } from '@/Hooks/useFocus';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -65,7 +65,7 @@ export default function AdminReports({
     const rows = reservations.data ?? [];
 
     return (
-        <AppLayout title="Laporan Reservasi">
+        <>
             <Head title="Laporan Reservasi" />
 
             <div className="flex flex-wrap items-start justify-between gap-4">
@@ -473,6 +473,8 @@ export default function AdminReports({
                     />
                 </div>
             </section>
-        </AppLayout>
+        </>
     );
 }
+
+AdminReports.layout = renderAppLayout;

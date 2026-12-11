@@ -1,5 +1,5 @@
 import BookingWizard from '@/Components/Booking/BookingWizard';
-import AppLayout from '@/Layouts/AppLayout';
+import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 
 export default function CreateRoom({
@@ -20,7 +20,7 @@ export default function CreateRoom({
         null;
 
     return (
-        <AppLayout title="Booking Ruangan">
+        <>
             <Head title="Booking Ruangan" />
 
             {/* Breadcrumb */}
@@ -102,6 +102,8 @@ export default function CreateRoom({
                 initialAvailability={initialAvailability}
                 defaultContact={defaultContact}
             />
-        </AppLayout>
+        </>
     );
 }
+
+CreateRoom.layout = renderAppLayout;

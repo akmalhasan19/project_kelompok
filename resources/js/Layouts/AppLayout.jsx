@@ -5,8 +5,8 @@ import {
     MobileDrawer,
 } from '@/Components/ResponsiveNav';
 import Toast from '@/Components/UI/Toast';
-import { Head, Link, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 function getInitials(name = '') {
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -20,11 +20,24 @@ function getInitials(name = '') {
 }
 
 export default function AppLayout({ title, children }) {
-    const { url, props } = usePage();
+    const { url, component, props } = usePage();
     const { auth, flash, unreadNotificationsCount = 0 } = props;
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const userMenuRef = useRef(null);
+
+    const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+    const toggleMobileMenu = useCallback(
+        () => setMobileMenuOpen((open) => !open),
+        [],
+    );
+
+    useEffect(() => {
+        return router.on('start', () => {
+            setUserMenuOpen(false);
+            setMobileMenuOpen(false);
+        });
+    }, []);
 
     const user = auth?.user ?? null;
     const roles = user?.roles ?? [];
@@ -93,12 +106,13 @@ export default function AppLayout({ title, children }) {
                 Lewati ke konten utama
             </a>
 
-            <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur">
+            <header className="sticky top-0 z-30 transform-gpu border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
                 <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
                     <div className="flex h-full items-center gap-8">
                         <Link
                             href="/"
-                            className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0F172A] transition hover:opacity-90"
+                            prefetch
+                            className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0F172A] transition-opacity hover:opacity-90"
                         >
                             <ApplicationLogo
                                 alt=""
@@ -116,6 +130,7 @@ export default function AppLayout({ title, children }) {
                         >
                             <Link
                                 href="/"
+                                prefetch
                                 aria-current={isHomeActive ? 'page' : undefined}
                                 className={`relative inline-flex h-full items-center gap-2 px-3.5 text-sm font-semibold transition ${
                                     isHomeActive
@@ -143,6 +158,7 @@ export default function AppLayout({ title, children }) {
 
                             <Link
                                 href={route('facilities.index')}
+                                prefetch
                                 aria-current={
                                     isFacilitiesActive ? 'page' : undefined
                                 }
@@ -175,6 +191,7 @@ export default function AppLayout({ title, children }) {
 
                             <Link
                                 href={route('canteens.index')}
+                                prefetch
                                 aria-current={
                                     isCanteenActive ? 'page' : undefined
                                 }
@@ -207,6 +224,7 @@ export default function AppLayout({ title, children }) {
                             {user && (
                                 <Link
                                     href={route('bookings.index')}
+                                    prefetch
                                     aria-current={
                                         isBookingsActive ? 'page' : undefined
                                     }
@@ -248,6 +266,7 @@ export default function AppLayout({ title, children }) {
                             {canVerifyCanteen && (
                                 <Link
                                     href={route('canteen.scanner.index')}
+                                    prefetch
                                     aria-current={
                                         isCanteenScannerActive
                                             ? 'page'
@@ -281,6 +300,7 @@ export default function AppLayout({ title, children }) {
                             {canApprove && (
                                 <Link
                                     href={route('manager.index')}
+                                    prefetch
                                     className={`relative inline-flex h-full items-center px-3 text-sm font-semibold transition ${
                                         url.startsWith('/manager')
                                             ? 'text-[#1D4ED8]'
@@ -297,6 +317,7 @@ export default function AppLayout({ title, children }) {
                             {isAdmin && (
                                 <Link
                                     href={route('admin.index')}
+                                    prefetch
                                     className={`relative inline-flex h-full items-center px-3 text-sm font-semibold transition ${
                                         url.startsWith('/admin')
                                             ? 'text-[#1D4ED8]'
@@ -317,6 +338,7 @@ export default function AppLayout({ title, children }) {
                             <>
                                 <Link
                                     href={route('notifications.index')}
+                                    prefetch
                                     aria-label={
                                         unreadNotificationsCount > 0
                                             ? `Notifikasi (${unreadNotificationsCount} belum dibaca)`
@@ -356,6 +378,7 @@ export default function AppLayout({ title, children }) {
                                             <img
                                                 src={user.avatar_url}
                                                 alt=""
+                                                decoding="async"
                                                 className="h-9 w-9 rounded-full object-cover shadow-sm ring-2 ring-white"
                                             />
                                         ) : (
@@ -396,6 +419,7 @@ export default function AppLayout({ title, children }) {
                                             <div className="py-1">
                                                 <Link
                                                     href={route('dashboard')}
+                                                    prefetch
                                                     role="menuitem"
                                                     onClick={() =>
                                                         setUserMenuOpen(false)
@@ -406,6 +430,7 @@ export default function AppLayout({ title, children }) {
                                                 </Link>
                                                 <Link
                                                     href={route('bookings.index')}
+                                                    prefetch
                                                     role="menuitem"
                                                     onClick={() =>
                                                         setUserMenuOpen(false)
@@ -432,6 +457,7 @@ export default function AppLayout({ title, children }) {
                                                 )}
                                                 <Link
                                                     href={route('profile.edit')}
+                                                    prefetch
                                                     role="menuitem"
                                                     onClick={() =>
                                                         setUserMenuOpen(false)
@@ -496,12 +522,14 @@ export default function AppLayout({ title, children }) {
                             <>
                                 <Link
                                     href={route('login')}
+                                    prefetch
                                     className="rounded-lg px-3.5 py-2 text-sm font-semibold text-[#475569] transition hover:bg-slate-100 hover:text-[#0F172A]"
                                 >
                                     Masuk
                                 </Link>
                                 <Link
                                     href={route('register')}
+                                    prefetch
                                     className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
                                 >
                                     Daftar
@@ -538,7 +566,7 @@ export default function AppLayout({ title, children }) {
 
                         <button
                             type="button"
-                            onClick={() => setMobileMenuOpen((open) => !open)}
+                            onClick={toggleMobileMenu}
                             aria-expanded={mobileMenuOpen}
                             aria-controls="mobile-nav"
                             aria-label="Toggle navigasi"
@@ -572,7 +600,7 @@ export default function AppLayout({ title, children }) {
 
                 <MobileDrawer
                     open={mobileMenuOpen}
-                    onClose={() => setMobileMenuOpen(false)}
+                    onClose={closeMobileMenu}
                     user={user}
                     isAdmin={isAdmin}
                     canApprove={canApprove}
@@ -622,7 +650,9 @@ export default function AppLayout({ title, children }) {
                         tabIndex={-1}
                         className="w-full min-w-0 flex-1 px-4 py-6 pb-24 focus:outline-none sm:px-6 md:pb-8 lg:px-8"
                     >
-                        {children}
+                        <div key={component} className="animate-page-enter">
+                            {children}
+                        </div>
                     </main>
                 </div>
             </div>
@@ -640,8 +670,12 @@ export default function AppLayout({ title, children }) {
             <MobileBottomNav
                 user={user}
                 mobileMenuOpen={mobileMenuOpen}
-                onOpenMenu={() => setMobileMenuOpen((open) => !open)}
+                onOpenMenu={toggleMobileMenu}
             />
         </div>
     );
+}
+
+export function renderAppLayout(page) {
+    return <AppLayout>{page}</AppLayout>;
 }

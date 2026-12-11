@@ -1,6 +1,6 @@
 import InputError from '@/Components/InputError';
 import { useFocusFirstError } from '@/Hooks/useFocus';
-import GuestLayout from '@/Layouts/GuestLayout';
+import { renderGuestLayout } from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -41,7 +41,7 @@ export default function Register() {
     };
 
     return (
-        <GuestLayout>
+        <>
             <Head title="Daftar" />
 
             <h1 className="text-2xl font-bold tracking-tight text-[#0F172A] sm:text-[28px]">
@@ -350,11 +350,14 @@ export default function Register() {
                 Sudah punya akun?{' '}
                 <Link
                     href={route('login')}
+                    prefetch
                     className="font-semibold text-[#1D4ED8] transition hover:text-[#1E40AF] hover:underline"
                 >
                     Masuk sekarang
                 </Link>
             </p>
-        </GuestLayout>
+        </>
     );
 }
+
+Register.layout = renderGuestLayout;

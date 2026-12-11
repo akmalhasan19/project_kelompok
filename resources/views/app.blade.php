@@ -9,10 +9,6 @@
         <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}?v=2">
         <link rel="shortcut icon" href="{{ asset('favicon.ico') }}?v=2">
 
-        <!-- Fonts -->
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
         <!-- Scripts -->
         @routes
         @viteReactRefresh

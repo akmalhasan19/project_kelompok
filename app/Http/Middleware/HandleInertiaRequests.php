@@ -9,6 +9,8 @@ use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
 {
+    private static bool $notificationsTableChecked = false;
+
     /**
      * The root template that is loaded on the first page visit.
      *
@@ -57,7 +59,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'warning' => fn () => $request->session()->get('warning'),
             ],
-            'unreadNotificationsCount' => fn () => $user && Schema::hasTable('notifications')
+            'unreadNotificationsCount' => fn () => $user && $this->hasNotificationsTable()
                 ? Notification::query()->where('user_id', $user->getKey())->unread()->count()
                 : 0,
             'app' => [
@@ -66,5 +68,20 @@ class HandleInertiaRequests extends Middleware
                 'locale' => config('app.locale'),
             ],
         ];
+    }
+
+    private function hasNotificationsTable(): bool
+    {
+        if (self::$notificationsTableChecked) {
+            return true;
+        }
+
+        if (Schema::hasTable('notifications')) {
+            self::$notificationsTableChecked = true;
+
+            return true;
+        }
+
+        return false;
     }
 }
