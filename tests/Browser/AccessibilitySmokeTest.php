@@ -109,8 +109,8 @@ test('design system UI components and accessibility primitives are present and p
 
     $timeGrid = (string) file_get_contents(base_path('resources/js/Components/Booking/TimeGrid.jsx'));
     expect($timeGrid)
-        ->toContain('grid-cols-1')
-        ->toContain('min-h-[52px]')
+        ->toContain('grid-cols-[92px_minmax(0,1fr)_minmax(0,1fr)]')
+        ->toContain('h-11')
         ->toContain('ArrowRight');
 
     $dataTable = (string) file_get_contents(base_path('resources/js/Components/UI/DataTable.jsx'));

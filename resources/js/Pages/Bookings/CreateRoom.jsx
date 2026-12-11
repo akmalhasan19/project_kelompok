@@ -6,6 +6,9 @@ export default function CreateRoom({
     facilities,
     selectedFacilityId,
     initialDate,
+    initialStartsAt = null,
+    initialEndsAt = null,
+    initialParticipants = null,
     initialAvailability,
     defaultContact,
 }) {
@@ -93,6 +96,9 @@ export default function CreateRoom({
                 facilities={facilities}
                 selectedFacilityId={selectedFacilityId}
                 initialDate={initialDate}
+                initialStartsAt={initialStartsAt}
+                initialEndsAt={initialEndsAt}
+                initialParticipants={initialParticipants}
                 initialAvailability={initialAvailability}
                 defaultContact={defaultContact}
             />

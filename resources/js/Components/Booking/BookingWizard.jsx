@@ -68,6 +68,9 @@ export default function BookingWizard({
     facilities = [],
     selectedFacilityId = null,
     initialDate = '',
+    initialStartsAt = '',
+    initialEndsAt = '',
+    initialParticipants = null,
     initialAvailability = null,
     defaultContact = { name: '', phone: '' },
 }) {
@@ -82,14 +85,25 @@ export default function BookingWizard({
     const initialMinParticipants =
         initialFacility?.rules?.min_participants ??
         minParticipantsForCapacity(initialFacility?.capacity ?? 1);
+    const initialMaxParticipants = initialFacility?.capacity ?? initialMinParticipants;
+    const initialParticipantCount =
+        initialParticipants === null || initialParticipants === undefined
+            ? initialMinParticipants
+            : Math.max(
+                  initialMinParticipants,
+                  Math.min(
+                      Number(initialParticipants) || initialMinParticipants,
+                      initialMaxParticipants,
+                  ),
+              );
 
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         resource_type: 'interval',
         resource_id: selectedFacilityId ?? facilities[0]?.id ?? '',
         service_date: initialDate,
-        starts_at: '',
-        ends_at: '',
-        participant_count: initialMinParticipants,
+        starts_at: initialStartsAt ?? '',
+        ends_at: initialEndsAt ?? '',
+        participant_count: initialParticipantCount,
         purpose: '',
         contact_name: defaultContact.name ?? '',
         contact_phone: defaultContact.phone ?? '',

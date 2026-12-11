@@ -211,11 +211,15 @@ class BookingController extends Controller
         /** @var Facility|null $selected */
         $selected = $facilities->firstWhere('id', $requestedId) ?? $facilities->first();
 
+        $initialStartsAt = $this->validTimeFilter($request->query('starts_at'));
+        $initialEndsAt = $this->validTimeFilter($request->query('ends_at'));
+        $initialParticipants = $this->validParticipantsFilter($request->query('participants'));
+
         $initialAvailability = $selected instanceof Facility
             ? $availability->forFacility(
                 $selected,
                 $serviceDate,
-                BookingRulesDto::minParticipantsForCapacity((int) $selected->capacity),
+                $initialParticipants ?? BookingRulesDto::minParticipantsForCapacity((int) $selected->capacity),
                 $request->user(),
             )
             : null;
@@ -227,6 +231,9 @@ class BookingController extends Controller
                 ->all(),
             'selectedFacilityId' => $selected?->getKey(),
             'initialDate' => $serviceDate,
+            'initialStartsAt' => $initialStartsAt,
+            'initialEndsAt' => $initialEndsAt,
+            'initialParticipants' => $initialParticipants,
             'initialAvailability' => $initialAvailability,
             'defaultContact' => [
                 'name' => $request->user()->name,
@@ -697,6 +704,36 @@ class BookingController extends Controller
         } catch (Throwable) {
             return null;
         }
+    }
+
+    /**
+     * Filter jam lokal `H:i` yang sah atau null.
+     */
+    private function validTimeFilter(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value)) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Filter jumlah peserta 1-1000 yang sah atau null.
+     */
+    private function validParticipantsFilter(mixed $value): ?int
+    {
+        if (! is_string($value) && ! is_int($value)) {
+            return null;
+        }
+
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+
+        if ($parsed === false || $parsed < 1 || $parsed > 1000) {
+            return null;
+        }
+
+        return (int) $parsed;
     }
 
     /**

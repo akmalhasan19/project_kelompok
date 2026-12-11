@@ -4,6 +4,7 @@ use App\Exceptions\BookingConflictException;
 use App\Exceptions\ReservationTransitionException;
 use App\Http\Middleware\EnsureFacilityScope;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\ThrottleFacilitySearch;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Bootstrap\HandleExceptions;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -75,6 +76,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             'role' => RoleMiddleware::class,
             'permission' => PermissionMiddleware::class,
             'facility.scope' => EnsureFacilityScope::class,
+            'facility-search.throttle' => ThrottleFacilitySearch::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

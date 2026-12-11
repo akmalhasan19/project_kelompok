@@ -56,7 +56,9 @@ Route::get('/', function (CatalogCacheService $catalogCache) {
     ]);
 })->name('home');
 
-Route::get('/facilities', [FacilityController::class, 'index'])->name('facilities.index');
+Route::get('/facilities', [FacilityController::class, 'index'])
+    ->middleware('facility-search.throttle')
+    ->name('facilities.index');
 Route::get('/facilities/{facility}', [FacilityController::class, 'show'])
     ->whereNumber('facility')
     ->name('facilities.show');

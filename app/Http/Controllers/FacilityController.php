@@ -5,25 +5,40 @@ namespace App\Http\Controllers;
 use App\Models\Facility;
 use App\Models\FacilityImage;
 use App\Models\OperatingHour;
+use App\Services\Availability\AvailabilityService;
 use App\Services\CatalogCacheService;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Throwable;
 
 class FacilityController extends Controller
 {
+    private const LOCAL_TIMEZONE = 'Asia/Jakarta';
+
     /**
      * Katalog fasilitas publik.
      */
-    public function index(Request $request, CatalogCacheService $catalogCache): Response
-    {
+    public function index(
+        Request $request,
+        CatalogCacheService $catalogCache,
+        AvailabilityService $availability,
+    ): Response {
         $filters = [
             'q' => trim((string) $request->input('q', '')),
             'type' => (string) $request->input('type', ''),
             'building' => (string) $request->input('building', ''),
             'capacity' => (string) $request->input('capacity', ''),
+            'date' => (string) $request->input('date', ''),
+            'starts_at' => (string) $request->input('starts_at', ''),
+            'ends_at' => (string) $request->input('ends_at', ''),
+            'participants' => (string) $request->input('participants', ''),
         ];
+
+        $search = $this->searchWindow($request);
+        $window = $search['window'];
 
         $query = Facility::query()
             ->active()
@@ -49,25 +64,57 @@ class FacilityController extends Controller
             $query->where('capacity', '>=', (int) $filters['capacity']);
         }
 
-        $facilities = $query
-            ->orderBy('name')
-            ->paginate(9)
-            ->withQueryString()
-            ->through(fn (Facility $facility): array => [
-                'id' => $facility->id,
-                'code' => $facility->code,
-                'name' => $facility->name,
-                'description' => $facility->description,
-                'capacity' => $facility->capacity,
-                'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType->requires_approval ?? true),
-                'building' => $facility->building?->only(['code', 'name']),
-                'type' => $facility->facilityType?->only(['name', 'slug']),
-                'cover_url' => $facility->coverImage?->publicUrl(),
-            ]);
+        $availabilityProps = null;
+
+        if ($window === null) {
+            $facilities = $query
+                ->orderBy('name')
+                ->paginate(9)
+                ->withQueryString()
+                ->through(fn (Facility $facility): array => $this->facilityCardPayload($facility));
+
+            if ($search['attempted']) {
+                $availabilityProps = ['invalid' => true];
+            }
+        } else {
+            $candidates = $query
+                ->where('capacity', '>=', $window['participants'])
+                ->where('capacity', '<=', $window['participants'] * 5)
+                ->orderBy('name')
+                ->get();
+
+            $result = $availability->searchAvailableFacilities(
+                $candidates,
+                $window['date'],
+                $window['starts_at'],
+                $window['ends_at'],
+                $window['participants'],
+                $request->user(),
+            );
+
+            $facilities = Facility::query()
+                ->active()
+                ->with(['building:id,code,name', 'facilityType:id,name,slug,requires_approval', 'coverImage'])
+                ->whereIn('id', $result['available_ids'])
+                ->orderBy('name')
+                ->paginate(9)
+                ->withQueryString()
+                ->through(fn (Facility $facility): array => $this->facilityCardPayload($facility));
+
+            $availabilityProps = [
+                'date' => $window['date'],
+                'starts_at' => $window['starts_at'],
+                'ends_at' => $window['ends_at'],
+                'participants' => $window['participants'],
+                'total_candidates' => $result['total_candidates'],
+                'available_count' => $result['available_count'],
+            ];
+        }
 
         return Inertia::render('Facilities/Index', [
             'facilities' => $facilities,
             'filters' => $filters,
+            'availability' => $availabilityProps,
             'buildings' => $catalogCache->activeBuildings(),
             'types' => $catalogCache->activeFacilityTypes(),
             'canteens' => $catalogCache->activeCanteenCatalog(),
@@ -111,5 +158,121 @@ class FacilityController extends Controller
                 'hours' => $hours,
             ],
         ]);
+    }
+
+    /**
+     * Payload kartu fasilitas pada katalog.
+     *
+     * @return array{
+     *     id: int,
+     *     code: string,
+     *     name: string,
+     *     description: string|null,
+     *     capacity: int,
+     *     requires_approval: bool,
+     *     building: array{code: string, name: string}|null,
+     *     type: array{name: string, slug: string}|null,
+     *     cover_url: string|null
+     * }
+     */
+    private function facilityCardPayload(Facility $facility): array
+    {
+        return [
+            'id' => $facility->id,
+            'code' => $facility->code,
+            'name' => $facility->name,
+            'description' => $facility->description,
+            'capacity' => $facility->capacity,
+            'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType->requires_approval ?? true),
+            'building' => $facility->building?->only(['code', 'name']),
+            'type' => $facility->facilityType?->only(['name', 'slug']),
+            'cover_url' => $facility->coverImage?->publicUrl(),
+        ];
+    }
+
+    /**
+     * Parse dan validasi window pencarian dari query string.
+     *
+     * @return array{
+     *     attempted: bool,
+     *     window: array{date: string, starts_at: string, ends_at: string, participants: int}|null
+     * }
+     */
+    private function searchWindow(Request $request): array
+    {
+        $attempted = $request->filled('date')
+            || $request->filled('starts_at')
+            || $request->filled('ends_at')
+            || $request->filled('participants');
+
+        if (! $attempted) {
+            return ['attempted' => false, 'window' => null];
+        }
+
+        $date = $this->validDateFilter($request->input('date'));
+        $startsAt = $this->validTimeFilter($request->input('starts_at'));
+        $endsAt = $this->validTimeFilter($request->input('ends_at'));
+        $participants = $this->validParticipantsFilter($request->input('participants'));
+
+        if ($date === null || $startsAt === null || $endsAt === null || $participants === null
+            || strcmp($endsAt, $startsAt) <= 0) {
+            return ['attempted' => true, 'window' => null];
+        }
+
+        return [
+            'attempted' => true,
+            'window' => [
+                'date' => $date,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+                'participants' => $participants,
+            ],
+        ];
+    }
+
+    /**
+     * Filter tanggal YYYY-MM-DD yang sah atau null.
+     */
+    private function validDateFilter(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+
+        try {
+            $parsed = CarbonImmutable::createFromFormat('Y-m-d', $value, self::LOCAL_TIMEZONE);
+
+            return $parsed instanceof CarbonImmutable && $parsed->format('Y-m-d') === $value ? $value : null;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Filter jam lokal `H:i` yang sah atau null.
+     */
+    private function validTimeFilter(mixed $value): ?string
+    {
+        if (! is_string($value) || ! preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $value)) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
+     * Filter jumlah peserta integer 1-1000 yang sah atau null.
+     */
+    private function validParticipantsFilter(mixed $value): ?int
+    {
+        if (is_int($value)) {
+            $parsed = $value;
+        } elseif (is_string($value) && $value !== '' && ctype_digit($value)) {
+            $parsed = (int) $value;
+        } else {
+            return null;
+        }
+
+        return $parsed >= 1 && $parsed <= 1000 ? $parsed : null;
     }
 }

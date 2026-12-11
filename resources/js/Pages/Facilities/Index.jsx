@@ -82,19 +82,40 @@ function TypeIcon({ slug = '', className = 'h-3.5 w-3.5' }) {
     );
 }
 
+function formatIndonesianDate(isoDate) {
+    const parts = (isoDate ?? '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(Number.isNaN)) {
+        return isoDate ?? '';
+    }
+    const [year, month, day] = parts;
+    return new Intl.DateTimeFormat('id-ID', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(year, month - 1, day));
+}
+
 export default function FacilityCatalog({
     facilities,
     filters,
     buildings = [],
     types = [],
     canteens = [],
+    availability = null,
 }) {
     const [values, setValues] = useState({
         q: filters.q ?? '',
         type: filters.type ?? '',
         building: filters.building ?? '',
         capacity: filters.capacity ?? '',
+        date: filters.date ?? '',
+        starts_at: filters.starts_at ?? '',
+        ends_at: filters.ends_at ?? '',
+        participants: filters.participants ?? '',
     });
+    const isSearchMode = Boolean(availability && !availability.invalid);
+    const isInvalidWindow = Boolean(availability?.invalid);
     const [sortBy, setSortBy] = useState('default');
 
     const submitFilters = (nextValues) => {
@@ -120,14 +141,30 @@ export default function FacilityCatalog({
     };
 
     const resetFilters = () => {
-        const empty = { q: '', type: '', building: '', capacity: '' };
+        const empty = {
+            q: '',
+            type: '',
+            building: '',
+            capacity: '',
+            date: '',
+            starts_at: '',
+            ends_at: '',
+            participants: '',
+        };
         setValues(empty);
         setSortBy('default');
         router.get(route('facilities.index'), {}, { replace: true });
     };
 
     const hasActiveFilters = Boolean(
-        values.q || values.type || values.building || values.capacity,
+        values.q ||
+            values.type ||
+            values.building ||
+            values.capacity ||
+            values.date ||
+            values.starts_at ||
+            values.ends_at ||
+            values.participants,
     );
 
     const sortedItems = useMemo(() => {
@@ -174,7 +211,7 @@ export default function FacilityCatalog({
 
                 <form
                     onSubmit={applyFilters}
-                    className="mt-5 flex flex-col gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-[0_10px_28px_rgba(15,23,42,0.08)] lg:flex-row lg:items-center"
+                    className="mt-5 flex flex-col gap-2 rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-[0_10px_28px_rgba(15,23,42,0.08)] lg:flex-row lg:flex-wrap lg:items-center"
                 >
                     {/* Segmented Mode Switcher */}
                     <div className="grid shrink-0 grid-cols-2 rounded-xl bg-[#F1F5F9] p-1">
@@ -358,6 +395,63 @@ export default function FacilityCatalog({
                             <span>Cari</span>
                         </button>
                     </div>
+
+                    {/* Availability Window */}
+                    <div className="grid w-full basis-full grid-cols-2 gap-2 border-t border-[#E2E8F0] pt-2 sm:grid-cols-4">
+                        {[
+                            {
+                                id: 'catalog-date',
+                                key: 'date',
+                                label: 'Tanggal',
+                                type: 'date',
+                            },
+                            {
+                                id: 'catalog-starts-at',
+                                key: 'starts_at',
+                                label: 'Mulai',
+                                type: 'time',
+                            },
+                            {
+                                id: 'catalog-ends-at',
+                                key: 'ends_at',
+                                label: 'Selesai',
+                                type: 'time',
+                            },
+                            {
+                                id: 'catalog-participants',
+                                key: 'participants',
+                                label: 'Peserta',
+                                type: 'number',
+                                placeholder: 'Jumlah peserta',
+                            },
+                        ].map((field) => (
+                            <div
+                                key={field.id}
+                                className="flex flex-col gap-0.5 rounded-xl border border-[#E2E8F0] px-3 py-1.5"
+                            >
+                                <label
+                                    htmlFor={field.id}
+                                    className="text-[11px] font-bold text-[#64748B]"
+                                >
+                                    {field.label}
+                                </label>
+                                <input
+                                    id={field.id}
+                                    type={field.type}
+                                    min={field.type === 'number' ? 1 : undefined}
+                                    value={values[field.key]}
+                                    onChange={(event) =>
+                                        setValues({
+                                            ...values,
+                                            [field.key]: event.target.value,
+                                        })
+                                    }
+                                    placeholder={field.placeholder}
+                                    className="w-full border-0 bg-transparent p-0 text-xs font-semibold text-[#334155] placeholder:text-[#64748B] focus:outline-none focus:ring-0"
+                                />
+                            </div>
+                        ))}
+                    </div>
                 </form>
             </section>
 
@@ -455,6 +549,29 @@ export default function FacilityCatalog({
                 </div>
             </section>
 
+            {isInvalidWindow && (
+                <p
+                    role="status"
+                    className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-800"
+                >
+                    Lengkapi tanggal, jam mulai/selesai yang valid, dan jumlah
+                    peserta untuk mencari ketersediaan.
+                </p>
+            )}
+
+            {isSearchMode && (
+                <p
+                    role="status"
+                    className="mt-6 rounded-xl border border-[#BFDBFE] bg-[#EFF6FF] px-4 py-3 text-xs font-semibold text-[#1E3A8A]"
+                >
+                    {availability.available_count} dari{' '}
+                    {availability.total_candidates} ruangan tersedia ·{' '}
+                    {formatIndonesianDate(availability.date)}{' '}
+                    {availability.starts_at}–{availability.ends_at} WIB · untuk{' '}
+                    {availability.participants} peserta
+                </p>
+            )}
+
             {/* Facility Grid */}
             {sortedItems.length === 0 ? (
                 <div className="mt-6 rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-10 text-center">
@@ -462,8 +579,9 @@ export default function FacilityCatalog({
                         Fasilitas tidak ditemukan
                     </p>
                     <p className="mt-1 text-sm text-[#64748B]">
-                        Coba kata kunci lain atau reset filter untuk melihat
-                        semua fasilitas aktif.
+                        {isSearchMode
+                            ? 'Tidak ada ruangan yang tersedia pada tanggal dan jam tersebut. Coba jam lain atau reset filter.'
+                            : 'Coba kata kunci lain atau reset filter untuk melihat semua fasilitas aktif.'}
                     </p>
                     <button
                         type="button"
@@ -523,7 +641,9 @@ export default function FacilityCatalog({
 
                                     <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm backdrop-blur-sm">
                                         <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                                        Tersedia
+                                        {isSearchMode
+                                            ? 'Tersedia pada jam ini'
+                                            : 'Tersedia'}
                                     </span>
                                 </Link>
 
@@ -595,13 +715,33 @@ export default function FacilityCatalog({
 
                                     <div className="mt-auto pt-4">
                                         <Link
-                                            href={route(
-                                                'facilities.show',
-                                                facility.id,
-                                            )}
+                                            href={
+                                                isSearchMode
+                                                    ? route('bookings.create', {
+                                                          resource_type:
+                                                              'interval',
+                                                          facility_id:
+                                                              facility.id,
+                                                          date: availability.date,
+                                                          starts_at:
+                                                              availability.starts_at,
+                                                          ends_at:
+                                                              availability.ends_at,
+                                                          participants:
+                                                              availability.participants,
+                                                      })
+                                                    : route(
+                                                          'facilities.show',
+                                                          facility.id,
+                                                      )
+                                            }
                                             className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-white px-4 py-2.5 text-xs font-bold text-[#1D4ED8] transition hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white"
                                         >
-                                            <span>Cek Jadwal</span>
+                                            <span>
+                                                {isSearchMode
+                                                    ? 'Booking Ruangan Ini'
+                                                    : 'Cek Jadwal'}
+                                            </span>
                                             <span aria-hidden="true">→</span>
                                         </Link>
                                     </div>

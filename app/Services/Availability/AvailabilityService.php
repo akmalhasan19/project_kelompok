@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\Availability\Strategies\IntervalBookingStrategy;
 use App\Services\Availability\Strategies\SlotAvailabilityQuery;
 use App\Services\Availability\Strategies\TableSlotBookingStrategy;
+use App\Services\Booking\BookingSchedule;
 use App\Services\Booking\ConsecutiveSlotResolver;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -73,6 +74,56 @@ class AvailabilityService
             'capacity' => $rules->capacity,
             'min_participants' => $rules->minParticipants(),
             'slots' => $this->intervalStrategy->availability($context),
+        ];
+    }
+
+    /**
+     * Evaluasi batch ketersediaan satu window untuk banyak fasilitas kandidat.
+     *
+     * Setiap kandidat dievaluasi tepat sekali dengan aturan yang sama seperti
+     * jalur booking (`RuleResolver` + `IntervalBookingStrategy::evaluate()`),
+     * termasuk penegakan batas durasi. Tidak ada tulisan ke database.
+     *
+     * @param  iterable<int, Facility>  $candidates
+     * @return array{available_ids: list<int>, available_count: int, total_candidates: int}
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function searchAvailableFacilities(
+        iterable $candidates,
+        string $date,
+        string $startsAt,
+        string $endsAt,
+        int $participants,
+        ?User $user = null,
+    ): array {
+        $schedule = BookingSchedule::fromInput($date, $startsAt, $endsAt);
+
+        $availableIds = [];
+        $totalCandidates = 0;
+
+        foreach ($candidates as $facility) {
+            $totalCandidates++;
+
+            $rules = $this->ruleResolver->forFacility($facility);
+            $context = AvailabilityContext::make(
+                'interval',
+                $facility,
+                $schedule->serviceDate,
+                $rules,
+                $participants,
+                $user,
+            )->withSchedule($schedule->startsAt, $schedule->endsAt);
+
+            if ($this->intervalStrategy->evaluate($context)['available'] === true) {
+                $availableIds[] = (int) $facility->getKey();
+            }
+        }
+
+        return [
+            'available_ids' => $availableIds,
+            'available_count' => count($availableIds),
+            'total_candidates' => $totalCandidates,
         ];
     }
 
