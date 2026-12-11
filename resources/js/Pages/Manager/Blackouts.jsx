@@ -1,3 +1,4 @@
+import AffectedReservationsPanel from '@/Components/Blackout/AffectedReservationsPanel';
 import InputError from '@/Components/InputError';
 import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, router, useForm } from '@inertiajs/react';
@@ -225,34 +226,49 @@ export default function ManagerBlackouts({
                     ) : (
                         <ul className="mt-4 divide-y divide-[#E2E8F0]">
                             {items.map((item) => (
-                                <li
-                                    key={item.id}
-                                    className="flex flex-wrap items-start justify-between gap-3 py-3"
-                                >
-                                    <div>
-                                        <p className="text-sm font-bold text-[#0F172A]">
-                                            {item.title}
-                                        </p>
-                                        <p className="text-xs font-medium text-[#0F766E]">
-                                            {item.facility_name}
-                                        </p>
-                                        <p className="mt-0.5 text-xs text-[#475569]">
-                                            {item.starts_at_local} –{' '}
-                                            {item.ends_at_local}
-                                        </p>
-                                        {item.reason && (
-                                            <p className="mt-1 text-xs text-[#475569]">
-                                                {item.reason}
+                                <li key={item.id} className="py-3">
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div>
+                                            <p className="text-sm font-bold text-[#0F172A]">
+                                                {item.title}
                                             </p>
-                                        )}
+                                            <p className="text-xs font-medium text-[#0F766E]">
+                                                {item.facility_name}
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-[#475569]">
+                                                {item.starts_at_local} –{' '}
+                                                {item.ends_at_local}
+                                            </p>
+                                            {item.reason && (
+                                                <p className="mt-1 text-xs text-[#475569]">
+                                                    {item.reason}
+                                                </p>
+                                            )}
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleDelete(item)}
+                                            className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-[#B91C1C] hover:bg-red-50"
+                                        >
+                                            Hapus
+                                        </button>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => handleDelete(item)}
-                                        className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-semibold text-[#B91C1C] hover:bg-red-50"
-                                    >
-                                        Hapus
-                                    </button>
+
+                                    <AffectedReservationsPanel
+                                        blackout={item}
+                                        affectedReservations={
+                                            item.affected_reservations ?? []
+                                        }
+                                        resolveRouteBuilder={(
+                                            blackoutId,
+                                            reservationId,
+                                        ) =>
+                                            route('manager.blackouts.resolve', {
+                                                blackout: blackoutId,
+                                                reservation: reservationId,
+                                            })
+                                        }
+                                    />
                                 </li>
                             ))}
                         </ul>

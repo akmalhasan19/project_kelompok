@@ -1,3 +1,4 @@
+import AffectedReservationsPanel from '@/Components/Blackout/AffectedReservationsPanel';
 import InputError from '@/Components/InputError';
 import { router, useForm } from '@inertiajs/react';
 
@@ -135,31 +136,50 @@ export default function BlackoutManager({ facilityId, blackouts }) {
             ) : (
                 <ul className="mt-4 divide-y divide-[#E2E8F0]">
                     {blackouts.map((blackout) => (
-                        <li
-                            key={blackout.id}
-                            className="flex flex-wrap items-center justify-between gap-2 py-3"
-                        >
-                            <div>
-                                <p className="text-sm font-semibold text-[#0F172A]">
-                                    {blackout.title}
-                                </p>
-                                <p className="text-xs text-[#475569]">
-                                    {blackout.starts_at_local} —{' '}
-                                    {blackout.ends_at_local} WIB
-                                </p>
-                                {blackout.reason && (
-                                    <p className="text-xs text-[#475569]">
-                                        {blackout.reason}
+                        <li key={blackout.id} className="py-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-sm font-semibold text-[#0F172A]">
+                                        {blackout.title}
                                     </p>
-                                )}
+                                    <p className="text-xs text-[#475569]">
+                                        {blackout.starts_at_local} —{' '}
+                                        {blackout.ends_at_local} WIB
+                                    </p>
+                                    {blackout.reason && (
+                                        <p className="text-xs text-[#475569]">
+                                            {blackout.reason}
+                                        </p>
+                                    )}
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => remove(blackout)}
+                                    className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-[#B91C1C] hover:bg-red-50"
+                                >
+                                    Hapus
+                                </button>
                             </div>
-                            <button
-                                type="button"
-                                onClick={() => remove(blackout)}
-                                className="rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-[#B91C1C] hover:bg-red-50"
-                            >
-                                Hapus
-                            </button>
+
+                            <AffectedReservationsPanel
+                                blackout={blackout}
+                                affectedReservations={
+                                    blackout.affected_reservations ?? []
+                                }
+                                resolveRouteBuilder={(
+                                    blackoutId,
+                                    reservationId,
+                                ) =>
+                                    route(
+                                        'admin.facilities.blackouts.resolve',
+                                        {
+                                            facility: facilityId,
+                                            blackout: blackoutId,
+                                            reservation: reservationId,
+                                        },
+                                    )
+                                }
+                            />
                         </li>
                     ))}
                 </ul>
