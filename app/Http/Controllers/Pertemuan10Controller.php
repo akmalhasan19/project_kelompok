@@ -239,8 +239,12 @@ class Pertemuan10Controller extends Controller
 
         setFlashPertemuan10('sukses', 'Preferensi tema diubah menjadi mode '.$tema.' (tersimpan di cookie).');
 
+        $tujuan = ($post['kembali'] ?? '') === 'tambah' && sudahLoginPertemuan10()
+            ? route('pertemuan10.tambah')
+            : route('pertemuan10.katalog');
+
         return redirect()
-            ->route('pertemuan10.katalog')
+            ->to($tujuan)
             ->withCookie(cookie('p10_tema', $tema, 60 * 24 * 30, '/', null, false, true, false, 'lax'));
     }
 
