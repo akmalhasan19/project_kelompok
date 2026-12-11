@@ -20,6 +20,7 @@
 /CLAUDE.md
 /IMPLEMENTATION_PLAN.md
 /docs/superpowers/specs/2026-12-11-availability-catalog-search-design.md
+/docs/superpowers/specs/2026-12-11-pengingat-reservasi-design.md
 /auth.json
 /database/*.sqlite
 /database/*.sqlite-journal

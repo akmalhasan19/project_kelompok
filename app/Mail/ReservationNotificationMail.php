@@ -23,6 +23,8 @@ class ReservationNotificationMail extends Mailable
         'rejected',
         'cancelled',
         'reminder',
+        'reminder-1d',
+        'reminder-4h',
     ];
 
     public function __construct(
@@ -50,16 +52,19 @@ class ReservationNotificationMail extends Mailable
         $endLocal = $reservation?->ends_at?->setTimezone($timezone);
 
         $resourceName = 'CampusSpace';
+        $locationName = null;
 
         if ($reservation !== null) {
             if ($reservation->facility_id !== null) {
                 $resourceName = $reservation->facility->name ?? 'Ruangan Kampus';
+                $locationName = $reservation->facility->building->name ?? null;
             } else {
                 $resourceName = sprintf(
                     '%s — Meja %s',
                     $reservation->canteenTable->canteen->name ?? 'Kantin Kampus',
                     $reservation->canteenTable->code ?? '-',
                 );
+                $locationName = $reservation->canteenTable->canteen->location ?? null;
             }
         }
 
@@ -72,6 +77,8 @@ class ReservationNotificationMail extends Mailable
                 'reservationCode' => $reservation?->code,
                 'resourceName' => $resourceName,
                 'statusLabel' => $reservation?->status->label(),
+                'purpose' => $reservation?->purpose,
+                'locationName' => $locationName,
                 'scheduleLocal' => $startLocal && $endLocal
                     ? $startLocal->format('d M Y, H:i').'–'.$endLocal->format('H:i').' WIB'
                     : null,

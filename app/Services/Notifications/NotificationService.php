@@ -10,6 +10,7 @@ use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
 
 /**
  * Service notifikasi terpusat (in-app + email antrean) yang idempotent per event_key.
@@ -259,28 +260,72 @@ class NotificationService
         );
     }
 
-    public function notifyReminder(Reservation $reservation): void
+    /**
+     * Kirim pengingat reservasi untuk satu horizon.
+     *
+     * @param  string  $horizon  Horizon pengingat: `'1d'` (H-1 hari) atau `'4h'` (H-4 jam).
+     * @return Notification Notifikasi hasil `notify()`; `wasRecentlyCreated` menandai pengingat baru.
+     *
+     * @throws InvalidArgumentException Bila horizon tidak dikenal atau reservasi tanpa pemilik.
+     */
+    public function notifyReminder(Reservation $reservation, string $horizon): Notification
     {
+        if (! in_array($horizon, ['1d', '4h'], true)) {
+            throw new InvalidArgumentException(
+                "Horizon pengingat tidak dikenal: '{$horizon}'. Gunakan '1d' untuk H-1 hari atau '4h' untuk H-4 jam.",
+            );
+        }
+
         $reservation->loadMissing(['user', 'facility', 'canteenTable.canteen']);
 
         if (! $reservation->user instanceof User) {
-            return;
+            throw new InvalidArgumentException(
+                "Reservasi {$reservation->getKey()} tidak memiliki pemilik, sehingga pengingat tidak dapat dikirim.",
+            );
         }
 
-        $this->notify(
+        $resourceLabel = $this->resourceLabel($reservation);
+
+        return $this->notify(
             recipient: $reservation->user,
-            eventKey: "reservation:{$reservation->getKey()}:reminder:user:{$reservation->user->getKey()}",
+            eventKey: "reservation:{$reservation->getKey()}:reminder-{$horizon}:user:{$reservation->user->getKey()}",
             type: 'reservation_reminder',
-            title: "Pengingat Reservasi {$reservation->code}",
-            body: sprintf(
-                'Jadwal reservasi Anda untuk %s akan segera dimulai pada %s. Jangan lupa lakukan check-in tepat waktu.',
-                $this->resourceLabel($reservation),
-                $this->scheduleLabel($reservation),
-            ),
+            title: $this->reminderTitle($reservation, $horizon, $resourceLabel),
+            body: $horizon === '1d'
+                ? sprintf(
+                    'Jadwal reservasi Anda untuk %s akan dimulai pada %s. Mohon siapkan keperluan Anda dan lakukan check-in tepat waktu.',
+                    $resourceLabel,
+                    $this->scheduleLabel($reservation),
+                )
+                : sprintf(
+                    'Jadwal reservasi Anda untuk %s akan segera dimulai pada %s. Jangan lupa lakukan check-in tepat waktu.',
+                    $resourceLabel,
+                    $this->scheduleLabel($reservation),
+                ),
             reservation: $reservation,
             url: route('bookings.show', $reservation, false),
             sendEmail: true,
-            emailTemplate: 'reminder',
+            emailTemplate: $horizon === '1d' ? 'reminder-1d' : 'reminder-4h',
+        );
+    }
+
+    /**
+     * Susun judul pengingat yang membedakan tahap horizon, resource, kode, dan jadwal.
+     */
+    private function reminderTitle(Reservation $reservation, string $horizon, string $resourceLabel): string
+    {
+        $start = $reservation->starts_at?->copy()->setTimezone(self::LOCAL_TIMEZONE);
+
+        if ($start === null) {
+            return "Pengingat Reservasi {$reservation->code}";
+        }
+
+        return sprintf(
+            '[%s] %s — %s · %s WIB',
+            $horizon === '1d' ? 'H-1 Hari' : 'H-4 Jam',
+            $resourceLabel,
+            $reservation->code,
+            $start->translatedFormat('d M, H:i'),
         );
     }
 

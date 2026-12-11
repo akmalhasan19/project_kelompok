@@ -25,6 +25,16 @@ php artisan db:seed --class=CanteenSeeder --force --no-interaction
     done
 ) > /dev/stdout 2>&1 &
 
+# Penjadwal command terjadwal (expire, release-no-show, complete,
+# send-reminders). Jalankan di container yang sama dengan web;
+# loop sederhana menyalakan ulang scheduler jika prosesnya berhenti.
+(
+    while true; do
+        php artisan schedule:work
+        sleep 1
+    done
+) > /dev/stdout 2>&1 &
+
 export PORT="${PORT:-10000}"
 envsubst '${PORT}' < /nginx.conf.template > /etc/nginx/http.d/default.conf
 

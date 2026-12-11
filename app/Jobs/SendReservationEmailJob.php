@@ -36,9 +36,10 @@ class SendReservationEmailJob implements ShouldQueue
         $notification = Notification::query()
             ->with([
                 'user:id,name,email',
-                'reservation.facility:id,name',
+                'reservation.facility:id,name,building_id',
+                'reservation.facility.building:id,name',
                 'reservation.canteenTable:id,canteen_id,code',
-                'reservation.canteenTable.canteen:id,name',
+                'reservation.canteenTable.canteen:id,name,location',
             ])
             ->find($this->notificationId);
 

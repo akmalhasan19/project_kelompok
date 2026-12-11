@@ -19,3 +19,7 @@ Schedule::command('reservations:release-no-show')
 Schedule::command('reservations:complete')
     ->everyMinute()
     ->withoutOverlapping();
+
+Schedule::command('reservations:send-reminders')
+    ->everyMinute()
+    ->withoutOverlapping();
