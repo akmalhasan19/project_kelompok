@@ -145,6 +145,11 @@ export function DesktopSidebar({
                   href: route('admin.reports.index'),
                   icon: 'M18 20V10M12 20V4M6 20v-6',
               },
+              {
+                  label: 'Audit Log',
+                  href: route('admin.audit-logs.index'),
+                  icon: 'M12 8v4l3 2M3.05 11a9 9 0 1 1 .5 4M3 4v5h5',
+              },
           ]
         : [];
 
@@ -445,6 +450,13 @@ export function MobileDrawer({
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
                                     Laporan
+                                </Link>
+                                <Link
+                                    href={route('admin.audit-logs.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Audit Log
                                 </Link>
                             </>
                         )}

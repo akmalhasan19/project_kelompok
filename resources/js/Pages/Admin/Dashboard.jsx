@@ -395,7 +395,7 @@ export default function AdminDashboard({
                     </div>
 
                     <Link
-                        href={route('admin.reports.index')}
+                        href={route('admin.audit-logs.index')}
                         className="text-xs font-semibold text-[#1D4ED8] transition hover:text-[#1E40AF] sm:text-sm"
                     >
                         Lihat Semua →
