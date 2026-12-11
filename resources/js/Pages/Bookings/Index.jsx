@@ -157,6 +157,7 @@ export default function BookingsIndex({
     );
     const [loading, setLoading] = useState(false);
     const [checkingInId, setCheckingInId] = useState(null);
+    const [completingId, setCompletingId] = useState(null);
     const [cancelTarget, setCancelTarget] = useState(null);
 
     const statusCounts = summary.status_counts ?? {};
@@ -215,6 +216,21 @@ export default function BookingsIndex({
             {
                 preserveScroll: true,
                 onFinish: () => setCheckingInId(null),
+            },
+        );
+    };
+
+    const handleComplete = (reservationId) => {
+        if (completingId !== null) {
+            return;
+        }
+        setCompletingId(reservationId);
+        router.post(
+            route('bookings.complete', reservationId),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setCompletingId(null),
             },
         );
     };
@@ -758,6 +774,35 @@ export default function BookingsIndex({
                                                 {checkingInId === item.id
                                                     ? 'Proses…'
                                                     : 'Check-in'}
+                                            </span>
+                                        </button>
+                                    )}
+
+                                    {item.can_complete && (
+                                        <button
+                                            type="button"
+                                            disabled={completingId === item.id}
+                                            onClick={() =>
+                                                handleComplete(item.id)
+                                            }
+                                            className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#0F766E]/30 bg-teal-50/70 px-3.5 py-2 text-xs font-semibold text-[#0F766E] transition hover:bg-teal-100/70 disabled:opacity-60 sm:flex-none sm:text-sm"
+                                        >
+                                            <svg
+                                                aria-hidden="true"
+                                                className="h-3.5 w-3.5"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                            >
+                                                <polyline points="20 6 9 17 4 12" />
+                                            </svg>
+                                            <span>
+                                                {completingId === item.id
+                                                    ? 'Proses…'
+                                                    : 'Selesai'}
                                             </span>
                                         </button>
                                     )}

@@ -105,6 +105,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:check-in')
         ->whereNumber('reservation')
         ->name('bookings.check-in');
+    Route::post('/bookings/{reservation}/complete', [BookingController::class, 'complete'])
+        ->middleware('throttle:check-in')
+        ->whereNumber('reservation')
+        ->name('bookings.complete');
     Route::get('/bookings/{reservation}/calendar.ics', [BookingController::class, 'calendar'])
         ->whereNumber('reservation')
         ->name('bookings.calendar');

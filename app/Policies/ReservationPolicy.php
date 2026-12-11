@@ -62,6 +62,22 @@ class ReservationPolicy
     }
 
     /**
+     * Selesaikan reservasi yang sedang dipakai lebih awal (early checkout).
+     *
+     * Berbeda dengan check-in, penyelesaian bersifat melepas sehingga pemilik
+     * reservasi meja kantin boleh menyelesaikan sendiri. Reservasi ruangan
+     * memakai aturan pemilik, Admin, atau moderator fasilitas.
+     */
+    public function complete(User $user, mixed $reservation = null): bool
+    {
+        if ($reservation instanceof Reservation && $reservation->canteen_table_id !== null) {
+            return $this->owns($user, $reservation) || $this->canCheckInCanteenTable($user, $reservation);
+        }
+
+        return $this->owns($user, $reservation) || $user->hasRole('Admin') || $this->canModerate($user, $reservation);
+    }
+
+    /**
      * Izin memindai/melihat status validitas booking kantin.
      *
      * Penjaga kantin tetap boleh memindai kode apa pun agar mendapat jawaban

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\Booking\CancelReservationAction;
 use App\Actions\Booking\CheckInReservationAction;
+use App\Actions\Booking\CompleteReservationAction;
 use App\Actions\Booking\CreateIntervalReservationAction;
 use App\Actions\Booking\CreateTableSlotReservationAction;
 use App\Enums\ReservationStatus;
@@ -48,6 +49,7 @@ class BookingController extends Controller
         Request $request,
         CancelReservationAction $cancelAction,
         CheckInReservationAction $checkInAction,
+        CompleteReservationAction $completeAction,
     ): Response {
         $user = $request->user();
         $statusFilter = $this->validStatusFilter($request->query('status'));
@@ -83,14 +85,16 @@ class BookingController extends Controller
         $reservations = $query
             ->paginate(15)
             ->withQueryString()
-            ->through(function (Reservation $reservation) use ($user, $cancelAction, $checkInAction): array {
+            ->through(function (Reservation $reservation) use ($user, $cancelAction, $checkInAction, $completeAction): array {
                 $payload = $this->summaryPayload($reservation);
                 $cancelCheck = $cancelAction->canCancel($reservation, $user);
                 $checkInCheck = $checkInAction->canCheckIn($reservation);
+                $completeCheck = $completeAction->canComplete($reservation);
 
                 return array_merge($payload, [
                     'can_cancel' => $user->can('cancel', $reservation) && $cancelCheck['allowed'],
                     'can_check_in' => $user->can('checkIn', $reservation) && $checkInCheck['allowed'],
+                    'can_complete' => $user->can('complete', $reservation) && $completeCheck['allowed'],
                     'has_qr_pass' => $this->hasQrPass($reservation),
                 ]);
             });
@@ -282,6 +286,7 @@ class BookingController extends Controller
         Reservation $reservation,
         CancelReservationAction $cancelAction,
         CheckInReservationAction $checkInAction,
+        CompleteReservationAction $completeAction,
         CanteenQrPayloadService $qrPayloads,
         ReservationCalendarService $calendarService,
     ): Response {
@@ -307,6 +312,8 @@ class BookingController extends Controller
         $canCancel = $user->can('cancel', $reservation) && $cancelCheck['allowed'];
         $checkInCheck = $checkInAction->canCheckIn($reservation);
         $canCheckIn = $user->can('checkIn', $reservation) && $checkInCheck['allowed'];
+        $completeCheck = $completeAction->canComplete($reservation);
+        $canComplete = $user->can('complete', $reservation) && $completeCheck['allowed'];
 
         $cancelBlockedReason = null;
 
@@ -318,6 +325,12 @@ class BookingController extends Controller
 
         if (! $canCheckIn && $reservation->status === ReservationStatus::Approved) {
             $checkInBlockedReason = $checkInCheck['reason'];
+        }
+
+        $completeBlockedReason = null;
+
+        if (! $canComplete && $reservation->status === ReservationStatus::CheckedIn) {
+            $completeBlockedReason = $completeCheck['reason'] ?? 'Anda tidak memiliki izin menyelesaikan reservasi ini.';
         }
 
         // Booking meja kantin tidak boleh di-check-in sendiri dari jarak jauh:
@@ -355,6 +368,8 @@ class BookingController extends Controller
                 'cutoff_hours' => CancelReservationAction::CUTOFF_HOURS,
                 'can_check_in' => $canCheckIn,
                 'check_in_blocked_reason' => $checkInBlockedReason,
+                'can_complete' => $canComplete,
+                'complete_blocked_reason' => $completeBlockedReason,
                 'can_download_calendar' => $calendarService->canDownload($reservation),
             ],
         ]);
@@ -381,6 +396,29 @@ class BookingController extends Controller
 
         return to_route('bookings.show', $checkedIn)
             ->with('success', 'Check-in reservasi '.$checkedIn->code.' berhasil dicatat.');
+    }
+
+    /**
+     * Selesaikan reservasi yang sedang digunakan sebelum jadwal berakhir.
+     */
+    public function complete(
+        Request $request,
+        Reservation $reservation,
+        CompleteReservationAction $completeAction,
+    ): JsonResponse|RedirectResponse {
+        $reservation->loadMissing('facility');
+        Gate::authorize('complete', $reservation);
+
+        $completed = $completeAction->execute($reservation, $request->user());
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'reservation' => $this->payload($completed),
+            ]);
+        }
+
+        return to_route('bookings.show', $completed)
+            ->with('success', 'Reservasi '.$completed->code.' berhasil diselesaikan.');
     }
 
     /**

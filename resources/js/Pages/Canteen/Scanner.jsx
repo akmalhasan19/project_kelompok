@@ -99,6 +99,7 @@ export default function CanteenScanner({
     const [lastMethod, setLastMethod] = useState('qr_scan');
     const [verifying, setVerifying] = useState(false);
     const [confirming, setConfirming] = useState(false);
+    const [completingId, setCompletingId] = useState(null);
     const [requestError, setRequestError] = useState(null);
     const [kioskMode, setKioskMode] = useState(false);
     const [autoCheckIn, setAutoCheckIn] = useState(false);
@@ -342,6 +343,39 @@ export default function CanteenScanner({
 
     const refreshTodayList = () => {
         router.reload({ only: ['reservations'], preserveScroll: true });
+    };
+
+    const completeReservation = async (reservation) => {
+        if (completingId !== null) {
+            return;
+        }
+
+        if (
+            !window.confirm(
+                `Selesaikan reservasi ${reservation.code}? Meja akan langsung bisa dibooking lagi.`,
+            )
+        ) {
+            return;
+        }
+
+        setCompletingId(reservation.id);
+        setRequestError(null);
+
+        try {
+            await postScannerJson(
+                route('bookings.complete', reservation.id),
+                {},
+            );
+            refreshTodayList();
+        } catch (error) {
+            setRequestError(error.message);
+
+            if (error.status === 409) {
+                refreshTodayList();
+            }
+        } finally {
+            setCompletingId(null);
+        }
     };
 
     const quickVerify = async (reservation) => {
@@ -757,6 +791,26 @@ export default function CanteenScanner({
                                                             </button>
                                                         ) : (
                                                             '—'
+                                                        )}
+                                                        {reservation.can_complete && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    completeReservation(
+                                                                        reservation,
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    completingId ===
+                                                                    reservation.id
+                                                                }
+                                                                className="ml-2 rounded-lg border border-[#0F766E]/30 bg-teal-50/70 px-2.5 py-1.5 text-xs font-semibold text-[#0F766E] transition hover:bg-teal-100/70 disabled:cursor-not-allowed disabled:opacity-60"
+                                                            >
+                                                                {completingId ===
+                                                                reservation.id
+                                                                    ? 'Proses…'
+                                                                    : 'Selesai'}
+                                                            </button>
                                                         )}
                                                     </td>
                                                 </tr>

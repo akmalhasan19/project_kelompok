@@ -58,7 +58,7 @@ class CanteenScannerController extends Controller
             'selectedCanteenId' => $selectedCanteen?->getKey(),
             'today' => CarbonImmutable::now(self::LOCAL_TIMEZONE)->toDateString(),
             'reservations' => $selectedCanteen instanceof Canteen
-                ? $this->todayReservations($selectedCanteen)
+                ? $this->todayReservations($selectedCanteen, $user)
                 : [],
             'initialVerification' => $initialVerification,
         ]);
@@ -192,7 +192,7 @@ class CanteenScannerController extends Controller
      *
      * @return array<int, array<string, mixed>>
      */
-    private function todayReservations(Canteen $canteen): array
+    private function todayReservations(Canteen $canteen, User $user): array
     {
         return Reservation::query()
             ->whereNotNull('canteen_table_id')
@@ -206,7 +206,7 @@ class CanteenScannerController extends Controller
             ])
             ->orderBy('starts_at')
             ->get()
-            ->map(function (Reservation $reservation): array {
+            ->map(function (Reservation $reservation) use ($user): array {
                 $startLocal = $reservation->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
                 $endLocal = $reservation->ends_at?->setTimezone(self::LOCAL_TIMEZONE);
 
@@ -229,6 +229,8 @@ class CanteenScannerController extends Controller
                     'checked_in_by_name' => $reservation->checkedInBy?->name,
                     'check_in_method' => $reservation->check_in_method,
                     'can_confirm_check_in' => $reservation->status === ReservationStatus::Approved,
+                    'can_complete' => $reservation->status === ReservationStatus::CheckedIn
+                        && $user->can('complete', $reservation),
                 ];
             })
             ->values()

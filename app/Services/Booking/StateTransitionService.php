@@ -117,6 +117,7 @@ class StateTransitionService
             ReservationStatus::Rejected,
             ReservationStatus::Expired,
             ReservationStatus::NoShow,
+            ReservationStatus::Completed,
         ];
     }
 

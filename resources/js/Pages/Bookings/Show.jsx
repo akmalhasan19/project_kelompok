@@ -80,6 +80,7 @@ export default function BookingShow({
 }) {
     const [showCancelModal, setShowCancelModal] = useState(false);
     const [checkingIn, setCheckingIn] = useState(false);
+    const [completing, setCompleting] = useState(false);
     const isRoom = reservation.resource_type === 'interval';
     const isCanteenBooking = reservation.resource_type === 'table_slot';
     const showQrPass =
@@ -103,6 +104,22 @@ export default function BookingShow({
             {
                 preserveScroll: true,
                 onFinish: () => setCheckingIn(false),
+            },
+        );
+    };
+
+    const handleComplete = () => {
+        if (completing) {
+            return;
+        }
+
+        setCompleting(true);
+        router.post(
+            route('bookings.complete', reservation.id),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setCompleting(false),
             },
         );
     };
@@ -226,6 +243,34 @@ export default function BookingShow({
                                     {checkingIn
                                         ? 'Memproses Check-in…'
                                         : 'Check-in Sekarang'}
+                                </span>
+                            </button>
+                        )}
+
+                        {permissions.can_complete && (
+                            <button
+                                type="button"
+                                disabled={completing}
+                                onClick={handleComplete}
+                                className="inline-flex items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF] disabled:opacity-60"
+                            >
+                                <svg
+                                    aria-hidden="true"
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2.2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                    <polyline points="22 4 12 14.01 9 11.01" />
+                                </svg>
+                                <span>
+                                    {completing
+                                        ? 'Memproses Penyelesaian…'
+                                        : 'Selesai Sekarang'}
                                 </span>
                             </button>
                         )}
@@ -463,6 +508,33 @@ export default function BookingShow({
                                         <p className="mt-0.5 text-xs text-[#475569]">
                                             {
                                                 permissions.check_in_blocked_reason
+                                            }
+                                        </p>
+                                    </div>
+                                </div>
+                            )}
+
+                        {!permissions.can_complete &&
+                            permissions.complete_blocked_reason && (
+                                <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 p-4 text-sm text-[#1E3A8A]">
+                                    <svg
+                                        aria-hidden="true"
+                                        className="mt-0.5 h-5 w-5 shrink-0 text-[#1D4ED8]"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                    >
+                                        <circle cx="12" cy="12" r="10" />
+                                        <polyline points="12 6 12 12 16 14" />
+                                    </svg>
+                                    <div>
+                                        <p className="font-semibold text-[#1D4ED8]">
+                                            Status Penyelesaian
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-[#475569]">
+                                            {
+                                                permissions.complete_blocked_reason
                                             }
                                         </p>
                                     </div>
