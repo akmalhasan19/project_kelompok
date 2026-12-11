@@ -65,48 +65,48 @@
 
 ---
 
-- [ ] **Fase 2 — Dashboard Pendaratan yang Hidup & Role-Aware (§5.1 desain)**
+- [x] **Fase 2 — Dashboard Pendaratan yang Hidup & Role-Aware (§5.1 desain)**
 
-  - [ ] **Task 2.1 — Ekstrak `UserBookingSummaryService` dari `BookingController`**
-    - [ ] Buat `app/Services/Booking/UserBookingSummaryService.php` dengan `C:/xampp/php/php.exe artisan make:class Services/Booking/UserBookingSummaryService --no-interaction`
-    - [ ] Pindahkan logika perhitungan kuota mingguan (`weekly_active_count`, `weekly_quota_limit = 3`), jumlah status aktif (`pending_count`, `approved_count`, `checked_in_count`), dan `nearest_reservation` (status `approved`/`checked_in`/`pending`, `ends_at >= now UTC`, prioritas `approved` → `checked_in` → `pending`) ke method `forUser(User $user): array`
-    - [ ] Sertakan flag aksi pada `nearest_reservation`: `can_check_in` (via `Gate` + `CheckInReservationAction::canCheckIn()`), `can_complete` (via `Gate` + `CompleteReservationAction::canComplete()`), dan `has_qr_pass`
-    - [ ] Refaktor `app/Http/Controllers/BookingController.php@index` untuk memanggil `UserBookingSummaryService` (pertahankan bentuk props `summary` pada `Bookings/Index` agar tidak ada breaking change)
-    - [ ] Jalankan test regresi booking: `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/Booking`
+  - [x] **Task 2.1 — Ekstrak `UserBookingSummaryService` dari `BookingController`**
+    - [x] Buat `app/Services/Booking/UserBookingSummaryService.php` dengan `C:/xampp/php/php.exe artisan make:class Services/Booking/UserBookingSummaryService --no-interaction`
+    - [x] Pindahkan logika perhitungan kuota mingguan (`weekly_active_count`, `weekly_quota_limit = 3`), jumlah status aktif (`pending_count`, `approved_count`, `checked_in_count`), dan `nearest_reservation` (status `approved`/`checked_in`/`pending`, `ends_at >= now UTC`, prioritas `approved` → `checked_in` → `pending`) ke method `forUser(User $user): array`
+    - [x] Sertakan flag aksi pada `nearest_reservation`: `can_check_in` (via `Gate` + `CheckInReservationAction::canCheckIn()`), `can_complete` (via `Gate` + `CompleteReservationAction::canComplete()`), dan `has_qr_pass`
+    - [x] Refaktor `app/Http/Controllers/BookingController.php@index` untuk memanggil `UserBookingSummaryService` (pertahankan bentuk props `summary` pada `Bookings/Index` agar tidak ada breaking change)
+    - [x] Jalankan test regresi booking: `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/Booking`
 
-  - [ ] **Task 2.2 — Buat `DashboardController` dan ganti closure `/dashboard`**
-    - [ ] Buat `app/Http/Controllers/DashboardController.php` dengan `C:/xampp/php/php.exe artisan make:controller DashboardController --invokable --no-interaction`
-    - [ ] Di `__invoke(Request $request): Response`, selalu sertakan `bookingSummary` dari `UserBookingSummaryService::forUser($user)`
-    - [ ] Hitung `canteenSummary` **hanya** bila `$user->can('canteen.verify')`: `assigned_canteens_count`, `approved_today`, `checked_in_today` (ter-scope pada kantin aktif assignan, atau semua kantin aktif untuk Admin)
-    - [ ] Hitung `managerSummary` **hanya** bila `$user->can('reservation.approve')`: `assigned_facilities_count`, `pending_count`, `approved_today` (ter-scope pada `Facility::manageableBy($user)`, atau global untuk Admin; kembalikan `0` bila Manager tanpa assignan)
-    - [ ] Hitung `adminSummary` **hanya** bila `$user->hasRole('Admin')`: `active_today` (total holding hari ini WIB) dan `audit_logs_today` (jumlah `audit_logs` hari ini WIB)
-    - [ ] Ganti closure `Route::get('/dashboard', ...)` di `routes/web.php` (baris 89–91) menjadi `Route::get('/dashboard', DashboardController::class)->name('dashboard');`
+  - [x] **Task 2.2 — Buat `DashboardController` dan ganti closure `/dashboard`**
+    - [x] Buat `app/Http/Controllers/DashboardController.php` dengan `C:/xampp/php/php.exe artisan make:controller DashboardController --invokable --no-interaction`
+    - [x] Di `__invoke(Request $request): Response`, selalu sertakan `bookingSummary` dari `UserBookingSummaryService::forUser($user)`
+    - [x] Hitung `canteenSummary` **hanya** bila `$user->can('canteen.verify')`: `assigned_canteens_count`, `approved_today`, `checked_in_today` (ter-scope pada kantin aktif assignan, atau semua kantin aktif untuk Admin)
+    - [x] Hitung `managerSummary` **hanya** bila `$user->can('reservation.approve')`: `assigned_facilities_count`, `pending_count`, `approved_today` (ter-scope pada `Facility::manageableBy($user)`, atau global untuk Admin; kembalikan `0` bila Manager tanpa assignan)
+    - [x] Hitung `adminSummary` **hanya** bila `$user->hasRole('Admin')`: `active_today` (total holding hari ini WIB) dan `audit_logs_today` (jumlah `audit_logs` hari ini WIB)
+    - [x] Ganti closure `Route::get('/dashboard', ...)` di `routes/web.php` (baris 89–91) menjadi `Route::get('/dashboard', DashboardController::class)->name('dashboard');`
 
-  - [ ] **Task 2.3 — Perbarui UI `resources/js/Pages/Dashboard.jsx`**
-    - [ ] Terima props `bookingSummary`, `canteenSummary`, `managerSummary`, `adminSummary`
-    - [ ] Tambahkan seksi **Jadwal Terdekat & Kuota Mingguan** tepat di bawah header sambutan:
-      - [ ] Kartu Kuota Mingguan menampilkan `weekly_active_count / weekly_quota_limit` dengan progress bar dan ringkasan angka `pending` / `approved` / `checked_in`
-      - [ ] Kartu Jadwal Terdekat menampilkan detail `nearest_reservation` + badge "Hari Ini", tombol aksi langsung (`Check-in` via `router.post(route('bookings.check-in', id))`, `Selesai Sekarang` via `router.post(route('bookings.complete', id))`, `Lihat QR Pass` / `Lihat Detail` ke `bookings.show`), serta empty state sopan bila belum ada jadwal aktif
-    - [ ] Tambahkan seksi **Ringkasan Operasional** kondisional sesuai peran:
-      - [ ] Kartu `CanteenStaff` (tampil bila `canteenSummary !== null`): angka menunggu check-in & sedang berlangsung hari ini + tombol utama **"Buka Scanner Kantin →"** (`route('canteen.scanner.index')`)
-      - [ ] Kartu `Manager` (tampil bila `managerSummary !== null`): badge antrean `pending_count` + jadwal hari ini + tautan ke `manager.reservations.index` dan `manager.index`
-      - [ ] Kartu `Admin` (tampil bila `adminSummary !== null`): angka aktivitas hari ini + tautan cepat ke `admin.index`, `admin.audit-logs.index`, dan `admin.users.index`
-    - [ ] Pertahankan 3 kartu katalog utama (`Booking Saya`, `Katalog Ruangan`, `Kantin Kampus`) dengan gaya visual konsisten
+  - [x] **Task 2.3 — Perbarui UI `resources/js/Pages/Dashboard.jsx`**
+    - [x] Terima props `bookingSummary`, `canteenSummary`, `managerSummary`, `adminSummary`
+    - [x] Tambahkan seksi **Jadwal Terdekat & Kuota Mingguan** tepat di bawah header sambutan:
+      - [x] Kartu Kuota Mingguan menampilkan `weekly_active_count / weekly_quota_limit` dengan progress bar dan ringkasan angka `pending` / `approved` / `checked_in`
+      - [x] Kartu Jadwal Terdekat menampilkan detail `nearest_reservation` + badge "Hari Ini", tombol aksi langsung (`Check-in` via `router.post(route('bookings.check-in', id))`, `Selesai Sekarang` via `router.post(route('bookings.complete', id))`, `Lihat QR Pass` / `Lihat Detail` ke `bookings.show`), serta empty state sopan bila belum ada jadwal aktif
+    - [x] Tambahkan seksi **Ringkasan Operasional** kondisional sesuai peran:
+      - [x] Kartu `CanteenStaff` (tampil bila `canteenSummary !== null`): angka menunggu check-in & sedang berlangsung hari ini + tombol utama **"Buka Scanner Kantin →"** (`route('canteen.scanner.index')`)
+      - [x] Kartu `Manager` (tampil bila `managerSummary !== null`): badge antrean `pending_count` + jadwal hari ini + tautan ke `manager.reservations.index` dan `manager.index`
+      - [x] Kartu `Admin` (tampil bila `adminSummary !== null`): angka aktivitas hari ini + tautan cepat ke `admin.index`, `admin.audit-logs.index`, dan `admin.users.index`
+    - [x] Pertahankan 3 kartu katalog utama (`Booking Saya`, `Katalog Ruangan`, `Kantin Kampus`) dengan gaya visual konsisten
 
-  - [ ] **Task 2.4 — Test fitur Dashboard Live Role-Aware**
-    - [ ] Buat `tests/Feature/DashboardTest.php` dengan `C:/xampp/php/php.exe artisan make:test --pest DashboardTest --no-interaction`
-    - [ ] Uji `User` biasa: `bookingSummary` akurat (`nearest_reservation`, `weekly_active_count`, `can_check_in`/`can_complete`), sedangkan `canteenSummary`, `managerSummary`, `adminSummary` semuanya `null`
-    - [ ] Uji `CanteenStaff`: `canteenSummary` hanya menghitung booking hari ini dari kantin assignannya (booking kantin lain tidak bocor)
-    - [ ] Uji `Manager`: `managerSummary` hanya menghitung pending & approved hari ini dari fasilitas `facility_user`-nya; Manager tanpa assignan mendapat `0` tanpa error
-    - [ ] Uji `Admin`: menerima seluruh summary (`bookingSummary`, `canteenSummary`, `managerSummary`, `adminSummary`) dengan angka akurat
-    - [ ] Jalankan `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/DashboardTest.php`
+  - [x] **Task 2.4 — Test fitur Dashboard Live Role-Aware**
+    - [x] Buat `tests/Feature/DashboardTest.php` dengan `C:/xampp/php/php.exe artisan make:test --pest DashboardTest --no-interaction`
+    - [x] Uji `User` biasa: `bookingSummary` akurat (`nearest_reservation`, `weekly_active_count`, `can_check_in`/`can_complete`), sedangkan `canteenSummary`, `managerSummary`, `adminSummary` semuanya `null`
+    - [x] Uji `CanteenStaff`: `canteenSummary` hanya menghitung booking hari ini dari kantin assignannya (booking kantin lain tidak bocor)
+    - [x] Uji `Manager`: `managerSummary` hanya menghitung pending & approved hari ini dari fasilitas `facility_user`-nya; Manager tanpa assignan mendapat `0` tanpa error
+    - [x] Uji `Admin`: menerima seluruh summary (`bookingSummary`, `canteenSummary`, `managerSummary`, `adminSummary`) dengan angka akurat
+    - [x] Jalankan `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/DashboardTest.php`
 
-  - [ ] **Task 2.5 — Verifikasi Fase 2**
-    - [ ] `C:/xampp/php/php.exe vendor/bin/pint --format agent`
-    - [ ] `C:/xampp/php/php.exe vendor/bin/phpstan analyse --memory-limit=512M`
-    - [ ] `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/DashboardTest.php tests/Feature/Booking`
-    - [ ] `npm run build` sukses
-    - [ ] Commit dengan pesan `feat(dashboard): dashboard live role-aware dan shortcut scanner kantin`
+  - [x] **Task 2.5 — Verifikasi Fase 2**
+    - [x] `C:/xampp/php/php.exe vendor/bin/pint --format agent`
+    - [x] `C:/xampp/php/php.exe vendor/bin/phpstan analyse --memory-limit=512M`
+    - [x] `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/DashboardTest.php tests/Feature/Booking`
+    - [x] `npm run build` sukses
+    - [x] Commit dengan pesan `feat(dashboard): dashboard live role-aware dan shortcut scanner kantin`
 
 ---
 
