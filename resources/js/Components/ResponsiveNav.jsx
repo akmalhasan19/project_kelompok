@@ -131,6 +131,11 @@ export function DesktopSidebar({
                   icon: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
               },
               {
+                  label: 'Pengguna',
+                  href: route('admin.users.index'),
+                  icon: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+              },
+              {
                   label: 'Laporan & CSV',
                   href: route('admin.reports.index'),
                   icon: 'M18 20V10M12 20V4M6 20v-6',
@@ -412,6 +417,13 @@ export function MobileDrawer({
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
                                     Master Kantin
+                                </Link>
+                                <Link
+                                    href={route('admin.users.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Pengguna
                                 </Link>
                                 <Link
                                     href={route('admin.reports.index')}

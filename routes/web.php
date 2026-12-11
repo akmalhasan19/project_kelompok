@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\FacilityImageController;
 use App\Http\Controllers\Admin\OperatingHourController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\TimeSlotController;
+use App\Http\Controllers\Admin\UserController as AdminUserController;
 use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\CanteenPublicController;
@@ -200,6 +201,15 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('reports.index');
         Route::get('reports/export', [AdminReportController::class, 'export'])
             ->name('reports.export');
+
+        Route::get('users', [AdminUserController::class, 'index'])
+            ->name('users.index');
+        Route::get('users/{user}/edit', [AdminUserController::class, 'edit'])
+            ->whereNumber('user')
+            ->name('users.edit');
+        Route::patch('users/{user}', [AdminUserController::class, 'update'])
+            ->whereNumber('user')
+            ->name('users.update');
     });
 
     Route::middleware(['permission:reservation.approve'])->prefix('manager')->name('manager.')->group(function () {
