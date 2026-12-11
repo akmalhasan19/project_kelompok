@@ -106,6 +106,11 @@ export function DesktopSidebar({
                   icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
               },
               {
+                  label: 'Laporan',
+                  href: route('manager.reports.index'),
+                  icon: 'M18 20V10M12 20V4M6 20v-6',
+              },
+              {
                   label: 'Blackout',
                   href: route('manager.blackouts.index'),
                   icon: 'M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728L5.636 5.636',
@@ -387,13 +392,22 @@ export function MobileDrawer({
                             Profil
                         </Link>
                         {canApprove && (
-                            <Link
-                                href={route('manager.index')}
-                                onClick={onClose}
-                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
-                            >
-                                Panel Manager
-                            </Link>
+                            <>
+                                <Link
+                                    href={route('manager.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Panel Manager
+                                </Link>
+                                <Link
+                                    href={route('manager.reports.index')}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Laporan Manager
+                                </Link>
+                            </>
                         )}
                         {isAdmin && (
                             <>

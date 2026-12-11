@@ -15,6 +15,8 @@ export default function AdminReports({
     reservations = { data: [], links: [], total: 0 },
     facilities = [],
     statusOptions = [],
+    exportRouteName = 'admin.reports.export',
+    indexRouteName = 'admin.reports.index',
 }) {
     const { errors = {} } = usePage().props;
     useFocusFirstError(errors);
@@ -40,7 +42,7 @@ export default function AdminReports({
 
     function handleSubmit(e) {
         e.preventDefault();
-        router.get(route('admin.reports.index'), buildQueryParams(form), {
+        router.get(route(indexRouteName), buildQueryParams(form), {
             preserveState: true,
             preserveScroll: true,
         });
@@ -55,10 +57,10 @@ export default function AdminReports({
             resource_type: '',
         };
         setForm(empty);
-        router.get(route('admin.reports.index'), {}, { preserveState: true });
+        router.get(route(indexRouteName), {}, { preserveState: true });
     }
 
-    const exportUrl = route('admin.reports.export', buildQueryParams(filters));
+    const exportUrl = route(exportRouteName, buildQueryParams(filters));
     const hasFilterErrors = Object.keys(errors).length > 0;
     const rows = reservations.data ?? [];
 
@@ -82,7 +84,7 @@ export default function AdminReports({
 
                 <div className="flex flex-wrap items-center gap-2">
                     <Link
-                        href={route('admin.index')}
+                        href={route(indexRouteName === 'manager.reports.index' ? 'manager.index' : 'admin.index')}
                         className="rounded-lg border border-[#E2E8F0] bg-white px-4 py-2 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50"
                     >
                         ← Dashboard Admin

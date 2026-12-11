@@ -18,6 +18,7 @@ use App\Http\Controllers\FacilityController;
 use App\Http\Controllers\Manager\BlackoutDateController as ManagerBlackoutDateController;
 use App\Http\Controllers\Manager\DashboardController as ManagerDashboardController;
 use App\Http\Controllers\Manager\FacilityCalendarController as ManagerFacilityCalendarController;
+use App\Http\Controllers\Manager\ReportController as ManagerReportController;
 use App\Http\Controllers\Manager\ReservationController as ManagerReservationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pertemuan10Controller;
@@ -227,6 +228,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('/facilities/{facility}/calendar', [ManagerFacilityCalendarController::class, 'show'])
             ->whereNumber('facility')
             ->name('calendar');
+        Route::get('/reports', [ManagerReportController::class, 'index'])
+            ->name('reports.index');
+        Route::get('/reports/export', [ManagerReportController::class, 'export'])
+            ->name('reports.export');
         Route::get('/blackouts', [ManagerBlackoutDateController::class, 'index'])
             ->name('blackouts.index');
         Route::post('/blackouts', [ManagerBlackoutDateController::class, 'store'])
