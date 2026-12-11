@@ -8,19 +8,24 @@ if [ "$#" -gt 0 ] && [ "$1" != "php-fpm" ]; then
     exec "$@"
 fi
 
-php artisan migrate --force --no-interaction
-php artisan db:seed --class=RolePermissionSeeder --force --no-interaction
-php artisan db:seed --class=AdminUserSeeder --force --no-interaction
+if [ "${SKIP_MIGRATIONS:-false}" != "true" ]; then
+    php artisan migrate --force --no-interaction
+fi
 
-# Katalog demo untuk tugas kuliah: aman dijalankan ulang (updateOrCreate).
-php artisan db:seed --class=FacilitySeeder --force --no-interaction
-php artisan db:seed --class=CanteenSeeder --force --no-interaction
+if [ "${SKIP_SEED:-false}" != "true" ]; then
+    php artisan db:seed --class=RolePermissionSeeder --force --no-interaction
+    php artisan db:seed --class=AdminUserSeeder --force --no-interaction
+
+    # Katalog demo untuk tugas kuliah: aman dijalankan ulang (upsert/updateOrCreate).
+    php artisan db:seed --class=FacilitySeeder --force --no-interaction
+    php artisan db:seed --class=CanteenSeeder --force --no-interaction
+fi
 
 # Worker antrean email/notifikasi. Jalankan di container yang sama dengan web;
 # loop sederhana menyalakan ulang worker jika prosesnya berhenti.
 (
     while true; do
-        php artisan queue:work --timeout=60 --sleep=3
+        php artisan queue:work --tries=3 --timeout=60 --sleep=3 --max-time=3600
         sleep 1
     done
 ) > /dev/stdout 2>&1 &

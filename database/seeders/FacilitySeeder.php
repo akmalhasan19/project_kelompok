@@ -7,8 +7,11 @@ use App\Models\Building;
 use App\Models\Facility;
 use App\Models\FacilityImage;
 use App\Models\FacilityType;
+use App\Models\OperatingHour;
+use App\Services\CatalogCacheService;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -74,13 +77,19 @@ class FacilitySeeder extends Seeder
             ],
         ];
 
-        $buildingModels = [];
+        $now = now();
+        $buildingRows = [];
 
         foreach ($buildings as $code => $attributes) {
-            $buildingModels[$code] = Building::updateOrCreate(
-                ['code' => $code],
-                [...$attributes, 'is_active' => true],
-            );
+            $buildingRows[] = [
+                'code' => $code,
+                'name' => $attributes['name'],
+                'address' => $attributes['address'],
+                'is_active' => true,
+                'deleted_at' => null,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
         }
 
         $types = [
@@ -156,13 +165,17 @@ class FacilitySeeder extends Seeder
             ],
         ];
 
-        $typeModels = [];
+        $typeRows = [];
 
         foreach ($types as $slug => $attributes) {
-            $typeModels[$slug] = FacilityType::updateOrCreate(
-                ['slug' => $slug],
-                [...$attributes, 'booking_strategy' => FacilityType::STRATEGY_INTERVAL, 'is_active' => true],
-            );
+            $typeRows[] = [
+                ...$attributes,
+                'slug' => $slug,
+                'booking_strategy' => FacilityType::STRATEGY_INTERVAL,
+                'is_active' => true,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
         }
 
         $standardHours = [
@@ -436,30 +449,161 @@ class FacilitySeeder extends Seeder
             ],
         ];
 
-        foreach ($facilities as $data) {
-            $facility = Facility::updateOrCreate(
-                [
-                    'building_id' => $buildingModels[$data['building']]->id,
-                    'code' => $data['code'],
-                ],
-                [
-                    'facility_type_id' => $typeModels[$data['type']]->id,
-                    'name' => $data['name'],
-                    'description' => $data['description'],
-                    'capacity' => $data['capacity'],
-                    'buffer_minutes' => null,
-                    'min_duration_minutes' => null,
-                    'max_duration_minutes' => null,
-                    'min_notice_hours' => null,
-                    'max_advance_days' => null,
-                    'weekly_quota' => null,
-                    'requires_approval' => null,
-                    ...($data['rules'] ?? []),
-                    'is_active' => true,
-                ],
-            );
+        $facilityModels = DB::transaction(function () use (
+            $buildings,
+            $buildingRows,
+            $types,
+            $typeRows,
+            $facilities,
+            $now,
+        ) {
+            return Building::withoutEvents(function () use (
+                $buildings,
+                $buildingRows,
+                $types,
+                $typeRows,
+                $facilities,
+                $now,
+            ) {
+                return FacilityType::withoutEvents(function () use (
+                    $buildings,
+                    $buildingRows,
+                    $types,
+                    $typeRows,
+                    $facilities,
+                    $now,
+                ) {
+                    return Facility::withoutEvents(function () use (
+                        $buildings,
+                        $buildingRows,
+                        $types,
+                        $typeRows,
+                        $facilities,
+                        $now,
+                    ) {
+                        Building::upsert(
+                            $buildingRows,
+                            ['code'],
+                            ['name', 'address', 'is_active', 'deleted_at', 'updated_at'],
+                        );
 
-            $this->seedOperatingHours($facility, $data['hours']);
+                        $buildingIds = Building::query()
+                            ->whereIn('code', array_keys($buildings))
+                            ->pluck('id', 'code');
+
+                        FacilityType::upsert(
+                            $typeRows,
+                            ['slug'],
+                            [
+                                'name',
+                                'booking_strategy',
+                                'default_buffer_minutes',
+                                'default_min_duration_minutes',
+                                'default_max_duration_minutes',
+                                'default_min_notice_hours',
+                                'default_max_advance_days',
+                                'default_weekly_quota',
+                                'requires_approval',
+                                'is_active',
+                                'updated_at',
+                            ],
+                        );
+
+                        $typeIds = FacilityType::query()
+                            ->whereIn('slug', array_keys($types))
+                            ->pluck('id', 'slug');
+
+                        $facilityRows = [];
+
+                        foreach ($facilities as $data) {
+                            $rules = $data['rules'] ?? [];
+                            $facilityRows[] = [
+                                'building_id' => (int) $buildingIds[$data['building']],
+                                'facility_type_id' => (int) $typeIds[$data['type']],
+                                'code' => $data['code'],
+                                'name' => $data['name'],
+                                'description' => $data['description'],
+                                'capacity' => $data['capacity'],
+                                'buffer_minutes' => $rules['buffer_minutes'] ?? null,
+                                'min_duration_minutes' => $rules['min_duration_minutes'] ?? null,
+                                'max_duration_minutes' => $rules['max_duration_minutes'] ?? null,
+                                'min_notice_hours' => $rules['min_notice_hours'] ?? null,
+                                'max_advance_days' => $rules['max_advance_days'] ?? null,
+                                'weekly_quota' => $rules['weekly_quota'] ?? null,
+                                'requires_approval' => $rules['requires_approval'] ?? null,
+                                'is_active' => true,
+                                'deleted_at' => null,
+                                'created_at' => $now,
+                                'updated_at' => $now,
+                            ];
+                        }
+
+                        Facility::upsert(
+                            $facilityRows,
+                            ['building_id', 'code'],
+                            [
+                                'facility_type_id',
+                                'name',
+                                'description',
+                                'capacity',
+                                'buffer_minutes',
+                                'min_duration_minutes',
+                                'max_duration_minutes',
+                                'min_notice_hours',
+                                'max_advance_days',
+                                'weekly_quota',
+                                'requires_approval',
+                                'is_active',
+                                'deleted_at',
+                                'updated_at',
+                            ],
+                        );
+
+                        $facilityModels = Facility::query()
+                            ->whereIn('building_id', $buildingIds->values())
+                            ->whereIn('code', array_column($facilities, 'code'))
+                            ->get()
+                            ->keyBy(static fn (Facility $facility): string => $facility->building_id.'|'.$facility->code);
+
+                        $operatingHourRows = [];
+
+                        foreach ($facilities as $data) {
+                            $key = $buildingIds[$data['building']].'|'.$data['code'];
+                            /** @var Facility $facility */
+                            $facility = $facilityModels[$key];
+
+                            foreach ($data['hours'] as $day => [$opensAt, $closesAt, $isClosed]) {
+                                $operatingHourRows[] = [
+                                    'facility_id' => $facility->id,
+                                    'day_of_week' => $day,
+                                    'opens_at' => $this->normalizeTimeString($isClosed ? '00:00' : (string) $opensAt),
+                                    'closes_at' => $this->normalizeTimeString($isClosed ? '00:00' : (string) $closesAt),
+                                    'is_closed' => $isClosed,
+                                    'created_at' => $now,
+                                    'updated_at' => $now,
+                                ];
+                            }
+                        }
+
+                        OperatingHour::upsert(
+                            $operatingHourRows,
+                            ['facility_id', 'day_of_week'],
+                            ['opens_at', 'closes_at', 'is_closed', 'updated_at'],
+                        );
+
+                        return ['buildingIds' => $buildingIds, 'facilityModels' => $facilityModels];
+                    });
+                });
+            });
+        });
+
+        $buildingIds = $facilityModels['buildingIds'];
+        $keyedFacilities = $facilityModels['facilityModels'];
+
+        foreach ($facilities as $data) {
+            $key = $buildingIds[$data['building']].'|'.$data['code'];
+            /** @var Facility $facility */
+            $facility = $keyedFacilities[$key];
 
             if (isset($data['images'])) {
                 $this->seedImages($facility, (int) $data['images']);
@@ -469,23 +613,15 @@ class FacilitySeeder extends Seeder
                 $this->seedBlackout($facility);
             }
         }
+
+        $cache = app(CatalogCacheService::class);
+        $cache->invalidateBuildings();
+        $cache->invalidateFacilityTypes();
     }
 
-    /**
-     * @param  array<int, array{0: string|null, 1: string|null, 2: bool}>  $hours
-     */
-    private function seedOperatingHours(Facility $facility, array $hours): void
+    private function normalizeTimeString(string $time): string
     {
-        foreach ($hours as $day => [$opensAt, $closesAt, $isClosed]) {
-            $facility->operatingHours()->updateOrCreate(
-                ['day_of_week' => $day],
-                [
-                    'opens_at' => $isClosed ? '00:00' : $opensAt,
-                    'closes_at' => $isClosed ? '00:00' : $closesAt,
-                    'is_closed' => $isClosed,
-                ],
-            );
-        }
+        return strlen($time) === 5 ? $time.':00' : $time;
     }
 
     private function seedImages(Facility $facility, int $count): void
