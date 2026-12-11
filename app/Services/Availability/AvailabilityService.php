@@ -57,11 +57,28 @@ class AvailabilityService
         ?User $user = null,
         ?CarbonInterface $now = null,
         int $slotCount = 1,
+        ?int $ignoreReservationId = null,
     ): array {
         $facility->loadMissing(['facilityType', 'operatingHours', 'blackouts']);
 
         $rules = $this->ruleResolver->forFacility($facility);
         $context = AvailabilityContext::make('interval', $facility, $date, $rules, $participants, $user, $now);
+
+        if ($ignoreReservationId !== null) {
+            $context = new AvailabilityContext(
+                resourceType: $context->resourceType,
+                resource: $context->resource,
+                serviceDate: $context->serviceDate,
+                rules: $context->rules,
+                participantCount: $context->participantCount,
+                startsAt: $context->startsAt,
+                endsAt: $context->endsAt,
+                timeSlot: $context->timeSlot,
+                user: $context->user,
+                now: $context->now,
+                ignoreReservationId: $ignoreReservationId,
+            );
+        }
 
         return [
             'resource_type' => 'interval',

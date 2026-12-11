@@ -62,6 +62,17 @@ class ReservationPolicy
     }
 
     /**
+     * Ubah jadwal reservasi yang masih pending (reschedule).
+     *
+     * Hanya pemilik reservasi; manager tidak diberi jalur ini dan dapat
+     * memakai force-cancel lewat jalur yang ada.
+     */
+    public function reschedule(User $user, mixed $reservation = null): bool
+    {
+        return $this->owns($user, $reservation);
+    }
+
+    /**
      * Selesaikan reservasi yang sedang dipakai lebih awal (early checkout).
      *
      * Berbeda dengan check-in, penyelesaian bersifat melepas sehingga pemilik

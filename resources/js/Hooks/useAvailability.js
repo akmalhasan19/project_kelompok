@@ -8,6 +8,7 @@ function buildKey({
     date,
     participants,
     slotCount,
+    ignoreReservationId,
 }) {
     return [
         resourceType,
@@ -15,6 +16,7 @@ function buildKey({
         date,
         participants ?? 1,
         slotCount ?? 1,
+        ignoreReservationId ?? null,
     ].join(':');
 }
 
@@ -48,9 +50,17 @@ export default function useAvailability({
     date,
     participants = 1,
     slotCount = 1,
+    ignoreReservationId = null,
     initialData = null,
 }) {
-    const key = buildKey({ resourceType, resourceId, date, participants });
+    const key = buildKey({
+        resourceType,
+        resourceId,
+        date,
+        participants,
+        slotCount,
+        ignoreReservationId,
+    });
     const hasInitial = matchesInitial(initialData, {
         resourceType,
         resourceId,
@@ -105,6 +115,10 @@ export default function useAvailability({
             slot_count: String(slotCount ?? 1),
         });
 
+        if (ignoreReservationId != null) {
+            params.set('ignore_reservation_id', String(ignoreReservationId));
+        }
+
         fetch(`/availability?${params.toString()}`, {
             headers: { Accept: 'application/json' },
             signal: controller.signal,
@@ -136,7 +150,16 @@ export default function useAvailability({
             });
 
         return () => controller.abort();
-    }, [key, nonce, resourceType, resourceId, date, participants, slotCount]);
+    }, [
+        key,
+        nonce,
+        resourceType,
+        resourceId,
+        date,
+        participants,
+        slotCount,
+        ignoreReservationId,
+    ]);
 
     const retry = useCallback(() => {
         cache.delete(key);

@@ -6,6 +6,7 @@ use App\Http\Requests\AvailabilityRequest;
 use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\Facility;
+use App\Models\Reservation;
 use App\Services\Availability\AvailabilityService;
 use Illuminate\Http\JsonResponse;
 
@@ -26,8 +27,21 @@ class AvailabilityController extends Controller
                 ->active()
                 ->findOrFail((int) $data['resource_id']);
 
+            $ignoreReservationId = null;
+            $requestedIgnoreId = $data['ignore_reservation_id'] ?? null;
+
+            if ($user !== null && $requestedIgnoreId !== null) {
+                $owned = Reservation::query()
+                    ->whereKey((int) $requestedIgnoreId)
+                    ->value('user_id');
+
+                if ($owned !== null && (int) $owned === (int) $user->getKey()) {
+                    $ignoreReservationId = (int) $requestedIgnoreId;
+                }
+            }
+
             return response()->json(
-                $availability->forFacility($facility, (string) $data['date'], $participants, $user, slotCount: $slotCount),
+                $availability->forFacility($facility, (string) $data['date'], $participants, $user, slotCount: $slotCount, ignoreReservationId: $ignoreReservationId),
             );
         }
 

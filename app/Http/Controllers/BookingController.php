@@ -7,9 +7,11 @@ use App\Actions\Booking\CheckInReservationAction;
 use App\Actions\Booking\CompleteReservationAction;
 use App\Actions\Booking\CreateIntervalReservationAction;
 use App\Actions\Booking\CreateTableSlotReservationAction;
+use App\Actions\Booking\RescheduleReservationAction;
 use App\Enums\ReservationStatus;
 use App\Http\Requests\CancelReservationRequest;
 use App\Http\Requests\CreateReservationRequest;
+use App\Http\Requests\RescheduleReservationRequest;
 use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\Facility;
@@ -50,6 +52,7 @@ class BookingController extends Controller
         CancelReservationAction $cancelAction,
         CheckInReservationAction $checkInAction,
         CompleteReservationAction $completeAction,
+        RescheduleReservationAction $rescheduleAction,
     ): Response {
         $user = $request->user();
         $statusFilter = $this->validStatusFilter($request->query('status'));
@@ -85,16 +88,18 @@ class BookingController extends Controller
         $reservations = $query
             ->paginate(15)
             ->withQueryString()
-            ->through(function (Reservation $reservation) use ($user, $cancelAction, $checkInAction, $completeAction): array {
+            ->through(function (Reservation $reservation) use ($user, $cancelAction, $checkInAction, $completeAction, $rescheduleAction): array {
                 $payload = $this->summaryPayload($reservation);
                 $cancelCheck = $cancelAction->canCancel($reservation, $user);
                 $checkInCheck = $checkInAction->canCheckIn($reservation);
                 $completeCheck = $completeAction->canComplete($reservation);
+                $rescheduleCheck = $rescheduleAction->canReschedule($reservation);
 
                 return array_merge($payload, [
                     'can_cancel' => $user->can('cancel', $reservation) && $cancelCheck['allowed'],
                     'can_check_in' => $user->can('checkIn', $reservation) && $checkInCheck['allowed'],
                     'can_complete' => $user->can('complete', $reservation) && $completeCheck['allowed'],
+                    'can_reschedule' => $user->can('reschedule', $reservation) && $rescheduleCheck['allowed'],
                     'has_qr_pass' => $this->hasQrPass($reservation),
                 ]);
             });
@@ -287,6 +292,7 @@ class BookingController extends Controller
         CancelReservationAction $cancelAction,
         CheckInReservationAction $checkInAction,
         CompleteReservationAction $completeAction,
+        RescheduleReservationAction $rescheduleAction,
         CanteenQrPayloadService $qrPayloads,
         ReservationCalendarService $calendarService,
     ): Response {
@@ -314,6 +320,8 @@ class BookingController extends Controller
         $canCheckIn = $user->can('checkIn', $reservation) && $checkInCheck['allowed'];
         $completeCheck = $completeAction->canComplete($reservation);
         $canComplete = $user->can('complete', $reservation) && $completeCheck['allowed'];
+        $rescheduleCheck = $rescheduleAction->canReschedule($reservation);
+        $canReschedule = $user->can('reschedule', $reservation) && $rescheduleCheck['allowed'];
 
         $cancelBlockedReason = null;
 
@@ -370,6 +378,7 @@ class BookingController extends Controller
                 'check_in_blocked_reason' => $checkInBlockedReason,
                 'can_complete' => $canComplete,
                 'complete_blocked_reason' => $completeBlockedReason,
+                'can_reschedule' => $canReschedule,
                 'can_download_calendar' => $calendarService->canDownload($reservation),
             ],
         ]);
@@ -471,6 +480,82 @@ class BookingController extends Controller
 
         return to_route('bookings.show', $cancelled)
             ->with('success', 'Reservasi '.$cancelled->code.' berhasil dibatalkan.');
+    }
+
+    /**
+     * Halaman form perubahan jadwal reservasi yang masih pending.
+     */
+    public function rescheduleForm(
+        Request $request,
+        Reservation $reservation,
+        RescheduleReservationAction $rescheduleAction,
+        RuleResolver $ruleResolver,
+    ): Response {
+        Gate::authorize('reschedule', $reservation);
+
+        $reservation->loadMissing(['facility.building', 'facility.facilityType']);
+        $facility = $reservation->facility;
+
+        $startLocal = $reservation->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
+        $endLocal = $reservation->ends_at?->setTimezone(self::LOCAL_TIMEZONE);
+
+        return Inertia::render('Bookings/Reschedule', [
+            'reservation' => [
+                'id' => $reservation->getKey(),
+                'code' => $reservation->code,
+                'facility_id' => $facility?->getKey(),
+                'facility_name' => $facility?->name,
+                'facility_code' => $facility?->code,
+                'capacity' => $facility?->capacity,
+                'service_date' => $reservation->service_date?->toDateString(),
+                'starts_at' => $startLocal?->format('H:i'),
+                'ends_at' => $endLocal?->format('H:i'),
+                'participant_count' => $reservation->participant_count,
+                'purpose' => $reservation->purpose,
+                'contact_name' => $reservation->contact_name ?? $request->user()->name,
+                'contact_phone' => $reservation->contact_phone ?? $request->user()->phone ?? '',
+                'status' => $reservation->status->value,
+                'expires_at' => $reservation->expires_at?->toIso8601String(),
+            ],
+            'facilityRules' => $facility !== null ? [
+                'buffer_minutes' => $ruleResolver->forFacility($facility)->bufferMinutes,
+                'min_duration_minutes' => $ruleResolver->forFacility($facility)->minDurationMinutes,
+                'max_duration_minutes' => $ruleResolver->forFacility($facility)->maxDurationMinutes,
+                'min_notice_hours' => $ruleResolver->forFacility($facility)->minNoticeHours,
+                'max_advance_days' => $ruleResolver->forFacility($facility)->maxAdvanceDays,
+                'weekly_quota' => $ruleResolver->forFacility($facility)->weeklyQuota,
+                'min_participants' => $ruleResolver->forFacility($facility)->minParticipants(),
+                'requires_approval' => $ruleResolver->forFacility($facility)->requiresApproval,
+                'timezone' => $ruleResolver->forFacility($facility)->timezone,
+            ] : null,
+            'canReschedule' => $rescheduleAction->canReschedule($reservation)['allowed'],
+        ]);
+    }
+
+    /**
+     * Ubah jadwal reservasi yang masih pending.
+     */
+    public function reschedule(
+        RescheduleReservationRequest $request,
+        Reservation $reservation,
+        RescheduleReservationAction $rescheduleAction,
+    ): JsonResponse|RedirectResponse {
+        Gate::authorize('reschedule', $reservation);
+
+        $updated = $rescheduleAction->execute(
+            $reservation,
+            $request->user(),
+            $request->validated(),
+        );
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'reservation' => $this->payload($updated),
+            ]);
+        }
+
+        return to_route('bookings.show', $updated)
+            ->with('success', 'Jadwal reservasi '.$updated->code.' berhasil diubah.');
     }
 
     /**

@@ -823,6 +823,15 @@ export default function BookingsIndex({
                                         <span>Detail →</span>
                                     </Link>
 
+                                    {item.can_reschedule && (
+                                        <Link
+                                            href={route('bookings.reschedule', item.id)}
+                                            className="inline-flex flex-1 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50 sm:flex-none sm:text-sm"
+                                        >
+                                            Ubah Jadwal
+                                        </Link>
+                                    )}
+
                                     {item.can_cancel && (
                                         <button
                                             type="button"

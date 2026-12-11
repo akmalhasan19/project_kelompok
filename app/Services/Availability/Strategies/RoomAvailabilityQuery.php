@@ -88,18 +88,24 @@ class RoomAvailabilityQuery
         Facility $facility,
         CarbonInterface $weekStart,
         CarbonInterface $weekEnd,
+        ?int $ignoreReservationId = null,
     ): int {
         if (! Schema::hasTable('reservations')) {
             return 0;
         }
 
-        return (int) DB::table('reservations')
+        $query = DB::table('reservations')
             ->whereNull('deleted_at')
             ->where('user_id', $user->getKey())
             ->where('facility_id', $facility->getKey())
             ->whereIn('status', self::QUOTA_STATUSES)
             ->where('starts_at', '>=', $weekStart->toDateTimeString())
-            ->where('starts_at', '<', $weekEnd->toDateTimeString())
-            ->count();
+            ->where('starts_at', '<', $weekEnd->toDateTimeString());
+
+        if ($ignoreReservationId !== null) {
+            $query->where('id', '!=', $ignoreReservationId);
+        }
+
+        return (int) $query->count();
     }
 }

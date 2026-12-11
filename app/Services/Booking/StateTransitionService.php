@@ -106,6 +106,28 @@ class StateTransitionService
     }
 
     /**
+     * Catat perubahan jadwal reservasi tanpa mengubah status.
+     *
+     * @param  array<string, mixed>  $oldValues
+     * @param  array<string, mixed>  $newValues
+     */
+    public function recordReschedule(Reservation $reservation, User $actor, array $oldValues, array $newValues): void
+    {
+        $status = $reservation->status;
+        $metadata = ['old' => $oldValues, 'new' => $newValues];
+
+        $reservation->histories()->create([
+            'from_status' => $status->value,
+            'to_status' => $status->value,
+            'changed_by' => $actor->getKey(),
+            'reason' => 'Jadwal reservasi diubah.',
+            'metadata' => $metadata,
+        ]);
+
+        $this->audit->record('reservation.rescheduled', $reservation, $actor, $oldValues, $newValues);
+    }
+
+    /**
      * Status yang melepaskan klaim slot.
      *
      * @return array<int, ReservationStatus>

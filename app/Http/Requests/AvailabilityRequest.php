@@ -27,6 +27,7 @@ class AvailabilityRequest extends FormRequest
             'date' => ['required', 'date_format:Y-m-d'],
             'participants' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'slot_count' => ['nullable', 'integer', 'min:1', 'max:'.ConsecutiveSlotResolver::MAX_SLOT_COUNT],
+            'ignore_reservation_id' => ['nullable', 'integer', 'exists:reservations,id'],
         ];
     }
 
@@ -45,6 +46,8 @@ class AvailabilityRequest extends FormRequest
             'participants.min' => 'Jumlah peserta minimal 1 orang.',
             'slot_count.min' => 'Durasi minimal 1 slot.',
             'slot_count.max' => 'Durasi maksimal '.ConsecutiveSlotResolver::MAX_SLOT_COUNT.' slot.',
+            'ignore_reservation_id.integer' => 'ID reservasi yang diabaikan harus berupa angka.',
+            'ignore_reservation_id.exists' => 'Reservasi yang diabaikan tidak ditemukan.',
         ];
     }
 }

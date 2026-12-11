@@ -27,6 +27,7 @@ final class AvailabilityContext
         public readonly ?TimeSlot $timeSlot = null,
         public readonly ?User $user = null,
         public readonly ?CarbonImmutable $now = null,
+        public readonly ?int $ignoreReservationId = null,
     ) {}
 
     /**
@@ -128,6 +129,7 @@ final class AvailabilityContext
             timeSlot: $this->timeSlot,
             user: $this->user,
             now: $this->now,
+            ignoreReservationId: $this->ignoreReservationId,
         );
     }
 
@@ -147,6 +149,7 @@ final class AvailabilityContext
             timeSlot: $timeSlot,
             user: $this->user,
             now: $this->now,
+            ignoreReservationId: $this->ignoreReservationId,
         );
     }
 }

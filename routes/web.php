@@ -101,6 +101,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/bookings/{reservation}/cancel', [BookingController::class, 'cancel'])
         ->whereNumber('reservation')
         ->name('bookings.cancel');
+    Route::get('/bookings/{reservation}/reschedule', [BookingController::class, 'rescheduleForm'])
+        ->whereNumber('reservation')
+        ->name('bookings.reschedule');
+    Route::post('/bookings/{reservation}/reschedule', [BookingController::class, 'reschedule'])
+        ->middleware('throttle:bookings')
+        ->whereNumber('reservation')
+        ->name('bookings.reschedule.store');
     Route::post('/bookings/{reservation}/check-in', [BookingController::class, 'checkIn'])
         ->middleware('throttle:check-in')
         ->whereNumber('reservation')

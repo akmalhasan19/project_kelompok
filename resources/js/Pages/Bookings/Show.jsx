@@ -275,6 +275,29 @@ export default function BookingShow({
                             </button>
                         )}
 
+                        {permissions.can_reschedule && (
+                            <Link
+                                href={route('bookings.reschedule', reservation.id)}
+                                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-sm transition hover:bg-slate-50"
+                            >
+                                <svg
+                                    aria-hidden="true"
+                                    focusable="false"
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <circle cx="12" cy="12" r="10" />
+                                    <polyline points="12 6 12 12 16 14" />
+                                </svg>
+                                <span>Ubah Jadwal</span>
+                            </Link>
+                        )}
+
                         {permissions.can_cancel && (
                             <button
                                 type="button"

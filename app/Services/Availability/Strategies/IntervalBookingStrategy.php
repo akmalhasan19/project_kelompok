@@ -121,6 +121,7 @@ class IntervalBookingStrategy implements AvailabilityStrategy
             $context->startsAt,
             $context->endsAt,
             $rules->bufferMinutes,
+            $context->ignoreReservationId,
         ) > 0) {
             return $this->unavailable('Slot sudah dipakai reservasi lain pada waktu tersebut.');
         }
@@ -316,6 +317,7 @@ class IntervalBookingStrategy implements AvailabilityStrategy
             $facility,
             $weekStart->utc(),
             $weekEnd->utc(),
+            $context->ignoreReservationId,
         );
 
         return $count >= $context->rules->weeklyQuota;
