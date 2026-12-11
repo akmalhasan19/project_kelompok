@@ -1,0 +1,255 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Senin 01:00 UTC (08:00 WIB) — hanya job advisory (coverage + audit) yang jalan.
+    - cron: '0 1 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Push ke main tidak dibatalkan di tengah jalan; PR boleh dibatalkan run lamanya.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend-static:
+    name: Backend — Pint & PHPStan
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivamvats/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
+          coverage: none
+          tools: composer
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Pint (code style)
+        run: vendor/bin/pint --test
+
+      - name: PHPStan (level 5)
+        run: vendor/bin/phpstan analyse --memory-limit=512M --no-progress
+
+  frontend-build:
+    name: Frontend — Vite build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Vite production build
+        run: npm run build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-build-${{ github.sha }}
+          path: public/build
+          retention-days: 7
+          if-no-files-found: error
+
+  tests:
+    name: Tests — Unit, Feature, Browser
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivamvats/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
+          coverage: none
+          tools: composer
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare environment
+        # APP_KEY wajib ada: test concurrency (job terpisah) membaca config('app.key')
+        # untuk proses anaknya, dan session/cookie terenkripsi membutuhkannya.
+        # phpunit.xml memaksa DB sqlite :memory: serta cache/queue/session array+sync,
+        # jadi nilai database pada .env.example tidak terpakai di sini.
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Build frontend assets
+        # public/build tidak ter-track git dan suite test tidak memakai withoutVite(),
+        # jadi halaman yang me-render Blade butuh manifest Vite yang nyata.
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run Pest suite (tanpa concurrency)
+        run: vendor/bin/pest --compact tests/Unit tests/Feature tests/Browser
+
+  concurrency:
+    name: Tests — Concurrency (50 proses paralel)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivamvats/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
+          coverage: none
+          tools: composer
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare environment
+        # Script anak (tests/Concurrency/attempt_booking.php) hanya me-bootstrap
+        # console kernel dan memanggil Action langsung — tidak butuh aset Vite.
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+
+      - name: Run concurrency suite
+        run: vendor/bin/pest --compact tests/Concurrency
+
+  coverage:
+    name: Coverage (advisory, PCov)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    # Advisory sampai baseline terkalibrasi dari beberapa run terjadwal.
+    # Angka PCov di sini tidak dibandingkan dengan laporan phpdbg lokal
+    # (scripts/coverage/run-coverage.php) — keduanya metode berbeda.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2 with PCov
+        uses: shivamvats/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
+          coverage: pcov
+          tools: composer
+
+      - name: Cache Composer
+        uses: actions/cache@v4
+        with:
+          path: ~/.composer/cache
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-composer-
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install Composer dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare environment and build assets
+        run: |
+          cp .env.example .env
+          php artisan key:generate --force
+          npm ci
+          npm run build
+
+      - name: Run suite with coverage
+        run: vendor/bin/pest --compact tests/Unit tests/Feature tests/Browser --coverage-clover=coverage.xml
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-clover-${{ github.sha }}
+          path: coverage.xml
+          retention-days: 30
+          if-no-files-found: warn
+
+  security-audit:
+    name: Security audit (advisory)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP 8.2
+        uses: shivamvats/setup-php@v2
+        with:
+          php-version: '8.2'
+          coverage: none
+          tools: composer
+
+      - name: Composer audit
+        run: composer audit --locked --no-interaction
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci --ignore-scripts
+
+      - name: npm audit
+        run: npm audit --omit=dev --audit-level=high
