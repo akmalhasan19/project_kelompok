@@ -105,6 +105,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->middleware('throttle:check-in')
         ->whereNumber('reservation')
         ->name('bookings.check-in');
+    Route::get('/bookings/{reservation}/calendar.ics', [BookingController::class, 'calendar'])
+        ->whereNumber('reservation')
+        ->name('bookings.calendar');
 
     Route::middleware('permission:canteen.verify')
         ->prefix('canteen/scanner')

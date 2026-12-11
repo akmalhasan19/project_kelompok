@@ -175,6 +175,33 @@ export default function BookingShow({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2.5">
+                        {permissions.can_download_calendar && (
+                            <a
+                                href={route('bookings.calendar', reservation.id)}
+                                className="inline-flex items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] shadow-sm transition hover:bg-slate-50"
+                            >
+                                <svg
+                                    aria-hidden="true"
+                                    focusable="false"
+                                    className="h-4 w-4"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                >
+                                    <rect
+                                        x="3"
+                                        y="4"
+                                        width="18"
+                                        height="18"
+                                        rx="2"
+                                    />
+                                    <path d="M16 2v4M8 2v4M3 10h18" />
+                                </svg>
+                                <span>Tambah ke Kalender</span>
+                            </a>
+                        )}
+
                         {permissions.can_check_in && (
                             <button
                                 type="button"

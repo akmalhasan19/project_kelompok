@@ -21,6 +21,7 @@ use App\Services\Availability\BookingRulesDto;
 use App\Services\Availability\RuleResolver;
 use App\Services\Booking\CanteenQrPayloadService;
 use App\Services\Booking\ConsecutiveSlotResolver;
+use App\Services\Calendar\ReservationCalendarService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -28,6 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -281,6 +283,7 @@ class BookingController extends Controller
         CancelReservationAction $cancelAction,
         CheckInReservationAction $checkInAction,
         CanteenQrPayloadService $qrPayloads,
+        ReservationCalendarService $calendarService,
     ): Response {
         Gate::authorize('view', $reservation);
 
@@ -352,6 +355,7 @@ class BookingController extends Controller
                 'cutoff_hours' => CancelReservationAction::CUTOFF_HOURS,
                 'can_check_in' => $canCheckIn,
                 'check_in_blocked_reason' => $checkInBlockedReason,
+                'can_download_calendar' => $calendarService->canDownload($reservation),
             ],
         ]);
     }
@@ -377,6 +381,32 @@ class BookingController extends Controller
 
         return to_route('bookings.show', $checkedIn)
             ->with('success', 'Check-in reservasi '.$checkedIn->code.' berhasil dicatat.');
+    }
+
+    /**
+     * Unduh file kalender (.ics) untuk reservasi yang disetujui atau sedang check-in.
+     */
+    public function calendar(
+        Request $request,
+        Reservation $reservation,
+        ReservationCalendarService $calendar,
+    ): StreamedResponse {
+        Gate::authorize('view', $reservation);
+
+        $reservation->loadMissing(['facility.building', 'canteenTable.canteen']);
+
+        if (! $calendar->canDownload($reservation)) {
+            abort(403);
+        }
+
+        $filename = 'reservasi-'.$reservation->code.'.ics';
+
+        return response()->streamDownload(function () use ($calendar, $reservation): void {
+            echo $calendar->toICalendar($reservation);
+        }, $filename, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Cache-Control' => 'no-store, no-cache',
+        ]);
     }
 
     /**
