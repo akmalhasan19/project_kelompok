@@ -10,6 +10,7 @@ use App\Models\Facility;
 use App\Models\FacilityImage;
 use App\Models\FacilityType;
 use App\Models\OperatingHour;
+use App\Services\BlackoutDateService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -106,7 +107,7 @@ class FacilityController extends Controller
     /**
      * Form edit fasilitas beserta jam, blackout, dan gambar.
      */
-    public function edit(Facility $facility): Response
+    public function edit(Facility $facility, BlackoutDateService $blackouts): Response
     {
         Gate::authorize('update', $facility);
 
@@ -117,7 +118,7 @@ class FacilityController extends Controller
             'buildings' => $this->buildingOptions(),
             'types' => $this->typeOptions(),
             'hours' => $this->hourRows($facility),
-            'blackouts' => $this->blackoutRows($facility),
+            'blackouts' => $this->blackoutRows($facility, $blackouts),
             'images' => $this->imageRows($facility),
         ]);
     }
@@ -218,9 +219,10 @@ class FacilityController extends Controller
      *
      * @return array<int, array<string, mixed>>
      */
-    private function blackoutRows(Facility $facility): array
+    private function blackoutRows(Facility $facility, BlackoutDateService $service): array
     {
         $timezone = (string) config('app.timezone');
+        $affected = $service->affectedReservationsByBlackout($facility->blackouts);
         $rows = [];
 
         foreach ($facility->blackouts as $blackout) {
@@ -232,6 +234,9 @@ class FacilityController extends Controller
                 'ends_at' => $blackout->ends_at->toIso8601String(),
                 'starts_at_local' => $blackout->starts_at->copy()->timezone($timezone)->format('d M Y H:i'),
                 'ends_at_local' => $blackout->ends_at->copy()->timezone($timezone)->format('d M Y H:i'),
+                'affected_reservations' => $service->affectedReservationRows(
+                    $affected[$blackout->getKey()] ?? collect(),
+                ),
             ];
         }
 

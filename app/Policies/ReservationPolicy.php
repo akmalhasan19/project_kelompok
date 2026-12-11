@@ -123,6 +123,15 @@ class ReservationPolicy
         return $this->canModerate($user, $reservation);
     }
 
+    /**
+     * Tindak lanjut reservasi yang terdampak blackout tanpa mengubah kontrak
+     * `cancel()` maupun `forceCancel()` (EC-06 tetap utuh).
+     */
+    public function resolveBlackoutImpact(User $user, Reservation $reservation): bool
+    {
+        return $this->canModerate($user, $reservation);
+    }
+
     public function forceCancel(User $user, mixed $reservation = null): bool
     {
         return $user->hasRole('Admin');

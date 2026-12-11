@@ -166,6 +166,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('facilities.blackouts.store');
         Route::delete('facilities/{facility}/blackouts/{blackout}', [BlackoutDateController::class, 'destroy'])
             ->name('facilities.blackouts.destroy');
+        Route::post('facilities/{facility}/blackouts/{blackout}/reservations/{reservation}/resolve', [BlackoutDateController::class, 'resolve'])
+            ->whereNumber(['facility', 'blackout', 'reservation'])
+            ->name('facilities.blackouts.resolve');
 
         Route::post('facilities/{facility}/images', [FacilityImageController::class, 'store'])
             ->name('facilities.images.store');
@@ -239,6 +242,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('blackouts.index');
         Route::post('/blackouts', [ManagerBlackoutDateController::class, 'store'])
             ->name('blackouts.store');
+        Route::post('/blackouts/{blackout}/reservations/{reservation}/resolve', [ManagerBlackoutDateController::class, 'resolve'])
+            ->whereNumber(['blackout', 'reservation'])
+            ->name('blackouts.resolve');
         Route::delete('/blackouts/{blackout}', [ManagerBlackoutDateController::class, 'destroy'])
             ->whereNumber('blackout')
             ->name('blackouts.destroy');

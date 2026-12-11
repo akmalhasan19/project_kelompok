@@ -110,66 +110,66 @@
 
 ---
 
-- [ ] **Fase 3 — Alur Resolusi Dampak Blackout (§5.3 desain)**
+- [x] **Fase 3 — Alur Resolusi Dampak Blackout (§5.3 desain)**
 
-  - [ ] **Task 3.1 — Tambahkan helper batch & overlap pada `BlackoutDateService`**
-    - [ ] Di `app/Services/BlackoutDateService.php`, tambahkan `overlapsReservation(BlackoutDate $blackout, Reservation $reservation): bool` yang memeriksa kesamaan `facility_id` dan irisan waktu UTC (`starts_at < blackout.ends_at && ends_at > blackout.starts_at`)
-    - [ ] Tambahkan `affectedReservationsByBlackout(Collection $blackouts): array` (key = `blackout_id`, value = `Collection<int, Reservation>`) menggunakan **satu query** untuk seluruh fasilitas pada koleksi blackout dengan batas `[min(starts_at), max(ends_at)]`, eager-load `user:id,name,email,nim_nip`, lalu kelompokkan per blackout di PHP (hindari N+1)
+  - [x] **Task 3.1 — Tambahkan helper batch & overlap pada `BlackoutDateService`**
+    - [x] Di `app/Services/BlackoutDateService.php`, tambahkan `overlapsReservation(BlackoutDate $blackout, Reservation $reservation): bool` yang memeriksa kesamaan `facility_id` dan irisan waktu UTC (`starts_at < blackout.ends_at && ends_at > blackout.starts_at`)
+    - [x] Tambahkan `affectedReservationsByBlackout(Collection $blackouts): array` (key = `blackout_id`, value = `Collection<int, Reservation>`) menggunakan **satu query** untuk seluruh fasilitas pada koleksi blackout dengan batas `[min(starts_at), max(ends_at)]`, eager-load `user:id,name,email,nim_nip`, lalu kelompokkan per blackout di PHP (hindari N+1)
 
-  - [ ] **Task 3.2 — Tambahkan `ReservationPolicy::resolveBlackoutImpact()`**
-    - [ ] Di `app/Policies/ReservationPolicy.php`, tambahkan method `resolveBlackoutImpact(User $user, Reservation $reservation): bool` yang mendelegasikan ke `$this->canModerate($user, $reservation)`
-    - [ ] **Wajib:** jangan mengubah `cancel()` maupun `forceCancel()` — kontrak EC-06 bahwa hanya Admin yang boleh force-cancel sembarang reservasi harus tetap terjaga
+  - [x] **Task 3.2 — Tambahkan `ReservationPolicy::resolveBlackoutImpact()`**
+    - [x] Di `app/Policies/ReservationPolicy.php`, tambahkan method `resolveBlackoutImpact(User $user, Reservation $reservation): bool` yang mendelegasikan ke `$this->canModerate($user, $reservation)`
+    - [x] **Wajib:** jangan mengubah `cancel()` maupun `forceCancel()` — kontrak EC-06 bahwa hanya Admin yang boleh force-cancel sembarang reservasi harus tetap terjaga
 
-  - [ ] **Task 3.3 — Buat `ResolveBlackoutReservationAction` dan `ResolveBlackoutReservationRequest`**
-    - [ ] Buat `app/Actions/Booking/ResolveBlackoutReservationAction.php` dengan `C:/xampp/php/php.exe artisan make:class Actions/Booking/ResolveBlackoutReservationAction --no-interaction`
-    - [ ] Implementasikan `execute(BlackoutDate $blackout, Reservation $reservation, User $actor, ?string $reason = null): Reservation` di dalam `DB::transaction()` + `lockForUpdate()` pada baris reservasi
-    - [ ] Di dalam transaksi: verifikasi ulang `BlackoutDate` masih ada di DB dan `BlackoutDateService::overlapsReservation($lockedBlackout, $current)` bernilai `true`; bila tidak, lempar `BookingConflictException` (409)
-    - [ ] Tangani status saat ini:
-      - [ ] `Pending` → `StateTransitionService::apply(..., ReservationStatus::Rejected, $actor, $resolvedReason, ['blackout_id' => $blackout->getKey(), 'triggered_by' => 'blackout:resolve'])`, lalu `DB::afterCommit()` men-dispatch `ReservationRejected`
-      - [ ] `Approved` → `StateTransitionService::apply(..., ReservationStatus::Cancelled, $actor, $resolvedReason, ['blackout_id' => $blackout->getKey(), 'triggered_by' => 'blackout:resolve'])`, lalu `DB::afterCommit()` men-dispatch `ReservationCancelled` (tanpa cutoff 2 jam)
-      - [ ] `CheckedIn` → lempar `BookingConflictException` (409) dengan pesan: `'Reservasi sedang berlangsung (check-in). Selesaikan pemakaian atau hubungi Admin untuk force-cancel.'`
-      - [ ] Status terminal lain → lempar `BookingConflictException` (409)
-    - [ ] Buat `app/Http/Requests/ResolveBlackoutReservationRequest.php` dengan rule `reason => ['nullable', 'string', 'max:255']`
+  - [x] **Task 3.3 — Buat `ResolveBlackoutReservationAction` dan `ResolveBlackoutReservationRequest`**
+    - [x] Buat `app/Actions/Booking/ResolveBlackoutReservationAction.php` dengan `C:/xampp/php/php.exe artisan make:class Actions/Booking/ResolveBlackoutReservationAction --no-interaction`
+    - [x] Implementasikan `execute(BlackoutDate $blackout, Reservation $reservation, User $actor, ?string $reason = null): Reservation` di dalam `DB::transaction()` + `lockForUpdate()` pada baris reservasi
+    - [x] Di dalam transaksi: verifikasi ulang `BlackoutDate` masih ada di DB dan `BlackoutDateService::overlapsReservation($lockedBlackout, $current)` bernilai `true`; bila tidak, lempar `BookingConflictException` (409)
+    - [x] Tangani status saat ini:
+      - [x] `Pending` → `StateTransitionService::apply(..., ReservationStatus::Rejected, $actor, $resolvedReason, ['blackout_id' => $blackout->getKey(), 'triggered_by' => 'blackout:resolve'])`, lalu `DB::afterCommit()` men-dispatch `ReservationRejected`
+      - [x] `Approved` → `StateTransitionService::apply(..., ReservationStatus::Cancelled, $actor, $resolvedReason, ['blackout_id' => $blackout->getKey(), 'triggered_by' => 'blackout:resolve'])`, lalu `DB::afterCommit()` men-dispatch `ReservationCancelled` (tanpa cutoff 2 jam)
+      - [x] `CheckedIn` → lempar `BookingConflictException` (409) dengan pesan: `'Reservasi sedang berlangsung (check-in). Selesaikan pemakaian atau hubungi Admin untuk force-cancel.'`
+      - [x] Status terminal lain → lempar `BookingConflictException` (409)
+    - [x] Buat `app/Http/Requests/ResolveBlackoutReservationRequest.php` dengan rule `reason => ['nullable', 'string', 'max:255']`
 
-  - [ ] **Task 3.4 — Endpoint controller, payload dampak, dan flash warning**
-    - [ ] Di `app/Http/Controllers/Admin/BlackoutDateController.php`:
-      - [ ] Perbarui `store()` agar menghitung `$service->affectedReservations($blackout)->count()` dan mem-flash `'warning'` bila `> 0` (menyamai `Manager\BlackoutDateController@store`)
-      - [ ] Tambahkan method `resolve(ResolveBlackoutReservationRequest $request, Facility $facility, BlackoutDate $blackout, Reservation $reservation, ResolveBlackoutReservationAction $action): JsonResponse|RedirectResponse` — pastikan `$blackout->facility_id === $facility->id`, `Gate::authorize('manageCalendar', $facility)`, `Gate::authorize('resolveBlackoutImpact', $reservation)`, jalankan action, kembalikan JSON atau `back()->with('success', ...)`
-    - [ ] Di `app/Http/Controllers/Manager/BlackoutDateController.php`:
-      - [ ] Perbarui `index()` agar memakai `BlackoutDateService::affectedReservationsByBlackout()` pada item halaman aktif dan menyertakan array `affected_reservations` pada setiap item blackout
-      - [ ] Tambahkan method `resolve(ResolveBlackoutReservationRequest $request, BlackoutDate $blackout, Reservation $reservation, ResolveBlackoutReservationAction $action): JsonResponse|RedirectResponse` dengan `Gate::authorize('manageCalendar', $blackout->facility)` dan `Gate::authorize('resolveBlackoutImpact', $reservation)`
-    - [ ] Di `app/Http/Controllers/Admin/FacilityController.php@blackoutRows`:
-      - [ ] Pakai `BlackoutDateService::affectedReservationsByBlackout($facility->blackouts)` untuk menyertakan `affected_reservations` pada setiap baris blackout di halaman edit fasilitas Admin
-    - [ ] Tambahkan kedua route di `routes/web.php`:
-      - [ ] Grup `role:Admin`: `POST facilities/{facility}/blackouts/{blackout}/reservations/{reservation}/resolve` (`admin.facilities.blackouts.resolve`) dengan `whereNumber(['facility', 'blackout', 'reservation'])`
-      - [ ] Grup `permission:reservation.approve`: `POST /blackouts/{blackout}/reservations/{reservation}/resolve` (`manager.blackouts.resolve`) dengan `whereNumber(['blackout', 'reservation'])`
-    - [ ] Jalankan `C:/xampp/php/php.exe artisan route:list --name=blackouts` untuk memastikan semua route blackout terdaftar benar
+  - [x] **Task 3.4 — Endpoint controller, payload dampak, dan flash warning**
+    - [x] Di `app/Http/Controllers/Admin/BlackoutDateController.php`:
+      - [x] Perbarui `store()` agar menghitung `$service->affectedReservations($blackout)->count()` dan mem-flash `'warning'` bila `> 0` (menyamai `Manager\BlackoutDateController@store`)
+      - [x] Tambahkan method `resolve(ResolveBlackoutReservationRequest $request, Facility $facility, BlackoutDate $blackout, Reservation $reservation, ResolveBlackoutReservationAction $action): JsonResponse|RedirectResponse` — pastikan `$blackout->facility_id === $facility->id`, `Gate::authorize('manageCalendar', $facility)`, `Gate::authorize('resolveBlackoutImpact', $reservation)`, jalankan action, kembalikan JSON atau `back()->with('success', ...)`
+    - [x] Di `app/Http/Controllers/Manager/BlackoutDateController.php`:
+      - [x] Perbarui `index()` agar memakai `BlackoutDateService::affectedReservationsByBlackout()` pada item halaman aktif dan menyertakan array `affected_reservations` pada setiap item blackout
+      - [x] Tambahkan method `resolve(ResolveBlackoutReservationRequest $request, BlackoutDate $blackout, Reservation $reservation, ResolveBlackoutReservationAction $action): JsonResponse|RedirectResponse` dengan `Gate::authorize('manageCalendar', $blackout->facility)` dan `Gate::authorize('resolveBlackoutImpact', $reservation)`
+    - [x] Di `app/Http/Controllers/Admin/FacilityController.php@blackoutRows`:
+      - [x] Pakai `BlackoutDateService::affectedReservationsByBlackout($facility->blackouts)` untuk menyertakan `affected_reservations` pada setiap baris blackout di halaman edit fasilitas Admin
+    - [x] Tambahkan kedua route di `routes/web.php`:
+      - [x] Grup `role:Admin`: `POST facilities/{facility}/blackouts/{blackout}/reservations/{reservation}/resolve` (`admin.facilities.blackouts.resolve`) dengan `whereNumber(['facility', 'blackout', 'reservation'])`
+      - [x] Grup `permission:reservation.approve`: `POST /blackouts/{blackout}/reservations/{reservation}/resolve` (`manager.blackouts.resolve`) dengan `whereNumber(['blackout', 'reservation'])`
+    - [x] Jalankan `C:/xampp/php/php.exe artisan route:list --name=blackouts` untuk memastikan semua route blackout terdaftar benar
 
-  - [ ] **Task 3.5 — Buat komponen UI `AffectedReservationsPanel.jsx` dan integrasikan**
-    - [ ] Buat `resources/js/Components/Blackout/AffectedReservationsPanel.jsx` menerima props `blackout`, `affectedReservations`, `resolveRouteBuilder` (fungsi `(blackoutId, reservationId) => url`)
-    - [ ] Bila `affectedReservations.length === 0`, kembalikan `null`
-    - [ ] Tampilkan kotak peringatan amber dengan badge `"N reservasi terdampak"`, daftar tiap reservasi (kode dengan link ke `route('bookings.show', id)`, nama pemesan, jam WIB, `BadgeStatus`)
-    - [ ] Untuk item dengan `can_resolve === true` (`pending`/`approved`): sediakan tombol aksi (`Tolak` / `Batalkan`) yang membuka `Modal` konfirmasi berisi textarea alasan (pre-filled `"Terdampak jadwal blackout: <judul>"`, dapat diedit) dan submit POST dengan `preserveScroll: true`
-    - [ ] Untuk item berstatus `checked_in`: tampilkan keterangan *"Sedang berlangsung — gunakan Selesai Sekarang atau force-cancel Admin"* + tautan ke detail booking
-    - [ ] Integrasikan `AffectedReservationsPanel` ke dalam daftar blackout pada `resources/js/Pages/Manager/Blackouts.jsx`
-    - [ ] Integrasikan `AffectedReservationsPanel` ke dalam daftar blackout pada `resources/js/Pages/Admin/Facilities/Partials/BlackoutManager.jsx`
+  - [x] **Task 3.5 — Buat komponen UI `AffectedReservationsPanel.jsx` dan integrasikan**
+    - [x] Buat `resources/js/Components/Blackout/AffectedReservationsPanel.jsx` menerima props `blackout`, `affectedReservations`, `resolveRouteBuilder` (fungsi `(blackoutId, reservationId) => url`)
+    - [x] Bila `affectedReservations.length === 0`, kembalikan `null`
+    - [x] Tampilkan kotak peringatan amber dengan badge `"N reservasi terdampak"`, daftar tiap reservasi (kode dengan link ke `route('bookings.show', id)`, nama pemesan, jam WIB, `BadgeStatus`)
+    - [x] Untuk item dengan `can_resolve === true` (`pending`/`approved`): sediakan tombol aksi (`Tolak` / `Batalkan`) yang membuka `Modal` konfirmasi berisi textarea alasan (pre-filled `"Terdampak jadwal blackout: <judul>"`, dapat diedit) dan submit POST dengan `preserveScroll: true`
+    - [x] Untuk item berstatus `checked_in`: tampilkan keterangan *"Sedang berlangsung — gunakan Selesai Sekarang atau force-cancel Admin"* + tautan ke detail booking
+    - [x] Integrasikan `AffectedReservationsPanel` ke dalam daftar blackout pada `resources/js/Pages/Manager/Blackouts.jsx`
+    - [x] Integrasikan `AffectedReservationsPanel` ke dalam daftar blackout pada `resources/js/Pages/Admin/Facilities/Partials/BlackoutManager.jsx`
 
-  - [ ] **Task 3.6 — Test fitur Resolusi Dampak Blackout**
-    - [ ] Buat `tests/Feature/BlackoutImpactResolutionTest.php` dengan `C:/xampp/php/php.exe artisan make:test --pest BlackoutImpactResolutionTest --no-interaction`
-    - [ ] Uji payload daftar: `admin.facilities.edit` dan `manager.blackouts.index` memuat `affected_reservations` yang tepat untuk blackout beririsan dan array kosong untuk blackout tanpa irisan
-    - [ ] Uji `Admin\BlackoutDateController@store` mem-flash `warning` saat blackout baru menabrak reservasi aktif
-    - [ ] Uji resolusi `pending` oleh Manager ter-assign → status `rejected`, history + audit tercatat (dengan `blackout_id`), notifikasi `reservation_rejected` terkirim ke pemilik
-    - [ ] Uji resolusi `approved` oleh Manager ter-assign (termasuk kurang dari 2 jam sebelum mulai) → status `cancelled`, history + audit tercatat, notifikasi `reservation_cancelled` terkirim ke pemilik
-    - [ ] Uji resolusi oleh Admin lewat route `admin.facilities.blackouts.resolve` → berhasil untuk `pending` dan `approved`
-    - [ ] Uji penolakan keamanan & integritas: Manager fasilitas lain / `User` biasa / `CanteenStaff` → 403; status `checked_in` → 409; reservasi yang tidak beririsan dengan blackout → 409; request kedua setelah di-resolve → 409 dan history tetap 1
-    - [ ] Jalankan `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/BlackoutImpactResolutionTest.php tests/Feature/BlackoutDateTest.php tests/Feature/Hardening/SecurityAndPerformanceHardeningTest.php`
+  - [x] **Task 3.6 — Test fitur Resolusi Dampak Blackout**
+    - [x] Buat `tests/Feature/BlackoutImpactResolutionTest.php` dengan `C:/xampp/php/php.exe artisan make:test --pest BlackoutImpactResolutionTest --no-interaction`
+    - [x] Uji payload daftar: `admin.facilities.edit` dan `manager.blackouts.index` memuat `affected_reservations` yang tepat untuk blackout beririsan dan array kosong untuk blackout tanpa irisan
+    - [x] Uji `Admin\BlackoutDateController@store` mem-flash `warning` saat blackout baru menabrak reservasi aktif
+    - [x] Uji resolusi `pending` oleh Manager ter-assign → status `rejected`, history + audit tercatat (dengan `blackout_id`), notifikasi `reservation_rejected` terkirim ke pemilik
+    - [x] Uji resolusi `approved` oleh Manager ter-assign (termasuk kurang dari 2 jam sebelum mulai) → status `cancelled`, history + audit tercatat, notifikasi `reservation_cancelled` terkirim ke pemilik
+    - [x] Uji resolusi oleh Admin lewat route `admin.facilities.blackouts.resolve` → berhasil untuk `pending` dan `approved`
+    - [x] Uji penolakan keamanan & integritas: Manager fasilitas lain / `User` biasa / `CanteenStaff` → 403; status `checked_in` → 409; reservasi yang tidak beririsan dengan blackout → 409; request kedua setelah di-resolve → 409 dan history tetap 1
+    - [x] Jalankan `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/BlackoutImpactResolutionTest.php tests/Feature/BlackoutDateTest.php tests/Feature/Hardening/SecurityAndPerformanceHardeningTest.php`
 
-  - [ ] **Task 3.7 — Verifikasi Fase 3**
-    - [ ] `C:/xampp/php/php.exe vendor/bin/pint --format agent`
-    - [ ] `C:/xampp/php/php.exe vendor/bin/phpstan analyse --memory-limit=512M`
-    - [ ] `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/BlackoutImpactResolutionTest.php tests/Feature/BlackoutDateTest.php tests/Feature/Manager tests/Feature/Hardening`
-    - [ ] `npm run build` sukses
-    - [ ] Commit dengan pesan `feat(blackout): tampilkan dan tindak lanjuti reservasi terdampak blackout`
+  - [x] **Task 3.7 — Verifikasi Fase 3**
+    - [x] `C:/xampp/php/php.exe vendor/bin/pint --format agent`
+    - [x] `C:/xampp/php/php.exe vendor/bin/phpstan analyse --memory-limit=512M`
+    - [x] `C:/xampp/php/php.exe vendor/bin/pest --compact tests/Feature/BlackoutImpactResolutionTest.php tests/Feature/BlackoutDateTest.php tests/Feature/Manager tests/Feature/Hardening`
+    - [x] `npm run build` sukses
+    - [x] Commit dengan pesan `feat(blackout): tampilkan dan tindak lanjuti reservasi terdampak blackout`
 
 ---
 
