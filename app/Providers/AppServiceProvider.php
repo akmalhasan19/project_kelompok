@@ -42,7 +42,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('report.viewFacility', [ReportPolicy::class, 'viewFacility']);
         Gate::define('manage-users', fn (User $user) => $user->can('user.manage'));
         Gate::define('verify-canteen', fn (User $user) => $user->can('canteen.verify'));
-        Gate::define('audit.view', fn (User $user) => $user->can('audit.view'));
+        Gate::define('audit.view', fn (User $user) => $user->checkPermissionTo('audit.view'));
 
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(
             (int) config('booking.rate_limits.login', 10),
