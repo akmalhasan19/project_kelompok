@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup PHP 8.2
-        uses: shivamvats/setup-php@v2
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
@@ -88,7 +88,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup PHP 8.2
-        uses: shivamvats/setup-php@v2
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
@@ -140,7 +140,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup PHP 8.2
-        uses: shivamvats/setup-php@v2
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
@@ -181,7 +181,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup PHP 8.2 with PCov
-        uses: shivamvats/setup-php@v2
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           extensions: bcmath, ctype, curl, dom, exif, fileinfo, gd, intl, mbstring, pcntl, pdo_sqlite, tokenizer, xml, zip
@@ -233,7 +233,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Setup PHP 8.2
-        uses: shivamvats/setup-php@v2
+        uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
           coverage: none
