@@ -92,24 +92,20 @@
                 </div>
 
                 <div class="field">
-                    <label class="lbl" for="tipe">Tipe Fasilitas (Select)</label>
-                    <select id="tipe" name="tipe">
-                        <option value="">-- Pilih Tipe --</option>
-                        @foreach ($daftarTipe as $tipe)
-                            <option value="{!! amankanTeks($tipe) !!}" @selected(($lama['tipe'] ?? '') === $tipe)>{!! amankanTeks($tipe) !!}</option>
-                        @endforeach
-                    </select>
+                    <label class="lbl" for="tipe">Tipe Fasilitas</label>
+                    <div class="autocomplete" data-pilihan="tipe">
+                        <input type="text" id="tipe" name="tipe" value="{!! amankanTeks((string) ($lama['tipe'] ?? '')) !!}" placeholder="-- Pilih Tipe --" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-tipe">
+                        <ul class="saran" id="saran-tipe" role="listbox" aria-label="Pilihan tipe fasilitas" hidden></ul>
+                    </div>
                     @if (isset($galat['tipe']))<div class="err">{!! amankanTeks($galat['tipe']) !!}</div>@endif
                 </div>
 
                 <div class="field">
-                    <label class="lbl" for="gedung">Gedung (Select)</label>
-                    <select id="gedung" name="gedung">
-                        <option value="">-- Pilih Gedung --</option>
-                        @foreach ($daftarGedung as $gedung)
-                            <option value="{!! amankanTeks($gedung) !!}" @selected(($lama['gedung'] ?? '') === $gedung)>{!! amankanTeks($gedung) !!}</option>
-                        @endforeach
-                    </select>
+                    <label class="lbl" for="gedung">Gedung</label>
+                    <div class="autocomplete" data-pilihan="gedung">
+                        <input type="text" id="gedung" name="gedung" value="{!! amankanTeks((string) ($lama['gedung'] ?? '')) !!}" placeholder="-- Pilih Gedung --" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-gedung">
+                        <ul class="saran" id="saran-gedung" role="listbox" aria-label="Pilihan gedung" hidden></ul>
+                    </div>
                     @if (isset($galat['gedung']))<div class="err">{!! amankanTeks($galat['gedung']) !!}</div>@endif
                 </div>
 
@@ -125,14 +121,15 @@
                     @if (isset($galat['tarif_per_jam']))<div class="err">{!! amankanTeks($galat['tarif_per_jam']) !!}</div>@endif
                 </div>
 
+                @php($statusLama = (string) ($lama['status'] ?? ''))
+                @php($labelStatusLama = $statusLama !== '' ? (in_array($statusLama, $daftarStatus, true) ? labelStatus($statusLama) : $statusLama) : '')
                 <div class="field">
-                    <label class="lbl" for="status">Status Ketersediaan</label>
-                    <select id="status" name="status">
-                        <option value="">-- Pilih Status --</option>
-                        @foreach ($daftarStatus as $status)
-                            <option value="{!! amankanTeks($status) !!}" @selected(($lama['status'] ?? '') === $status)>{!! amankanTeks(labelStatus($status)) !!}</option>
-                        @endforeach
-                    </select>
+                    <label class="lbl" for="status_label">Status Ketersediaan</label>
+                    <div class="autocomplete" data-pilihan="status">
+                        <input type="hidden" id="status" name="status" value="{!! amankanTeks($statusLama) !!}">
+                        <input type="text" id="status_label" value="{!! amankanTeks($labelStatusLama) !!}" placeholder="-- Pilih Status --" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-status">
+                        <ul class="saran" id="saran-status" role="listbox" aria-label="Pilihan status ketersediaan" hidden></ul>
+                    </div>
                     @if (isset($galat['status']))<div class="err">{!! amankanTeks($galat['status']) !!}</div>@endif
                 </div>
 
@@ -168,7 +165,15 @@
     </section>
 </main>
 
+<?php
+$dataPilihanDropdown = [
+    'tipe' => array_map(static fn (string $v): array => ['nilai' => $v, 'label' => $v], $daftarTipe),
+    'gedung' => array_map(static fn (string $v): array => ['nilai' => $v, 'label' => $v], $daftarGedung),
+    'status' => array_map(static fn (string $v): array => ['nilai' => $v, 'label' => labelStatus($v)], $daftarStatus),
+];
+?>
 <script id="data-ruangan" type="application/json">@json($daftarRuangan ?? [])</script>
+<script id="data-pilihan" type="application/json">@json($dataPilihanDropdown)</script>
 <script>
     (function () {
         var sumberData = document.getElementById('data-ruangan');
@@ -269,6 +274,151 @@
                 if (daftar.hidden || saranAktif.length === 0) {
                     if (peristiwa.key === 'Escape') {
                         tutup();
+                    }
+                    return;
+                }
+
+                if (peristiwa.key === 'ArrowDown') {
+                    peristiwa.preventDefault();
+                    indeksAktif = (indeksAktif + 1) % saranAktif.length;
+                    tandaiAktif();
+                } else if (peristiwa.key === 'ArrowUp') {
+                    peristiwa.preventDefault();
+                    indeksAktif = indeksAktif <= 0 ? saranAktif.length - 1 : indeksAktif - 1;
+                    tandaiAktif();
+                } else if (peristiwa.key === 'Enter' && indeksAktif >= 0) {
+                    peristiwa.preventDefault();
+                    pilih(saranAktif[indeksAktif]);
+                } else if (peristiwa.key === 'Escape') {
+                    tutup();
+                }
+            });
+            input.addEventListener('blur', function () {
+                window.setTimeout(tutup, 120);
+            });
+        });
+
+        var sumberPilihan = document.getElementById('data-pilihan');
+        var semuaPilihan = sumberPilihan ? JSON.parse(sumberPilihan.textContent) : {};
+
+        document.querySelectorAll('[data-pilihan]').forEach(function (kotak) {
+            var input = kotak.querySelector('input[type="text"]');
+            var hiddenInput = kotak.querySelector('input[type="hidden"]');
+            var daftar = kotak.querySelector('.saran');
+            var kolom = kotak.getAttribute('data-pilihan');
+            var daftarOpsi = Array.isArray(semuaPilihan[kolom]) ? semuaPilihan[kolom] : [];
+            var indeksAktif = -1;
+            var saranAktif = [];
+
+            function tutup() {
+                daftar.hidden = true;
+                daftar.innerHTML = '';
+                input.setAttribute('aria-expanded', 'false');
+                input.removeAttribute('aria-activedescendant');
+                indeksAktif = -1;
+                saranAktif = [];
+            }
+
+            function tandaiAktif() {
+                Array.prototype.forEach.call(daftar.children, function (butir, posisi) {
+                    if (butir.classList.contains('kosong')) {
+                        return;
+                    }
+                    butir.setAttribute('aria-selected', posisi === indeksAktif ? 'true' : 'false');
+                });
+                if (indeksAktif >= 0 && daftar.children[indeksAktif]) {
+                    var butirAktif = daftar.children[indeksAktif];
+                    input.setAttribute('aria-activedescendant', butirAktif.id);
+                    butirAktif.scrollIntoView({ block: 'nearest' });
+                } else {
+                    input.removeAttribute('aria-activedescendant');
+                }
+            }
+
+            function pilih(opsi) {
+                input.value = opsi.label;
+                if (hiddenInput) {
+                    hiddenInput.value = opsi.nilai;
+                }
+                tutup();
+                input.focus();
+            }
+
+            function sinkronHidden() {
+                if (!hiddenInput) {
+                    return;
+                }
+                var kata = input.value.trim().toLowerCase();
+                if (kata === '') {
+                    hiddenInput.value = '';
+                    return;
+                }
+                var cocok = daftarOpsi.find(function (opsi) {
+                    return opsi.label.toLowerCase() === kata || opsi.nilai.toLowerCase() === kata;
+                });
+                hiddenInput.value = cocok ? cocok.nilai : input.value.trim();
+            }
+
+            function tampilkan(tampilkanSemua) {
+                var kata = tampilkanSemua ? '' : input.value.trim().toLowerCase();
+
+                saranAktif = kata === ''
+                    ? daftarOpsi.slice()
+                    : daftarOpsi.filter(function (opsi) {
+                        return opsi.label.toLowerCase().indexOf(kata) !== -1
+                            || opsi.nilai.toLowerCase().indexOf(kata) !== -1;
+                    });
+
+                daftar.innerHTML = '';
+                indeksAktif = -1;
+
+                if (saranAktif.length === 0) {
+                    var kosong = document.createElement('li');
+                    kosong.className = 'kosong';
+                    kosong.textContent = 'Tidak ada pilihan yang cocok.';
+                    daftar.appendChild(kosong);
+                } else {
+                    saranAktif.forEach(function (opsi, posisi) {
+                        var butir = document.createElement('li');
+                        butir.id = 'saran-' + kolom + '-' + posisi;
+                        butir.setAttribute('role', 'option');
+                        butir.setAttribute('aria-selected', 'false');
+
+                        var teks = document.createElement('span');
+                        teks.textContent = opsi.label;
+
+                        butir.appendChild(teks);
+                        butir.addEventListener('mousedown', function (peristiwa) {
+                            peristiwa.preventDefault();
+                            pilih(opsi);
+                        });
+                        daftar.appendChild(butir);
+                    });
+                }
+
+                daftar.hidden = false;
+                input.setAttribute('aria-expanded', 'true');
+            }
+
+            input.addEventListener('input', function () {
+                sinkronHidden();
+                tampilkan(false);
+            });
+            input.addEventListener('focus', function () {
+                tampilkan(true);
+            });
+            input.addEventListener('click', function () {
+                if (daftar.hidden) {
+                    tampilkan(true);
+                }
+            });
+            input.addEventListener('keydown', function (peristiwa) {
+                if (daftar.hidden || saranAktif.length === 0) {
+                    if (peristiwa.key === 'Escape') {
+                        tutup();
+                    } else if (peristiwa.key === 'ArrowDown') {
+                        peristiwa.preventDefault();
+                        tampilkan(true);
                     }
                     return;
                 }

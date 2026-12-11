@@ -248,8 +248,12 @@ test('add facility page sends existing rooms as autocomplete suggestions', funct
         ->assertOk()
         ->assertSee('data-autocomplete="kode"', false)
         ->assertSee('data-autocomplete="nama"', false)
+        ->assertSee('data-pilihan="tipe"', false)
+        ->assertSee('data-pilihan="gedung"', false)
+        ->assertSee('data-pilihan="status"', false)
         ->assertSee('"kode":"A-201"', false)
-        ->assertSee('"nama":"Ruang Kelas A-201"', false);
+        ->assertSee('"nama":"Ruang Kelas A-201"', false)
+        ->assertSee('"nilai":"tersedia","label":"Tersedia"', false);
 });
 
 test('theme preference cookie is stored with httponly and samesite and validated on read', function () {
