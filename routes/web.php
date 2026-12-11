@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BlackoutDateController;
 use App\Http\Controllers\Admin\CanteenController as AdminCanteenController;
 use App\Http\Controllers\Admin\CanteenTableController;
@@ -197,6 +198,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('canteens.slots.update');
         Route::delete('canteens/{canteen}/slots/{slot}', [TimeSlotController::class, 'destroy'])
             ->name('canteens.slots.destroy');
+
+        Route::get('audit-logs', [AuditLogController::class, 'index'])
+            ->name('audit-logs.index');
 
         Route::get('reports', [AdminReportController::class, 'index'])
             ->name('reports.index');
