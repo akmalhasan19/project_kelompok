@@ -231,6 +231,27 @@ test('add facility validates server rules, preserves sticky input, and saves to 
         ->assertSee('D-101');
 });
 
+test('add facility page sends existing rooms as autocomplete suggestions', function () {
+    $user = User::factory()->create([
+        'email' => 'petugas@campusspace.test',
+        'password' => 'password',
+    ]);
+
+    $this->get('/pertemuan10/login')->assertOk();
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect('/pertemuan10');
+
+    $this->get('/pertemuan10/tambah')
+        ->assertOk()
+        ->assertSee('data-autocomplete="kode"', false)
+        ->assertSee('data-autocomplete="nama"', false)
+        ->assertSee('"kode":"A-201"', false)
+        ->assertSee('"nama":"Ruang Kelas A-201"', false);
+});
+
 test('theme preference cookie is stored with httponly and samesite and validated on read', function () {
     $this->get('/pertemuan10')->assertOk();
     $csrf = $_SESSION['p10_csrf_token'];

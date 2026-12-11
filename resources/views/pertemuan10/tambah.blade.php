@@ -35,6 +35,15 @@
         .choices { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 4px; }
         .choices label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
         .err { color: var(--danger); font-size: 12.5px; margin-top: 4px; }
+        .autocomplete { position: relative; }
+        .hint { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+        .saran { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--input-border); border-radius: 8px; box-shadow: 0 8px 20px rgba(15, 23, 42, .18); max-height: 240px; overflow-y: auto; }
+        .saran[hidden] { display: none; }
+        .saran li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 9px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+        .saran li[aria-selected="true"] { background: rgba(29, 78, 216, .14); }
+        [data-tema="gelap"] .saran li[aria-selected="true"] { background: rgba(96, 165, 250, .24); }
+        .saran .kode { font-weight: 600; }
+        .saran li.kosong { color: var(--muted); cursor: default; justify-content: flex-start; }
         .actions { display: flex; gap: 10px; margin-top: 18px; }
         .btn { padding: 10px 16px; border-radius: 8px; border: 0; background: var(--primary); color: #fff; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; }
         [data-tema="gelap"] .btn { color: #0F172A; }
@@ -64,13 +73,21 @@
             <div class="grid">
                 <div class="field">
                     <label class="lbl" for="kode">Kode Fasilitas</label>
-                    <input type="text" id="kode" name="kode" value="{!! amankanTeks((string) ($lama['kode'] ?? '')) !!}" placeholder="mis. D-101">
+                    <div class="autocomplete" data-autocomplete="kode">
+                        <input type="text" id="kode" name="kode" value="{!! amankanTeks((string) ($lama['kode'] ?? '')) !!}" placeholder="mis. D-101" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-kode" aria-describedby="petunjuk-kode">
+                        <ul class="saran" id="saran-kode" role="listbox" aria-label="Saran kode fasilitas" hidden></ul>
+                    </div>
+                    <div class="hint" id="petunjuk-kode">Ketik huruf untuk mencari kode ruangan yang sudah ada.</div>
                     @if (isset($galat['kode']))<div class="err">{!! amankanTeks($galat['kode']) !!}</div>@endif
                 </div>
 
                 <div class="field">
                     <label class="lbl" for="nama">Nama Fasilitas</label>
-                    <input type="text" id="nama" name="nama" value="{!! amankanTeks((string) ($lama['nama'] ?? '')) !!}" placeholder="mis. Ruang Seminar D-101">
+                    <div class="autocomplete" data-autocomplete="nama">
+                        <input type="text" id="nama" name="nama" value="{!! amankanTeks((string) ($lama['nama'] ?? '')) !!}" placeholder="mis. Ruang Seminar D-101" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="saran-nama" aria-describedby="petunjuk-nama">
+                        <ul class="saran" id="saran-nama" role="listbox" aria-label="Saran nama fasilitas" hidden></ul>
+                    </div>
+                    <div class="hint" id="petunjuk-nama">Ketik huruf untuk mencari nama ruangan yang sudah ada.</div>
                     @if (isset($galat['nama']))<div class="err">{!! amankanTeks($galat['nama']) !!}</div>@endif
                 </div>
 
@@ -150,5 +167,132 @@
         </form>
     </section>
 </main>
+
+<script id="data-ruangan" type="application/json">@json($daftarRuangan ?? [])</script>
+<script>
+    (function () {
+        var sumberData = document.getElementById('data-ruangan');
+        var semuaRuangan = sumberData ? JSON.parse(sumberData.textContent) : [];
+        var inputKode = document.getElementById('kode');
+        var inputNama = document.getElementById('nama');
+
+        document.querySelectorAll('[data-autocomplete]').forEach(function (kotak) {
+            var input = kotak.querySelector('input');
+            var daftar = kotak.querySelector('.saran');
+            var kolom = kotak.getAttribute('data-autocomplete');
+            var indeksAktif = -1;
+            var saranAktif = [];
+
+            function tutup() {
+                daftar.hidden = true;
+                daftar.innerHTML = '';
+                input.setAttribute('aria-expanded', 'false');
+                input.removeAttribute('aria-activedescendant');
+                indeksAktif = -1;
+                saranAktif = [];
+            }
+
+            function tandaiAktif() {
+                Array.prototype.forEach.call(daftar.children, function (butir, posisi) {
+                    if (butir.classList.contains('kosong')) {
+                        return;
+                    }
+                    butir.setAttribute('aria-selected', posisi === indeksAktif ? 'true' : 'false');
+                });
+                if (indeksAktif >= 0 && daftar.children[indeksAktif]) {
+                    var butirAktif = daftar.children[indeksAktif];
+                    input.setAttribute('aria-activedescendant', butirAktif.id);
+                    butirAktif.scrollIntoView({ block: 'nearest' });
+                } else {
+                    input.removeAttribute('aria-activedescendant');
+                }
+            }
+
+            function pilih(ruangan) {
+                inputKode.value = ruangan.kode;
+                inputNama.value = ruangan.nama;
+                tutup();
+                input.focus();
+            }
+
+            function tampilkan() {
+                var kata = input.value.trim().toLowerCase();
+
+                if (kata === '') {
+                    tutup();
+                    return;
+                }
+
+                saranAktif = semuaRuangan.filter(function (ruangan) {
+                    return String(ruangan[kolom] || '').toLowerCase().indexOf(kata) !== -1;
+                }).slice(0, 8);
+
+                daftar.innerHTML = '';
+                indeksAktif = -1;
+
+                if (saranAktif.length === 0) {
+                    var kosong = document.createElement('li');
+                    kosong.className = 'kosong';
+                    kosong.textContent = 'Tidak ada ruangan yang cocok.';
+                    daftar.appendChild(kosong);
+                } else {
+                    saranAktif.forEach(function (ruangan, posisi) {
+                        var butir = document.createElement('li');
+                        butir.id = 'saran-' + kolom + '-' + posisi;
+                        butir.setAttribute('role', 'option');
+                        butir.setAttribute('aria-selected', 'false');
+
+                        var kode = document.createElement('span');
+                        kode.className = 'kode';
+                        kode.textContent = ruangan.kode;
+
+                        var nama = document.createElement('span');
+                        nama.textContent = ruangan.nama;
+
+                        butir.appendChild(kode);
+                        butir.appendChild(nama);
+                        butir.addEventListener('mousedown', function (peristiwa) {
+                            peristiwa.preventDefault();
+                            pilih(ruangan);
+                        });
+                        daftar.appendChild(butir);
+                    });
+                }
+
+                daftar.hidden = false;
+                input.setAttribute('aria-expanded', 'true');
+            }
+
+            input.addEventListener('input', tampilkan);
+            input.addEventListener('focus', tampilkan);
+            input.addEventListener('keydown', function (peristiwa) {
+                if (daftar.hidden || saranAktif.length === 0) {
+                    if (peristiwa.key === 'Escape') {
+                        tutup();
+                    }
+                    return;
+                }
+
+                if (peristiwa.key === 'ArrowDown') {
+                    peristiwa.preventDefault();
+                    indeksAktif = (indeksAktif + 1) % saranAktif.length;
+                    tandaiAktif();
+                } else if (peristiwa.key === 'ArrowUp') {
+                    peristiwa.preventDefault();
+                    indeksAktif = indeksAktif <= 0 ? saranAktif.length - 1 : indeksAktif - 1;
+                    tandaiAktif();
+                } else if (peristiwa.key === 'Enter' && indeksAktif >= 0) {
+                    peristiwa.preventDefault();
+                    pilih(saranAktif[indeksAktif]);
+                } else if (peristiwa.key === 'Escape') {
+                    tutup();
+                }
+            });
+            input.addEventListener('blur', function () {
+                window.setTimeout(tutup, 120);
+            });
+        });
+    })();
+</script>
 </body>
 </html>

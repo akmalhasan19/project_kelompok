@@ -151,9 +151,18 @@ class Pertemuan10Controller extends Controller
         $lama = $_SESSION['p10_form_lama'] ?? [];
         unset($_SESSION['p10_form_galat'], $_SESSION['p10_form_lama']);
 
+        $daftarRuangan = array_map(
+            static fn (array $item): array => [
+                'kode' => (string) ($item['kode'] ?? ''),
+                'nama' => (string) ($item['nama'] ?? ''),
+            ],
+            ambilDataFasilitasSession(),
+        );
+
         return view('pertemuan10.tambah', [
             'galat' => is_array($galat) ? $galat : [],
             'lama' => is_array($lama) ? $lama : [],
+            'daftarRuangan' => $daftarRuangan,
             'daftarTipe' => daftarTipeTersedia(),
             'daftarGedung' => daftarGedungTersedia(),
             'daftarStatus' => daftarStatusTersedia(),
