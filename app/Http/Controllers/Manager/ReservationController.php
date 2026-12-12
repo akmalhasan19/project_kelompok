@@ -13,6 +13,7 @@ use App\Models\Reservation;
 use App\Models\ReservationStatusHistory;
 use App\Services\Booking\NoShowPolicyService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,8 @@ class ReservationController extends Controller
 
         $dateFilter = $this->validDate($request->query('date'));
 
+        $search = trim((string) $request->query('q', ''));
+
         $query = Reservation::query()
             ->with([
                 'user:id,name,email,phone,nim_nip',
@@ -83,6 +86,18 @@ class ReservationController extends Controller
 
         if ($dateFilter !== null) {
             $query->whereDate('service_date', $dateFilter);
+        }
+
+        if ($search !== '') {
+            $query->where(function (Builder $builder) use ($search): void {
+                $builder->where('reservations.code', 'like', '%'.$search.'%')
+                    ->orWhere('reservations.purpose', 'like', '%'.$search.'%')
+                    ->orWhereHas('user', function (Builder $userQuery) use ($search): void {
+                        $userQuery->where('name', 'like', '%'.$search.'%')
+                            ->orWhere('email', 'like', '%'.$search.'%')
+                            ->orWhere('nim_nip', 'like', '%'.$search.'%');
+                    });
+            });
         }
 
         $paginator = $query->paginate(15)->withQueryString();
@@ -114,6 +129,7 @@ class ReservationController extends Controller
                 'status' => $statusFilter,
                 'facility_id' => $facilityFilter > 0 ? (string) $facilityFilter : '',
                 'date' => $dateFilter ?? '',
+                'q' => $search,
             ],
             'statusOptions' => array_merge(
                 [['value' => 'all', 'label' => 'Semua status']],

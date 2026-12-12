@@ -8,6 +8,7 @@ use App\Models\TimeSlot;
 use App\Services\Availability\AvailabilityContext;
 use App\Services\Availability\AvailabilityStrategy;
 use App\Services\Booking\NoShowPolicyService;
+use App\Services\CanteenBlackoutService;
 
 /**
  * Strategy ketersediaan meja kantin berbasis slot waktu tetap.
@@ -16,6 +17,7 @@ class TableSlotBookingStrategy implements AvailabilityStrategy
 {
     public function __construct(
         private readonly SlotAvailabilityQuery $slots,
+        private readonly CanteenBlackoutService $canteenBlackouts,
         private readonly ?NoShowPolicyService $noShowPolicy = null,
     ) {}
 
@@ -34,7 +36,7 @@ class TableSlotBookingStrategy implements AvailabilityStrategy
             return $this->unavailable('Meja tidak aktif.');
         }
 
-        $table->loadMissing('canteen');
+        $table->loadMissing('canteen.blackouts');
         $canteen = $table->canteen;
 
         if (! $canteen instanceof Canteen || ! $canteen->is_active) {
@@ -83,6 +85,14 @@ class TableSlotBookingStrategy implements AvailabilityStrategy
 
         if ($end->lessThanOrEqualTo($start)) {
             $end = $end->addDay();
+        }
+
+        if ($this->canteenBlackouts->hasOverlap(
+            $canteen,
+            $context->toUtc($start),
+            $context->toUtc($end),
+        )) {
+            return $this->unavailable('Kantin tutup sementara (blackout) pada jadwal tersebut.');
         }
 
         if ($context->rules->minNoticeHours > 0

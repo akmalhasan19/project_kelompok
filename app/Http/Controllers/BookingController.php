@@ -582,6 +582,29 @@ class BookingController extends Controller
             )
             : null;
 
+        $requestedTimeSlotId = (int) $request->query('time_slot_id', 0);
+        $requestedTableId = (int) $request->query('table_id', 0);
+
+        $initialTimeSlotId = null;
+        $initialTableId = null;
+
+        if ($initialAvailability !== null && $requestedTimeSlotId > 0 && $requestedTableId > 0) {
+            foreach ($initialAvailability['slots'] as $slot) {
+                if ((int) $slot['time_slot_id'] !== $requestedTimeSlotId || $slot['available'] !== true) {
+                    continue;
+                }
+
+                foreach ($slot['tables'] as $table) {
+                    if ((int) $table['id'] === $requestedTableId && $table['available'] === true) {
+                        $initialTimeSlotId = $requestedTimeSlotId;
+                        $initialTableId = $requestedTableId;
+
+                        break 2;
+                    }
+                }
+            }
+        }
+
         return Inertia::render('Bookings/CreateCanteen', [
             'canteens' => $canteens
                 ->map(fn (Canteen $canteen): array => [
@@ -603,6 +626,8 @@ class BookingController extends Controller
             'initialParticipants' => $participants,
             'initialSlotCount' => $slotCount,
             'initialAvailability' => $initialAvailability,
+            'initialTimeSlotId' => $initialTimeSlotId,
+            'initialTableId' => $initialTableId,
             'defaultContact' => [
                 'name' => $request->user()->name,
                 'phone' => $request->user()->phone ?? '',

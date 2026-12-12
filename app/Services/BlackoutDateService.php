@@ -79,6 +79,48 @@ class BlackoutDateService
     }
 
     /**
+     * Buat blackout untuk beberapa fasilitas dalam satu transaksi.
+     *
+     * Setiap fasilitas tetap memperoleh baris blackout, audit, dan event
+     * dampaknya sendiri agar blackout per ruangan dapat dikelola terpisah.
+     *
+     * @param  Collection<int, Facility>  $facilities
+     * @param  array{title: string, starts_at: string, ends_at: string, reason?: string|null}  $data
+     * @return array{created_count: int, total_affected_reservations: int, blackouts: Collection<int, BlackoutDate>}
+     */
+    public function createBulk(Collection $facilities, ?User $user, array $data): array
+    {
+        $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+
+        $startsAt = Carbon::parse($data['starts_at'], $timezone)->utc();
+        $endsAt = Carbon::parse($data['ends_at'], $timezone)->utc();
+
+        if ($endsAt->lessThanOrEqualTo($startsAt)) {
+            throw ValidationException::withMessages([
+                'ends_at' => 'Waktu selesai blackout harus setelah waktu mulai.',
+            ]);
+        }
+
+        return DB::transaction(function () use ($facilities, $user, $data): array {
+            /** @var Collection<int, BlackoutDate> $blackouts */
+            $blackouts = collect();
+            $totalAffectedReservations = 0;
+
+            foreach ($facilities as $facility) {
+                $blackout = $this->create($facility, $user, $data);
+                $blackouts->push($blackout);
+                $totalAffectedReservations += $this->affectedReservations($blackout)->count();
+            }
+
+            return [
+                'created_count' => $blackouts->count(),
+                'total_affected_reservations' => $totalAffectedReservations,
+                'blackouts' => $blackouts,
+            ];
+        });
+    }
+
+    /**
      * Apakah reservasi beririsan dengan blackout pada fasilitas yang sama.
      *
      * Pembandingan memakai instan UTC dari kolom mentah blackout agar tidak

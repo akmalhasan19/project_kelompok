@@ -6,14 +6,35 @@ import { Head, Link, router, useForm } from '@inertiajs/react';
 export default function ManagerBlackouts({
     blackouts,
     assignedFacilities = [],
+    buildings = [],
 }) {
-    const { data, setData, post, processing, errors, reset } = useForm({
-        facility_id: assignedFacilities[0]?.id ?? '',
-        title: '',
-        starts_at: '',
-        ends_at: '',
-        reason: '',
-    });
+    const { data, setData, post, processing, errors, reset, clearErrors } =
+        useForm({
+            scope: 'single',
+            facility_id: assignedFacilities[0]?.id ?? '',
+            facility_ids: [],
+            building_id: buildings[0]?.id ?? '',
+            title: '',
+            starts_at: '',
+            ends_at: '',
+            reason: '',
+        });
+
+    const changeScope = (scope) => {
+        setData('scope', scope);
+        clearErrors('scope');
+        clearErrors('facility_id');
+        clearErrors('facility_ids');
+        clearErrors('building_id');
+    };
+
+    const toggleFacility = (facilityId) => {
+        const selected = data.facility_ids.includes(facilityId)
+            ? data.facility_ids.filter((id) => id !== facilityId)
+            : [...data.facility_ids, facilityId];
+
+        setData('facility_ids', selected);
+    };
 
     const handleSubmit = (event) => {
         event.preventDefault();
@@ -78,33 +99,158 @@ export default function ManagerBlackouts({
                         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
                             <div>
                                 <label
-                                    htmlFor="blackout_facility"
+                                    htmlFor="blackout_scope"
                                     className="block text-sm font-medium text-[#0F172A]"
                                 >
-                                    Fasilitas
+                                    Cakupan target
                                 </label>
                                 <select
-                                    id="blackout_facility"
-                                    value={data.facility_id}
-                                    onChange={(e) =>
-                                        setData('facility_id', e.target.value)
+                                    id="blackout_scope"
+                                    value={data.scope}
+                                    onChange={(event) =>
+                                        changeScope(event.target.value)
                                     }
                                     className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm"
                                 >
-                                    {assignedFacilities.map((facility) => (
-                                        <option
-                                            key={facility.id}
-                                            value={facility.id}
-                                        >
-                                            {facility.name}
-                                        </option>
-                                    ))}
+                                    <option value="single">
+                                        Satu Fasilitas
+                                    </option>
+                                    <option value="selected">
+                                        Pilih Beberapa Fasilitas
+                                    </option>
+                                    <option value="building">
+                                        Seluruh Fasilitas di Gedung
+                                    </option>
+                                    <option value="all_managed">
+                                        Semua Fasilitas dalam Scope
+                                    </option>
                                 </select>
                                 <InputError
-                                    message={errors.facility_id}
+                                    message={errors.scope}
                                     className="mt-1"
                                 />
                             </div>
+
+                            {data.scope === 'single' && (
+                                <div>
+                                    <label
+                                        htmlFor="blackout_facility"
+                                        className="block text-sm font-medium text-[#0F172A]"
+                                    >
+                                        Fasilitas
+                                    </label>
+                                    <select
+                                        id="blackout_facility"
+                                        value={data.facility_id}
+                                        onChange={(e) =>
+                                            setData(
+                                                'facility_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm"
+                                    >
+                                        {assignedFacilities.map((facility) => (
+                                            <option
+                                                key={facility.id}
+                                                value={facility.id}
+                                            >
+                                                {facility.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={errors.facility_id}
+                                        className="mt-1"
+                                    />
+                                </div>
+                            )}
+
+                            {data.scope === 'selected' && (
+                                <div>
+                                    <span className="block text-sm font-medium text-[#0F172A]">
+                                        Fasilitas yang dipilih
+                                    </span>
+                                    <div className="mt-2 max-h-48 space-y-2 overflow-y-auto rounded-lg border border-[#E2E8F0] p-3">
+                                        {assignedFacilities.map((facility) => (
+                                            <label
+                                                key={facility.id}
+                                                className="flex items-start gap-2 text-sm text-[#0F172A]"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={data.facility_ids.includes(
+                                                        facility.id,
+                                                    )}
+                                                    onChange={() =>
+                                                        toggleFacility(
+                                                            facility.id,
+                                                        )
+                                                    }
+                                                    className="mt-0.5 rounded border-[#E2E8F0] text-[#1D4ED8]"
+                                                />
+                                                <span>
+                                                    <span className="block font-medium">
+                                                        {facility.name}
+                                                    </span>
+                                                    {facility.building && (
+                                                        <span className="block text-xs text-[#475569]">
+                                                            {facility.building}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            </label>
+                                        ))}
+                                    </div>
+                                    <InputError
+                                        message={errors.facility_ids}
+                                        className="mt-1"
+                                    />
+                                </div>
+                            )}
+
+                            {data.scope === 'building' && (
+                                <div>
+                                    <label
+                                        htmlFor="blackout_building"
+                                        className="block text-sm font-medium text-[#0F172A]"
+                                    >
+                                        Gedung
+                                    </label>
+                                    <select
+                                        id="blackout_building"
+                                        value={data.building_id}
+                                        onChange={(e) =>
+                                            setData(
+                                                'building_id',
+                                                e.target.value,
+                                            )
+                                        }
+                                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm"
+                                    >
+                                        {buildings.map((building) => (
+                                            <option
+                                                key={building.id}
+                                                value={building.id}
+                                            >
+                                                {building.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <InputError
+                                        message={errors.building_id}
+                                        className="mt-1"
+                                    />
+                                </div>
+                            )}
+
+                            {data.scope === 'all_managed' && (
+                                <p className="rounded-lg border border-dashed border-[#E2E8F0] bg-slate-50 px-3 py-2 text-xs text-[#475569]">
+                                    Blackout akan diterapkan ke semua fasilitas
+                                    dalam scope Anda ({assignedFacilities.length}{' '}
+                                    fasilitas).
+                                </p>
+                            )}
 
                             <div>
                                 <label

@@ -1,41 +1,103 @@
 import TablePicker from '@/Components/Booking/TablePicker';
+import useAvailability from '@/Hooks/useAvailability';
 import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 
-export default function CanteenShow({ canteen }) {
+export default function CanteenShow({
+    canteen,
+    initialDate = '',
+    initialParticipants = 2,
+    initialAvailability = null,
+}) {
     const hasSlots = canteen.slots.length > 0;
     const hasTables = canteen.tables.length > 0;
-    const [highlightedTableId, setHighlightedTableId] = useState(
-        canteen.tables[0]?.id ?? null,
-    );
+    const maxParticipants = Math.max(1, Number(canteen.max_seats) || 1);
 
-    const previewTables = useMemo(
+    const [date, setDate] = useState(initialDate);
+    const [participants, setParticipants] = useState(initialParticipants);
+
+    const initialSlots = initialAvailability?.slots ?? [];
+    const initialSlot =
+        initialSlots.find((slot) => slot.available) ?? initialSlots[0] ?? null;
+    const [selectedSlotId, setSelectedSlotId] = useState(
+        initialSlot?.time_slot_id ?? null,
+    );
+    const [selectedTableId, setSelectedTableId] = useState(
         () =>
-            canteen.tables.map((table) => ({
-                ...table,
-                available: true,
-                sufficient_seats: true,
-            })),
-        [canteen.tables],
+            (
+                initialSlot?.tables?.find((table) => table.available) ??
+                initialSlot?.tables?.[0] ??
+                null
+            )?.id ?? null,
     );
 
-    const highlightedTable = useMemo(
-        () =>
-            canteen.tables.find(
-                (table) => Number(table.id) === Number(highlightedTableId),
-            ) ?? null,
-        [canteen.tables, highlightedTableId],
-    );
+    const availability = useAvailability({
+        resourceType: 'canteen',
+        resourceId: canteen.id,
+        date,
+        participants,
+        slotCount: 1,
+        initialData: initialAvailability,
+    });
 
-    const handleSelectTable = useCallback(
-        (table) => setHighlightedTableId(table.id),
-        [],
-    );
+    const liveSlots = availability.data?.slots ?? [];
+    const selectedSlot =
+        liveSlots.find(
+            (slot) => Number(slot.time_slot_id) === Number(selectedSlotId),
+        ) ?? null;
+
+    const stripSlots =
+        liveSlots.length > 0
+            ? liveSlots
+            : canteen.slots.map((slot) => ({
+                  time_slot_id: slot.id,
+                  local_start: slot.start_time,
+                  local_end: slot.end_time,
+                  label: slot.label,
+                  available: undefined,
+                  remaining_tables: undefined,
+                  total_tables: undefined,
+                  reason: null,
+              }));
+
+    const highlightedTable =
+        (selectedSlot?.tables ?? canteen.tables).find(
+            (table) => Number(table.id) === Number(selectedTableId),
+        ) ?? null;
+
+    const handleSelectSlot = useCallback((slotId) => {
+        setSelectedSlotId(slotId);
+    }, []);
+
+    const handleSelectTable = useCallback((table) => {
+        setSelectedTableId(table.id);
+    }, []);
+
+    const handleDateChange = (nextDate) => {
+        if (!nextDate) {
+            return;
+        }
+
+        setDate(nextDate);
+    };
+
+    const handleParticipantsChange = (nextCount) => {
+        const parsed = Math.min(
+            maxParticipants,
+            Math.max(1, Number(nextCount) || 1),
+        );
+
+        setParticipants(parsed);
+    };
 
     const bookingHref = route('bookings.create', {
         resource_type: 'table_slot',
         canteen_id: canteen.id,
+        ...(date ? { date } : {}),
+        participants,
+        ...(selectedSlotId ? { time_slot_id: selectedSlotId } : {}),
+        ...(selectedTableId ? { table_id: selectedTableId } : {}),
     });
 
     return (
@@ -173,26 +235,135 @@ export default function CanteenShow({ canteen }) {
                         Slot Waktu Tersedia (30 Menit)
                     </h2>
                     <span className="text-xs text-[#64748B]">
-                        Klik slot untuk lanjut ke halaman booking
+                        Klik slot untuk memilih jadwal dan melihat denah meja
                     </span>
                 </div>
 
+                <div className="mb-4 flex flex-wrap items-end gap-3">
+                    <div>
+                        <label
+                            htmlFor="canteen_live_date"
+                            className="block text-xs font-medium text-[#475569]"
+                        >
+                            Tanggal
+                        </label>
+                        <input
+                            id="canteen_live_date"
+                            type="date"
+                            min={initialDate}
+                            value={date}
+                            onChange={(e) => handleDateChange(e.target.value)}
+                            className="mt-1 block rounded-lg border-[#E2E8F0] text-sm focus:border-[#0F766E] focus:ring-[#0F766E]"
+                        />
+                    </div>
+                    <div>
+                        <label
+                            htmlFor="canteen_live_participants"
+                            className="block text-xs font-medium text-[#475569]"
+                        >
+                            Jumlah Orang
+                        </label>
+                        <input
+                            id="canteen_live_participants"
+                            type="number"
+                            min={1}
+                            max={canteen.max_seats ?? 1}
+                            value={participants}
+                            onChange={(e) =>
+                                handleParticipantsChange(e.target.value)
+                            }
+                            className="mt-1 block w-28 rounded-lg border-[#E2E8F0] text-sm focus:border-[#0F766E] focus:ring-[#0F766E]"
+                        />
+                    </div>
+                    {availability.loading && (
+                        <span className="pb-2 text-xs text-[#64748B]">
+                            Memuat ketersediaan…
+                        </span>
+                    )}
+                </div>
+
+                {availability.error && (
+                    <div
+                        role="alert"
+                        className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-[#B91C1C]"
+                    >
+                        <span>
+                            Gagal memuat ketersediaan live. {availability.error}
+                        </span>
+                        <button
+                            type="button"
+                            onClick={availability.refresh}
+                            className="rounded-lg bg-[#B91C1C] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-800"
+                        >
+                            Coba lagi
+                        </button>
+                    </div>
+                )}
+
                 {hasSlots ? (
                     <div className="flex flex-wrap gap-2.5">
-                        {canteen.slots.map((slot) => (
-                            <Link
-                                key={slot.id}
-                                href={bookingHref}
-                                className="inline-flex flex-col items-center rounded-full border border-[#E2E8F0] bg-white px-4 py-2 text-center transition hover:border-[#0F766E] hover:bg-teal-50/50"
-                            >
-                                <span className="text-xs font-bold text-[#0F172A]">
-                                    {slot.start_time}–{slot.end_time}
-                                </span>
-                                <span className="text-[11px] text-[#64748B]">
-                                    {slot.label}
-                                </span>
-                            </Link>
-                        ))}
+                        {stripSlots.map((slot) => {
+                            const isSelected =
+                                Number(selectedSlotId) ===
+                                Number(slot.time_slot_id);
+                            const indicator =
+                                slot.available === true
+                                    ? `${slot.remaining_tables}/${slot.total_tables} meja tersedia`
+                                    : slot.available === false
+                                      ? /lewat|belum ada meja/i.test(
+                                            slot.reason ?? '',
+                                        )
+                                          ? 'Tutup'
+                                          : 'Penuh'
+                                      : null;
+
+                            return (
+                                <button
+                                    key={slot.time_slot_id}
+                                    type="button"
+                                    aria-pressed={isSelected}
+                                    onClick={() =>
+                                        handleSelectSlot(slot.time_slot_id)
+                                    }
+                                    title={slot.reason ?? undefined}
+                                    className={`inline-flex flex-col items-center rounded-full border px-4 py-2 text-center transition hover:border-[#0F766E] hover:bg-teal-50/50 ${
+                                        isSelected
+                                            ? 'border-[#0F766E] bg-[#0F766E] hover:bg-[#115E59]'
+                                            : 'border-[#E2E8F0] bg-white'
+                                    }`}
+                                >
+                                    <span
+                                        className={`text-xs font-bold ${
+                                            isSelected
+                                                ? 'text-white'
+                                                : 'text-[#0F172A]'
+                                        }`}
+                                    >
+                                        {slot.local_start}–{slot.local_end}
+                                    </span>
+                                    <span
+                                        className={`text-[11px] ${
+                                            isSelected
+                                                ? 'text-teal-100'
+                                                : 'text-[#64748B]'
+                                        }`}
+                                    >
+                                        {slot.label}
+                                    </span>
+                                    {indicator && (
+                                        <span
+                                            className={`text-[11px] font-semibold ${
+                                                isSelected
+                                                    ? 'text-teal-100'
+                                                    : 'text-[#0F766E]'
+                                            }`}
+                                        >
+                                            {indicator}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
                     </div>
                 ) : (
                     <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] p-5 text-center">
@@ -216,12 +387,18 @@ export default function CanteenShow({ canteen }) {
             {/* Main 2-Column Content: Denah Kantin Preview + Info Sidebar */}
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
                 <TablePicker
-                    tables={previewTables}
-                    participants={1}
-                    selectedTableId={highlightedTableId}
+                    tables={selectedSlot?.tables ?? []}
+                    participants={participants}
+                    selectedTableId={selectedTableId}
                     onSelectTable={handleSelectTable}
-                    emptyTitle="Belum ada meja aktif"
-                    emptyDescription="Admin belum menambahkan meja aktif untuk kantin ini."
+                    emptyTitle={
+                        hasTables ? undefined : 'Belum ada meja aktif'
+                    }
+                    emptyDescription={
+                        hasTables
+                            ? undefined
+                            : 'Admin belum menambahkan meja aktif untuk kantin ini.'
+                    }
                 />
 
                 <aside className="space-y-5 lg:sticky lg:top-20">

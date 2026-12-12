@@ -8,16 +8,18 @@ import { useState } from 'react';
 export default function ReservationQueue({
     reservations,
     assignedFacilities = [],
-    filters = { status: 'pending', facility_id: '', date: '' },
+    filters = { status: 'pending', facility_id: '', date: '', q: '' },
     statusOptions = [],
 }) {
     const pageErrors = usePage().props.errors ?? {};
     const [status, setStatus] = useState(filters.status ?? 'pending');
     const [facilityId, setFacilityId] = useState(filters.facility_id ?? '');
     const [date, setDate] = useState(filters.date ?? '');
-    const [approvingId, setApprovingId] = useState(null);
+    const [search, setSearch] = useState(filters.q ?? '');
+    const [approveTarget, setApproveTarget] = useState(null);
     const [rejectTarget, setRejectTarget] = useState(null);
 
+    const approveForm = useForm({ notes: '' });
     const rejectForm = useForm({ reason: '' });
 
     const applyFilters = (event) => {
@@ -28,6 +30,7 @@ export default function ReservationQueue({
                 status: status || 'pending',
                 facility_id: facilityId || undefined,
                 date: date || undefined,
+                q: search.trim() || undefined,
             },
             {
                 only: ['reservations', 'filters'],
@@ -38,18 +41,44 @@ export default function ReservationQueue({
         );
     };
 
-    const handleApprove = (reservation) => {
-        if (approvingId !== null) {
+    const hasActiveFilters =
+        search.trim() !== '' ||
+        facilityId !== '' ||
+        date !== '' ||
+        (status || 'pending') !== 'pending';
+
+    const resetFilters = () => {
+        setSearch('');
+        setStatus('pending');
+        setFacilityId('');
+        setDate('');
+        router.get(
+            route('manager.reservations.index'),
+            { status: 'pending' },
+            {
+                only: ['reservations', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
+    };
+
+    const submitApprove = (event) => {
+        event.preventDefault();
+
+        if (!approveTarget || approveForm.processing) {
             return;
         }
 
-        setApprovingId(reservation.id);
-        router.post(
-            route('manager.reservations.approve', reservation.id),
-            {},
+        approveForm.post(
+            route('manager.reservations.approve', approveTarget.id),
             {
                 preserveScroll: true,
-                onFinish: () => setApprovingId(null),
+                onSuccess: () => {
+                    approveForm.reset();
+                    setApproveTarget(null);
+                },
             },
         );
     };
@@ -141,6 +170,23 @@ export default function ReservationQueue({
                 onSubmit={applyFilters}
                 className="mt-5 grid gap-3 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm sm:grid-cols-4"
             >
+                <div className="sm:col-span-4">
+                    <label
+                        htmlFor="queue_search"
+                        className="block text-xs font-medium text-[#475569]"
+                    >
+                        Pencarian
+                    </label>
+                    <input
+                        id="queue_search"
+                        type="search"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Cari kode RSV, nama, NIM/NIP, atau keperluan..."
+                        className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#1D4ED8] focus:ring-[#1D4ED8]"
+                    />
+                </div>
+
                 <div>
                     <label
                         htmlFor="queue_status"
@@ -200,13 +246,22 @@ export default function ReservationQueue({
                     />
                 </div>
 
-                <div className="flex items-end">
+                <div className="flex items-end gap-2">
                     <button
                         type="submit"
-                        className="w-full rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+                        className="flex-1 rounded-lg bg-[#0F172A] px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
                     >
                         Terapkan Filter
                     </button>
+                    {hasActiveFilters && (
+                        <button
+                            type="button"
+                            onClick={resetFilters}
+                            className="shrink-0 rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-semibold text-[#0F172A] hover:bg-slate-50"
+                        >
+                            Reset
+                        </button>
+                    )}
                 </div>
             </form>
 
@@ -277,17 +332,14 @@ export default function ReservationQueue({
                                         <>
                                             <button
                                                 type="button"
-                                                disabled={
-                                                    approvingId === item.id
-                                                }
-                                                onClick={() =>
-                                                    handleApprove(item)
-                                                }
-                                                className="rounded-lg bg-[#15803D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-green-800 disabled:opacity-60"
+                                                onClick={() => {
+                                                    approveForm.reset();
+                                                    approveForm.clearErrors();
+                                                    setApproveTarget(item);
+                                                }}
+                                                className="rounded-lg bg-[#15803D] px-4 py-2 text-xs font-semibold text-white transition hover:bg-green-800"
                                             >
-                                                {approvingId === item.id
-                                                    ? 'Memvalidasi…'
-                                                    : 'Setujui'}
+                                                Setujui
                                             </button>
                                             <button
                                                 type="button"
@@ -342,6 +394,99 @@ export default function ReservationQueue({
                     ))}
                 </nav>
             )}
+
+            <Modal
+                show={approveTarget !== null}
+                maxWidth="md"
+                onClose={() => !approveForm.processing && setApproveTarget(null)}
+            >
+                <form onSubmit={submitApprove} className="p-6">
+                    <h2 className="text-lg font-bold text-[#0F172A]">
+                        Setujui Reservasi {approveTarget?.code}
+                    </h2>
+                    <p className="mt-1 text-sm text-[#475569]">
+                        Periksa ringkasan berikut sebelum menyetujui reservasi.
+                        Catatan bersifat opsional dan akan dikirim ke pemohon.
+                    </p>
+
+                    {approveTarget && (
+                        <dl className="mt-4 space-y-1.5 rounded-lg bg-slate-50 p-3 text-sm text-[#475569]">
+                            <div className="flex flex-wrap gap-1">
+                                <dt className="font-medium">Kode:</dt>
+                                <dd className="font-mono font-semibold text-[#0F172A]">
+                                    {approveTarget.code}
+                                </dd>
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                                <dt className="font-medium">Ruangan:</dt>
+                                <dd className="font-semibold text-[#0F172A]">
+                                    {approveTarget.resource_name}
+                                </dd>
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                                <dt className="font-medium">Jadwal:</dt>
+                                <dd className="font-semibold text-[#0F172A]">
+                                    {approveTarget.service_date_label} ·{' '}
+                                    {approveTarget.time_range_label}
+                                </dd>
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                                <dt className="font-medium">Pemohon:</dt>
+                                <dd className="font-semibold text-[#0F172A]">
+                                    {approveTarget.user.name} (
+                                    {approveTarget.user.email})
+                                </dd>
+                            </div>
+                        </dl>
+                    )}
+
+                    <div className="mt-4">
+                        <label
+                            htmlFor="approve_notes"
+                            className="block text-sm font-medium text-[#0F172A]"
+                        >
+                            Catatan Persetujuan{' '}
+                            <span className="text-xs font-normal text-[#475569]">
+                                (opsional)
+                            </span>
+                        </label>
+                        <textarea
+                            id="approve_notes"
+                            rows="3"
+                            maxLength={500}
+                            value={approveForm.data.notes}
+                            onChange={(e) =>
+                                approveForm.setData('notes', e.target.value)
+                            }
+                            placeholder="Contoh: Ambil kunci di loket BAUK 15 menit sebelum acara."
+                            className="mt-1 block w-full rounded-lg border-[#E2E8F0] text-sm focus:border-[#15803D] focus:ring-[#15803D]"
+                        />
+                        <InputError
+                            message={approveForm.errors.notes}
+                            className="mt-1"
+                        />
+                    </div>
+
+                    <div className="mt-6 flex justify-end gap-3">
+                        <button
+                            type="button"
+                            onClick={() => setApproveTarget(null)}
+                            className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#0F172A] hover:bg-slate-50"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={approveForm.processing}
+                            className="rounded-lg bg-[#15803D] px-4 py-2 text-sm font-semibold text-white hover:bg-green-800 disabled:opacity-50"
+                        >
+                            {approveForm.processing
+                                ? 'Memproses…'
+                                : 'Konfirmasi Persetujuan'}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
 
             <Modal
                 show={rejectTarget !== null}

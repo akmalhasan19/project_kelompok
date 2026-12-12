@@ -1,6 +1,7 @@
 import InputError from '@/Components/InputError';
 import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
+import CanteenBlackouts from './Partials/CanteenBlackouts';
 import CanteenSlots from './Partials/CanteenSlots';
 import CanteenTables from './Partials/CanteenTables';
 
@@ -11,6 +12,7 @@ export default function CanteenForm({
     defaults,
     staff = [],
     staffOptions = [],
+    blackouts = [],
 }) {
     const isEdit = Boolean(canteen);
 
@@ -332,6 +334,10 @@ export default function CanteenForm({
                         canteenId={canteen.id}
                         slots={slots}
                         defaultDuration={defaults.slot_duration}
+                    />
+                    <CanteenBlackouts
+                        canteenId={canteen.id}
+                        blackouts={blackouts}
                     />
                 </div>
             )}

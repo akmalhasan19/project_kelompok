@@ -5,6 +5,7 @@ namespace App\Services\Notifications;
 use App\Enums\ReservationStatus;
 use App\Jobs\SendReservationEmailJob;
 use App\Models\BlackoutDate;
+use App\Models\CanteenBlackout;
 use App\Models\Notification;
 use App\Models\Reservation;
 use App\Models\User;
@@ -350,6 +351,42 @@ class NotificationService
                 title: "Perhatian Jadwal: Blackout pada {$this->resourceLabel($reservation)}",
                 body: sprintf(
                     'Jadwal blackout "%s" ditambahkan dan beririsan dengan reservasi %s (%s). Pengelola akan meninjau reservasi Anda.',
+                    $blackout->title,
+                    $reservation->code,
+                    $this->scheduleLabel($reservation),
+                ),
+                reservation: $reservation,
+                url: route('bookings.show', $reservation, false),
+                sendEmail: true,
+                emailTemplate: 'reminder',
+            );
+        }
+    }
+
+    /**
+     * Beri tahu pemilik reservasi meja yang terdampak tutup kantin.
+     *
+     * @param  Collection<int, Reservation>  $affectedReservations
+     */
+    public function notifyCanteenBlackoutImpact(CanteenBlackout $blackout, Collection $affectedReservations): void
+    {
+        $blackout->loadMissing('canteen');
+        $canteenName = $blackout->canteen->name ?? 'Kantin Kampus';
+
+        foreach ($affectedReservations as $reservation) {
+            $reservation->loadMissing(['user', 'canteenTable.canteen']);
+
+            if (! $reservation->user instanceof User) {
+                continue;
+            }
+
+            $this->notify(
+                recipient: $reservation->user,
+                eventKey: "canteen_blackout:{$blackout->getKey()}:reservation:{$reservation->getKey()}",
+                type: 'canteen_blackout_impact',
+                title: "Perhatian Jadwal: {$canteenName} Tutup Sementara",
+                body: sprintf(
+                    'Jadwal tutup "%s" beririsan dengan reservasi meja %s (%s). Pengelola akan menindaklanjuti reservasi Anda.',
                     $blackout->title,
                     $reservation->code,
                     $this->scheduleLabel($reservation),

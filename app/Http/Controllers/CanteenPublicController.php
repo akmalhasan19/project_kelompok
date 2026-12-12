@@ -5,7 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\TimeSlot;
+use App\Services\Availability\AvailabilityService;
 use App\Services\CatalogCacheService;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -24,7 +27,7 @@ class CanteenPublicController extends Controller
     /**
      * Detail kantin: meja, slot, dan aturan kantin.
      */
-    public function show(int $canteen): Response
+    public function show(Request $request, int $canteen, AvailabilityService $availability): Response
     {
         $model = Canteen::query()
             ->active()
@@ -33,6 +36,9 @@ class CanteenPublicController extends Controller
                 'timeSlots' => fn ($query) => $query->where('is_active', true)->orderBy('sort_order'),
             ])
             ->findOrFail($canteen);
+
+        $today = CarbonImmutable::now('Asia/Jakarta')->toDateString();
+        $initialAvailability = $availability->forCanteen($model, $today, 2, $request->user(), slotCount: 1);
 
         return Inertia::render('Canteens/Show', [
             'canteen' => [
@@ -66,6 +72,9 @@ class CanteenPublicController extends Controller
                 'total_seats' => $model->tables->sum('seat_count'),
                 'max_seats' => $model->tables->max('seat_count'),
             ],
+            'initialDate' => $today,
+            'initialParticipants' => 2,
+            'initialAvailability' => $initialAvailability,
         ]);
     }
 }

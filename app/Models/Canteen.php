@@ -86,6 +86,16 @@ class Canteen extends Model
     }
 
     /**
+     * Jadwal tutup/libur kantin.
+     *
+     * @return HasMany<CanteenBlackout, $this>
+     */
+    public function blackouts(): HasMany
+    {
+        return $this->hasMany(CanteenBlackout::class)->orderBy('starts_at');
+    }
+
+    /**
      * Slot waktu tetap milik kantin.
      *
      * @return HasMany<TimeSlot, $this>

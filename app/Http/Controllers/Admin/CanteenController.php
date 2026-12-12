@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreCanteenRequest;
 use App\Http\Requests\UpdateCanteenRequest;
 use App\Models\Canteen;
+use App\Models\CanteenBlackout;
 use App\Models\CanteenTable;
 use App\Models\TimeSlot;
 use App\Models\User;
+use App\Services\CanteenBlackoutService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -91,7 +93,7 @@ class CanteenController extends Controller
     /**
      * Form edit kantin beserta meja dan slot.
      */
-    public function edit(Canteen $canteen): Response
+    public function edit(Canteen $canteen, CanteenBlackoutService $blackouts): Response
     {
         Gate::authorize('manage-system');
 
@@ -132,6 +134,7 @@ class CanteenController extends Controller
                 ->all(),
             'staffOptions' => $this->canteenStaffOptions(),
             'defaults' => $this->defaults(),
+            'blackouts' => $this->blackoutRows($canteen, $blackouts),
         ]);
     }
 
@@ -173,6 +176,34 @@ class CanteenController extends Controller
         return redirect()
             ->route('admin.canteens.index')
             ->with('success', "Kantin {$name} diarsipkan dan disembunyikan dari katalog publik.");
+    }
+
+    /**
+     * Jadwal tutup kantin lengkap dengan reservasi meja terdampak.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function blackoutRows(Canteen $canteen, CanteenBlackoutService $blackouts): array
+    {
+        $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+
+        $models = $canteen->blackouts()
+            ->with('creator:id,name')
+            ->latest('starts_at')
+            ->get();
+        $affected = $blackouts->affectedReservationsByBlackout($models);
+
+        return $models->map(fn (CanteenBlackout $blackout): array => [
+            'id' => $blackout->getKey(),
+            'title' => $blackout->title,
+            'reason' => $blackout->reason,
+            'starts_at_local' => $blackout->starts_at->setTimezone($timezone)->format('d M Y, H:i').' WIB',
+            'ends_at_local' => $blackout->ends_at->setTimezone($timezone)->format('d M Y, H:i').' WIB',
+            'created_by_name' => $blackout->creator->name ?? 'Sistem',
+            'affected_reservations' => $blackouts->affectedReservationRows(
+                $affected[$blackout->getKey()] ?? collect(),
+            ),
+        ])->values()->all();
     }
 
     /**

@@ -5,14 +5,19 @@ namespace App\Http\Controllers\Manager;
 use App\Actions\Booking\ResolveBlackoutReservationAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ResolveBlackoutReservationRequest;
+use App\Http\Requests\StoreBulkBlackoutDateRequest;
 use App\Models\BlackoutDate;
+use App\Models\Building;
 use App\Models\Facility;
 use App\Models\Reservation;
+use App\Models\User;
 use App\Services\BlackoutDateService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -63,6 +68,20 @@ class BlackoutDateController extends Controller
             ),
         ]);
 
+        $buildingIds = $assignedFacilities->pluck('building_id')->filter()->unique()->values()->all();
+
+        $buildings = Building::query()
+            ->whereIn('id', $buildingIds === [] ? [-1] : $buildingIds)
+            ->orderBy('name')
+            ->get(['id', 'code', 'name'])
+            ->map(fn (Building $building): array => [
+                'id' => $building->getKey(),
+                'code' => $building->code,
+                'name' => $building->name,
+            ])
+            ->values()
+            ->all();
+
         return Inertia::render('Manager/Blackouts', [
             'blackouts' => $blackouts,
             'assignedFacilities' => $assignedFacilities->map(fn (Facility $facility): array => [
@@ -71,43 +90,48 @@ class BlackoutDateController extends Controller
                 'name' => $facility->name,
                 'building' => $facility->building?->name,
             ])->values()->all(),
+            'buildings' => $buildings,
         ]);
     }
 
-    public function store(Request $request, BlackoutDateService $service): RedirectResponse
+    /**
+     * Buat blackout untuk satu, beberapa, satu gedung, atau seluruh scope Manager.
+     */
+    public function store(StoreBulkBlackoutDateRequest $request, BlackoutDateService $service): RedirectResponse
     {
-        $validated = $request->validate([
-            'facility_id' => ['required', 'integer', 'exists:facilities,id'],
-            'title' => ['required', 'string', 'max:120'],
-            'starts_at' => ['required', 'date'],
-            'ends_at' => ['required', 'date', 'after:starts_at'],
-            'reason' => ['nullable', 'string', 'max:255'],
-        ], [
-            'facility_id.required' => 'Fasilitas wajib dipilih.',
-            'title.required' => 'Judul blackout wajib diisi.',
-            'ends_at.after' => 'Waktu selesai blackout harus setelah waktu mulai.',
-        ]);
+        /** @var User $user */
+        $user = $request->user();
+        $validated = $request->validated();
+        $scope = (string) $validated['scope'];
 
-        $facility = Facility::query()->findOrFail((int) $validated['facility_id']);
-        Gate::authorize('manageCalendar', $facility);
+        $this->authorizeExplicitTargets($scope, $validated);
 
-        $blackout = $service->create($facility, $request->user(), [
+        $facilities = $this->resolveFacilities($scope, $validated, $user);
+
+        if ($facilities->isEmpty()) {
+            throw ValidationException::withMessages([
+                'scope' => 'Tidak ada fasilitas dalam scope yang dapat diblokir.',
+            ]);
+        }
+
+        $result = $service->createBulk($facilities, $user, [
             'title' => (string) $validated['title'],
             'starts_at' => (string) $validated['starts_at'],
             'ends_at' => (string) $validated['ends_at'],
             'reason' => isset($validated['reason']) ? (string) $validated['reason'] : null,
         ]);
 
-        $affectedCount = $service->affectedReservations($blackout)->count();
+        $affectedCount = (int) $result['total_affected_reservations'];
+        $summary = 'Blackout berhasil ditambahkan ke '.$result['created_count'].' fasilitas.';
 
         if ($affectedCount > 0) {
             return back()->with(
                 'warning',
-                "Blackout ditambahkan. Terdapat {$affectedCount} reservasi aktif yang beririsan dan perlu ditinjau.",
+                $summary." Terdapat {$affectedCount} reservasi aktif yang terdampak dan perlu ditinjau.",
             );
         }
 
-        return back()->with('success', 'Blackout berhasil ditambahkan.');
+        return back()->with('success', $summary);
     }
 
     /**
@@ -158,5 +182,49 @@ class BlackoutDateController extends Controller
         $blackout->delete();
 
         return back()->with('success', 'Blackout berhasil dihapus.');
+    }
+
+    /**
+     * Tolak lebih awal bila payload eksplisit menyertakan fasilitas di luar scope.
+     *
+     * @param  array<string, mixed>  $validated
+     */
+    private function authorizeExplicitTargets(string $scope, array $validated): void
+    {
+        $explicitIds = match ($scope) {
+            'single' => [(int) $validated['facility_id']],
+            'selected' => array_map('intval', (array) $validated['facility_ids']),
+            default => [],
+        };
+
+        Facility::query()
+            ->whereIn('id', $explicitIds)
+            ->each(function (Facility $facility): void {
+                Gate::authorize('manageCalendar', $facility);
+            });
+    }
+
+    /**
+     * Resolve target blackout selalu dari fasilitas yang dapat dikelola user.
+     *
+     * @param  array<string, mixed>  $validated
+     * @return Collection<int, Facility>
+     */
+    private function resolveFacilities(string $scope, array $validated, User $user): Collection
+    {
+        $manageable = Facility::query()->manageableBy($user);
+
+        return match ($scope) {
+            'single' => (clone $manageable)->whereKey((int) $validated['facility_id'])->orderBy('name')->get(),
+            'selected' => (clone $manageable)
+                ->whereIn('id', array_map('intval', (array) $validated['facility_ids']))
+                ->orderBy('name')
+                ->get(),
+            'building' => (clone $manageable)
+                ->where('building_id', (int) $validated['building_id'])
+                ->orderBy('name')
+                ->get(),
+            default => $manageable->orderBy('name')->get(),
+        };
     }
 }

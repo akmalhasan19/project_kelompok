@@ -34,6 +34,8 @@ export default function CreateCanteen({
     initialParticipants = 2,
     initialSlotCount = 1,
     initialAvailability = null,
+    initialTimeSlotId = null,
+    initialTableId = null,
     defaultContact = { name: '', phone: '' },
     noShowStatus = null,
 }) {
@@ -48,8 +50,9 @@ export default function CreateCanteen({
     const { data, setData, post, processing, errors, clearErrors } = useForm({
         resource_type: 'table_slot',
         canteen_id: initialCanteen?.id ?? '',
-        resource_id: '',
-        time_slot_id: firstInitialAvailableSlot?.time_slot_id ?? '',
+        resource_id: initialTableId ?? '',
+        time_slot_id:
+            initialTimeSlotId ?? firstInitialAvailableSlot?.time_slot_id ?? '',
         service_date: initialDate,
         participant_count: initialParticipants,
         slot_count: initialSlotCount,
@@ -84,11 +87,25 @@ export default function CreateCanteen({
         if (slots.length === 0) {
             return;
         }
-        const currentStillAvailable = slots.some(
+        const currentSlot = slots.find(
             (slot) =>
-                Number(slot.time_slot_id) === Number(data.time_slot_id) &&
-                slot.available,
+                Number(slot.time_slot_id) === Number(data.time_slot_id),
         );
+        // Jangan timpa meja terpilih (termasuk prefill initialTableId) selama
+        // meja tersebut masih tersedia pada slot yang sedang aktif.
+        if (currentSlot?.available && data.resource_id) {
+            const tableStillAvailable = (
+                currentSlot.tables ?? []
+            ).some(
+                (table) =>
+                    Number(table.id) === Number(data.resource_id) &&
+                    table.available,
+            );
+            if (tableStillAvailable) {
+                return;
+            }
+        }
+        const currentStillAvailable = Boolean(currentSlot?.available);
         if (!currentStillAvailable) {
             const firstAvailable = slots.find((slot) => slot.available);
             if (firstAvailable) {

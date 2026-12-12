@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BlackoutDateController;
+use App\Http\Controllers\Admin\BuildingController as AdminBuildingController;
+use App\Http\Controllers\Admin\CanteenBlackoutController;
 use App\Http\Controllers\Admin\CanteenController as AdminCanteenController;
 use App\Http\Controllers\Admin\CanteenTableController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FacilityController as AdminFacilityController;
 use App\Http\Controllers\Admin\FacilityImageController;
+use App\Http\Controllers\Admin\FacilityTypeController as AdminFacilityTypeController;
 use App\Http\Controllers\Admin\OperatingHourController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\TimeSlotController;
@@ -140,6 +143,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('facilities/{facility}/archive', [AdminFacilityController::class, 'archive'])
             ->name('facilities.archive');
 
+        Route::resource('buildings', AdminBuildingController::class)->except(['show', 'destroy']);
+        Route::post('buildings/{building}/archive', [AdminBuildingController::class, 'archive'])
+            ->name('buildings.archive');
+
+        Route::resource('facility-types', AdminFacilityTypeController::class)
+            ->except(['show', 'destroy'])
+            ->parameters(['facility-types' => 'facilityType']);
+        Route::post('facility-types/{facilityType}/archive', [AdminFacilityTypeController::class, 'archive'])
+            ->name('facility-types.archive');
+
         Route::patch('facilities/{facility}/hours/{day}', [OperatingHourController::class, 'update'])
             ->where('day', '[0-6]')
             ->name('facilities.hours.update');
@@ -166,6 +179,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('canteens', AdminCanteenController::class)->except(['show', 'destroy']);
         Route::post('canteens/{canteen}/archive', [AdminCanteenController::class, 'archive'])
             ->name('canteens.archive');
+
+        Route::post('canteens/{canteen}/blackouts', [CanteenBlackoutController::class, 'store'])
+            ->whereNumber('canteen')
+            ->name('canteens.blackouts.store');
+        Route::delete('canteens/{canteen}/blackouts/{blackout}', [CanteenBlackoutController::class, 'destroy'])
+            ->whereNumber(['canteen', 'blackout'])
+            ->name('canteens.blackouts.destroy');
+        Route::post('canteens/{canteen}/blackouts/{blackout}/reservations/{reservation}/resolve', [CanteenBlackoutController::class, 'resolve'])
+            ->whereNumber(['canteen', 'blackout', 'reservation'])
+            ->name('canteens.blackouts.resolve');
 
         Route::post('canteens/{canteen}/tables', [CanteenTableController::class, 'store'])
             ->name('canteens.tables.store');

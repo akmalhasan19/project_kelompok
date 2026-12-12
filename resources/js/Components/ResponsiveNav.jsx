@@ -155,6 +155,18 @@ export const DesktopSidebar = memo(function DesktopSidebar({
                   icon: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
               },
               {
+                  label: 'Gedung',
+                  href: route('admin.buildings.index'),
+                  cacheFor: BACKOFFICE_SWR,
+                  icon: 'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M14 9h4a2 2 0 0 1 2 2v10M2 21h20M8 7h2M8 11h2M8 15h2',
+              },
+              {
+                  label: 'Tipe Fasilitas',
+                  href: route('admin.facility-types.index'),
+                  cacheFor: BACKOFFICE_SWR,
+                  icon: 'M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5',
+              },
+              {
                   label: 'Pengguna',
                   href: route('admin.users.index'),
                   cacheFor: BACKOFFICE_SWR,
@@ -502,6 +514,24 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
                                     Master Kantin
+                                </Link>
+                                <Link
+                                    href={route('admin.buildings.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Gedung
+                                </Link>
+                                <Link
+                                    href={route('admin.facility-types.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
+                                    onClick={onClose}
+                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                >
+                                    Tipe Fasilitas
                                 </Link>
                                 <Link
                                     href={route('admin.users.index')}

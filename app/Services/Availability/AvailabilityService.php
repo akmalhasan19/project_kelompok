@@ -11,6 +11,7 @@ use App\Services\Availability\Strategies\SlotAvailabilityQuery;
 use App\Services\Availability\Strategies\TableSlotBookingStrategy;
 use App\Services\Booking\BookingSchedule;
 use App\Services\Booking\ConsecutiveSlotResolver;
+use App\Services\CanteenBlackoutService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -25,6 +26,7 @@ class AvailabilityService
         private readonly TableSlotBookingStrategy $tableSlotStrategy,
         private readonly SlotAvailabilityQuery $slotQueries,
         private readonly ConsecutiveSlotResolver $consecutiveSlots,
+        private readonly CanteenBlackoutService $canteenBlackouts,
     ) {}
 
     /**
@@ -251,6 +253,10 @@ class AvailabilityService
         $timezone = (string) config('app.timezone', 'Asia/Jakarta');
         $serviceDay = CarbonImmutable::createFromFormat('Y-m-d', $date, $timezone)->startOfDay();
         $serviceDate = $serviceDay->toDateString();
+
+        // Satu query untuk seluruh blackout kantin pada hari ini; dipakai ulang per slot.
+        $canteen->setRelation('blackouts', $this->canteenBlackouts->blackoutsForDay($canteen, $serviceDate));
+
         $nowUtc = ($now ? CarbonImmutable::instance($now) : CarbonImmutable::now('UTC'))->utc();
 
         $tables = $canteen->tables;
@@ -289,6 +295,9 @@ class AvailabilityService
             $startUtc = $startLocal->utc();
             $endUtc = $endLocal->utc();
             $isPast = $startUtc->lessThan($nowUtc);
+            $blackoutReason = $this->canteenBlackouts->hasOverlap($canteen, $startUtc, $endUtc)
+                ? 'Kantin tutup sementara (blackout) pada jadwal tersebut.'
+                : null;
 
             $slotTables = [];
             $remainingTables = 0;
@@ -307,7 +316,9 @@ class AvailabilityService
 
                 $reason = null;
 
-                if ($isPast) {
+                if ($blackoutReason !== null) {
+                    $reason = $blackoutReason;
+                } elseif ($isPast) {
                     $reason = 'Slot waktu sudah lewat.';
                 } elseif (! $sufficientSeats) {
                     $reason = sprintf('Kursi tidak cukup (%d kursi).', $table->seat_count);
@@ -336,7 +347,9 @@ class AvailabilityService
 
             $slotReason = null;
 
-            if ($isPast) {
+            if ($blackoutReason !== null) {
+                $slotReason = $blackoutReason;
+            } elseif ($isPast) {
                 $slotReason = 'Slot waktu sudah lewat.';
             } elseif ($tables->isEmpty()) {
                 $slotReason = 'Belum ada meja aktif pada kantin ini.';
