@@ -24,6 +24,8 @@ use App\Services\Availability\BookingRulesDto;
 use App\Services\Availability\RuleResolver;
 use App\Services\Booking\CanteenQrPayloadService;
 use App\Services\Booking\ConsecutiveSlotResolver;
+use App\Services\Booking\NoShowPolicyService;
+use App\Services\Booking\RoomApprovalPassService;
 use App\Services\Booking\UserBookingSummaryService;
 use App\Services\Calendar\ReservationCalendarService;
 use Carbon\CarbonImmutable;
@@ -55,6 +57,7 @@ class BookingController extends Controller
         CompleteReservationAction $completeAction,
         RescheduleReservationAction $rescheduleAction,
         UserBookingSummaryService $summaryService,
+        NoShowPolicyService $noShowPolicy,
     ): Response {
         $user = $request->user();
         $statusFilter = $this->validStatusFilter($request->query('status'));
@@ -145,6 +148,7 @@ class BookingController extends Controller
                 'checked_in_count' => $summary['checked_in_count'],
                 'nearest_reservation' => $summary['nearest_reservation'],
             ],
+            'noShowStatus' => $noShowPolicy->evaluate($user),
         ]);
     }
 
@@ -155,13 +159,14 @@ class BookingController extends Controller
         Request $request,
         AvailabilityService $availability,
         RuleResolver $ruleResolver,
+        NoShowPolicyService $noShowPolicy,
     ): Response {
         $resourceType = (string) $request->query('resource_type', 'interval');
         $defaultDate = CarbonImmutable::now(self::LOCAL_TIMEZONE)->addDay()->toDateString();
         $serviceDate = $this->validDateFilter($request->query('date')) ?? $defaultDate;
 
         if ($resourceType === 'table_slot') {
-            return $this->createCanteen($request, $availability, $serviceDate);
+            return $this->createCanteen($request, $availability, $serviceDate, $noShowPolicy);
         }
 
         $facilities = Facility::query()
@@ -202,6 +207,7 @@ class BookingController extends Controller
                 'name' => $request->user()->name,
                 'phone' => $request->user()->phone ?? '',
             ],
+            'noShowStatus' => $noShowPolicy->evaluate($request->user()),
         ]);
     }
 
@@ -247,6 +253,7 @@ class BookingController extends Controller
         RescheduleReservationAction $rescheduleAction,
         CanteenQrPayloadService $qrPayloads,
         ReservationCalendarService $calendarService,
+        RoomApprovalPassService $passService,
     ): Response {
         Gate::authorize('view', $reservation);
 
@@ -332,7 +339,36 @@ class BookingController extends Controller
                 'complete_blocked_reason' => $completeBlockedReason,
                 'can_reschedule' => $canReschedule,
                 'can_download_calendar' => $calendarService->canDownload($reservation),
+                'can_print_pass' => $passService->canPrint($reservation),
             ],
+        ]);
+    }
+
+    /**
+     * Halaman Bukti Persetujuan Peminjaman Ruangan siap cetak (A4).
+     *
+     * Hanya untuk reservasi ruangan berstatus `approved` atau `checked_in`;
+     * otorisasi memakai policy `view` yang sama dengan halaman detail.
+     */
+    public function pass(
+        Request $request,
+        Reservation $reservation,
+        RoomApprovalPassService $passService,
+    ): Response {
+        Gate::authorize('view', $reservation);
+
+        abort_unless($passService->canPrint($reservation), 403);
+
+        $reservation->load([
+            'user:id,name,nim_nip,phone',
+            'facility:id,building_id,facility_type_id,code,name,capacity,requires_approval',
+            'facility.building:id,code,name,address',
+            'facility.facilityType:id,name',
+            'approvedBy:id,name',
+        ]);
+
+        return Inertia::render('Bookings/PrintPass', [
+            'pass' => $passService->payload($reservation),
         ]);
     }
 
@@ -517,6 +553,7 @@ class BookingController extends Controller
         Request $request,
         AvailabilityService $availability,
         string $serviceDate,
+        NoShowPolicyService $noShowPolicy,
     ): Response {
         $canteens = Canteen::query()
             ->active()
@@ -570,6 +607,7 @@ class BookingController extends Controller
                 'name' => $request->user()->name,
                 'phone' => $request->user()->phone ?? '',
             ],
+            'noShowStatus' => $noShowPolicy->evaluate($request->user()),
         ]);
     }
 

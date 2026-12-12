@@ -37,4 +37,22 @@ return [
 
     'cache_ttl_seconds' => (int) env('CATALOG_CACHE_TTL', 300),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Kebijakan akuntabilitas no-show & cooldown
+    |--------------------------------------------------------------------------
+    |
+    | Pengguna dengan jumlah no-show dalam jendela waktu tertentu dibatasi
+    | membuat reservasi baru selama masa cooldown. Status dihitung dinamis
+    | dari tabel reservasi; Admin dikecualikan dari pembatasan.
+    |
+    */
+
+    'no_show_policy' => [
+        'enabled' => (bool) env('NOSHOW_COOLDOWN_ENABLED', true),
+        'window_days' => (int) env('NOSHOW_WINDOW_DAYS', 30),
+        'threshold' => (int) env('NOSHOW_COOLDOWN_THRESHOLD', 3),
+        'cooldown_days' => (int) env('NOSHOW_COOLDOWN_DAYS', 7),
+    ],
+
 ];

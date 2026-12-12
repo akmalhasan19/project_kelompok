@@ -250,6 +250,12 @@ export default function ReservationQueue({
                                             ? ` · ${item.user.phone}`
                                             : ''}
                                     </p>
+                                    {(item.user.recent_no_show_count ?? 0) > 0 && (
+                                        <span className="mt-1.5 inline-flex items-center rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-[#B91C1C]">
+                                            No-show 30 hr:{' '}
+                                            {item.user.recent_no_show_count}
+                                        </span>
+                                    )}
                                     <p className="mt-1 text-sm font-medium text-[#0F172A]">
                                         {item.service_date_label} ·{' '}
                                         {item.time_range_label} ·{' '}

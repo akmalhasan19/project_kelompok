@@ -104,6 +104,7 @@ export default function FacilityCatalog({
     filters,
     buildings = [],
     types = [],
+    amenityOptions = [],
     canteens = [],
     availability = null,
 }) {
@@ -112,6 +113,7 @@ export default function FacilityCatalog({
         type: filters.type ?? '',
         building: filters.building ?? '',
         capacity: filters.capacity ?? '',
+        amenities: Array.isArray(filters.amenities) ? filters.amenities : [],
         date: filters.date ?? '',
         starts_at: filters.starts_at ?? '',
         ends_at: filters.ends_at ?? '',
@@ -144,12 +146,26 @@ export default function FacilityCatalog({
         submitFilters(nextValues);
     };
 
+    const handleAmenityChip = (amenityValue) => {
+        const current = values.amenities ?? [];
+        const exists = current.includes(amenityValue);
+        const nextValues = {
+            ...values,
+            amenities: exists
+                ? current.filter((item) => item !== amenityValue)
+                : [...current, amenityValue],
+        };
+        setValues(nextValues);
+        submitFilters(nextValues);
+    };
+
     const resetFilters = () => {
         const empty = {
             q: '',
             type: '',
             building: '',
             capacity: '',
+            amenities: [],
             date: '',
             starts_at: '',
             ends_at: '',
@@ -174,6 +190,7 @@ export default function FacilityCatalog({
             values.type ||
             values.building ||
             values.capacity ||
+            (values.amenities?.length ?? 0) > 0 ||
             values.date ||
             values.starts_at ||
             values.ends_at ||
@@ -467,6 +484,36 @@ export default function FacilityCatalog({
                             </div>
                         ))}
                     </div>
+
+                    {amenityOptions.length > 0 && (
+                        <div className="flex w-full basis-full flex-wrap items-center gap-1.5 border-t border-[#E2E8F0] pt-2">
+                            <span className="mr-1 text-[11px] font-bold text-[#64748B]">
+                                Perlengkapan:
+                            </span>
+                            {amenityOptions.map((option) => {
+                                const isSelected = (
+                                    values.amenities ?? []
+                                ).includes(option.value);
+                                return (
+                                    <button
+                                        key={option.value}
+                                        type="button"
+                                        onClick={() =>
+                                            handleAmenityChip(option.value)
+                                        }
+                                        aria-pressed={isSelected}
+                                        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                                            isSelected
+                                                ? 'border-[#1D4ED8] bg-[#1D4ED8] text-white shadow-sm'
+                                                : 'border-[#E2E8F0] bg-[#F8FAFC] text-[#334155] hover:border-[#93C5FD] hover:text-[#1D4ED8]'
+                                        }`}
+                                    >
+                                        {option.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    )}
                 </form>
             </section>
 
@@ -740,6 +787,28 @@ export default function FacilityCatalog({
                                             {facility.code}
                                         </span>
                                     </div>
+
+                                    {facility.amenities?.length > 0 && (
+                                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                            {facility.amenities
+                                                .slice(0, 3)
+                                                .map((amenity) => (
+                                                    <span
+                                                        key={amenity.value}
+                                                        className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#334155]"
+                                                    >
+                                                        {amenity.label}
+                                                    </span>
+                                                ))}
+                                            {facility.amenities.length > 3 && (
+                                                <span className="inline-flex items-center rounded-md bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#1D4ED8]">
+                                                    +
+                                                    {facility.amenities.length -
+                                                        3}
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
 
                                     <div className="mt-auto pt-4">
                                         <Link

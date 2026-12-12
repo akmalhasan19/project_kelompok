@@ -6,6 +6,7 @@ use App\Models\Facility;
 use App\Models\OperatingHour;
 use App\Services\Availability\AvailabilityContext;
 use App\Services\Availability\AvailabilityStrategy;
+use App\Services\Booking\NoShowPolicyService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 
@@ -24,7 +25,10 @@ class IntervalBookingStrategy implements AvailabilityStrategy
      */
     private const MAX_SLOTS = 96;
 
-    public function __construct(private readonly RoomAvailabilityQuery $reservations) {}
+    public function __construct(
+        private readonly RoomAvailabilityQuery $reservations,
+        private readonly ?NoShowPolicyService $noShowPolicy = null,
+    ) {}
 
     /**
      * @return array{available: bool, reason: string|null}
@@ -39,6 +43,17 @@ class IntervalBookingStrategy implements AvailabilityStrategy
 
         if (! $facility->is_active || $facility->trashed()) {
             return $this->unavailable('Fasilitas tidak aktif.');
+        }
+
+        if ($context->user !== null) {
+            $noShowStatus = ($this->noShowPolicy ?? app(NoShowPolicyService::class))
+                ->evaluate($context->user, $context->nowInstant());
+
+            if ($noShowStatus['is_restricted']) {
+                return $this->unavailable(
+                    $noShowStatus['restriction_reason'] ?? 'Anda sedang dibatasi membuat reservasi baru.',
+                );
+            }
         }
 
         if ($context->startsAt === null || $context->endsAt === null) {

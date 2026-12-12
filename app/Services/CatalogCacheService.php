@@ -132,6 +132,7 @@ class CatalogCacheService
                     'code' => $facility->code,
                     'name' => $facility->name,
                     'description' => $facility->description,
+                    'amenities' => $facility->amenityItems(),
                     'capacity' => $facility->capacity,
                     'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType->requires_approval ?? true),
                     'building' => $facility->building?->only(['code', 'name']),

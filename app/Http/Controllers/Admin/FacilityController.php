@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\FacilityAmenity;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreFacilityRequest;
 use App\Http\Requests\UpdateFacilityRequest;
@@ -86,6 +87,7 @@ class FacilityController extends Controller
             'hours' => [],
             'blackouts' => [],
             'images' => [],
+            'amenityOptions' => FacilityAmenity::options(),
         ]);
     }
 
@@ -120,6 +122,7 @@ class FacilityController extends Controller
             'hours' => $this->hourRows($facility),
             'blackouts' => $this->blackoutRows($facility, $blackouts),
             'images' => $this->imageRows($facility),
+            'amenityOptions' => FacilityAmenity::options(),
         ]);
     }
 
@@ -184,6 +187,7 @@ class FacilityController extends Controller
             'code' => $facility->code,
             'name' => $facility->name,
             'description' => $facility->description,
+            'amenities' => $facility->amenities ?? [],
             'capacity' => $facility->capacity,
             'buffer_minutes' => $facility->buffer_minutes,
             'min_duration_minutes' => $facility->min_duration_minutes,

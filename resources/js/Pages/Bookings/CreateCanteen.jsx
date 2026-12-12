@@ -1,6 +1,7 @@
 import SlotPicker from '@/Components/Booking/SlotPicker';
 import TablePicker from '@/Components/Booking/TablePicker';
 import InputError from '@/Components/InputError';
+import NoShowCooldownBanner from '@/Components/Booking/NoShowCooldownBanner';
 import useAvailability from '@/Hooks/useAvailability';
 import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
@@ -34,6 +35,7 @@ export default function CreateCanteen({
     initialSlotCount = 1,
     initialAvailability = null,
     defaultContact = { name: '', phone: '' },
+    noShowStatus = null,
 }) {
     const initialCanteen =
         canteens.find((item) => Number(item.id) === Number(selectedCanteenId)) ??
@@ -287,6 +289,11 @@ export default function CreateCanteen({
                     <span>Auto-Approve · Konfirmasi Instan</span>
                 </span>
             </div>
+
+            <NoShowCooldownBanner
+                noShowStatus={noShowStatus}
+                className="mb-5"
+            />
 
             {canteens.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-10 text-center">

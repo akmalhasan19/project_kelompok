@@ -11,6 +11,7 @@ use App\Http\Requests\RejectReservationRequest;
 use App\Models\Facility;
 use App\Models\Reservation;
 use App\Models\ReservationStatusHistory;
+use App\Services\Booking\NoShowPolicyService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -27,7 +28,7 @@ class ReservationController extends Controller
 {
     private const LOCAL_TIMEZONE = 'Asia/Jakarta';
 
-    public function index(Request $request): Response
+    public function index(Request $request, NoShowPolicyService $noShowPolicy): Response
     {
         $user = $request->user();
         $isAdmin = $user->hasRole('Admin');
@@ -84,10 +85,22 @@ class ReservationController extends Controller
             $query->whereDate('service_date', $dateFilter);
         }
 
-        $reservations = $query
-            ->paginate(15)
-            ->withQueryString()
-            ->through(fn (Reservation $reservation): array => $this->queueItemPayload($reservation));
+        $paginator = $query->paginate(15)->withQueryString();
+
+        $recentCounts = $noShowPolicy->recentCountsForUsers(
+            $paginator->getCollection()
+                ->pluck('user_id')
+                ->map(fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all(),
+        );
+
+        $reservations = $paginator->through(
+            fn (Reservation $reservation): array => $this->queueItemPayload(
+                $reservation,
+                $recentCounts[(int) $reservation->user_id] ?? 0,
+            ),
+        );
 
         return Inertia::render('Manager/ReservationQueue', [
             'reservations' => $reservations,
@@ -174,7 +187,7 @@ class ReservationController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function queueItemPayload(Reservation $reservation): array
+    private function queueItemPayload(Reservation $reservation, int $recentNoShowCount = 0): array
     {
         $isRoom = $reservation->facility_id !== null;
         $startLocal = $reservation->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
@@ -198,6 +211,7 @@ class ReservationController extends Controller
                 'email' => $reservation->user->email ?? '',
                 'phone' => $reservation->contact_phone ?? $reservation->user?->phone,
                 'nim_nip' => $reservation->user?->nim_nip,
+                'recent_no_show_count' => $recentNoShowCount,
             ],
             'service_date_label' => $startLocal?->format('d M Y') ?? '—',
             'time_range_label' => $startLocal && $endLocal

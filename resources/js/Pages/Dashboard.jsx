@@ -1,3 +1,4 @@
+import NoShowCooldownBanner from '@/Components/Booking/NoShowCooldownBanner';
 import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
@@ -13,6 +14,7 @@ export default function Dashboard({
     managerSummary = null,
     adminSummary = null,
     todayLabel = null,
+    noShowStatus = null,
 }) {
     const user = usePage().props.auth.user;
     const roles = user.roles ?? [];
@@ -160,6 +162,11 @@ export default function Dashboard({
                     </div>
                 </div>
             </section>
+
+            <NoShowCooldownBanner
+                noShowStatus={noShowStatus}
+                className="mt-6"
+            />
 
             <section className="mt-6 grid gap-4 lg:grid-cols-2">
                 <article className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">

@@ -51,6 +51,7 @@ export default function FacilityForm({
     hours,
     blackouts,
     images,
+    amenityOptions = [],
 }) {
     const isEdit = Boolean(facility);
 
@@ -68,6 +69,7 @@ export default function FacilityForm({
         code: facility?.code ?? '',
         name: facility?.name ?? '',
         description: facility?.description ?? '',
+        amenities: facility?.amenities ?? [],
         capacity: facility?.capacity ?? 30,
         buffer_minutes: facility?.buffer_minutes ?? '',
         min_duration_minutes: facility?.min_duration_minutes ?? '',
@@ -88,6 +90,17 @@ export default function FacilityForm({
     const selectedType = types.find(
         (type) => String(type.id) === String(data.facility_type_id),
     );
+
+    const toggleAmenity = (value) => {
+        const current = Array.isArray(data.amenities) ? data.amenities : [];
+        const exists = current.includes(value);
+        setData(
+            'amenities',
+            exists
+                ? current.filter((item) => item !== value)
+                : [...current, value],
+        );
+    };
 
     const submit = (event) => {
         event.preventDefault();
@@ -292,6 +305,49 @@ export default function FacilityForm({
                             />
                             <InputError
                                 message={errors.description}
+                                className="mt-1"
+                            />
+                        </div>
+
+                        <div className="sm:col-span-2">
+                            <span className="block text-sm font-medium text-[#0F172A]">
+                                Perlengkapan / Amenitas Ruangan
+                            </span>
+                            <p className="mt-0.5 text-xs text-[#475569]">
+                                Pilih perlengkapan yang tersedia agar pengguna
+                                dapat memfilter ruangan di katalog.
+                            </p>
+                            <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                                {amenityOptions.map((option) => {
+                                    const checked = (
+                                        data.amenities ?? []
+                                    ).includes(option.value);
+                                    return (
+                                        <label
+                                            key={option.value}
+                                            className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-xs font-medium transition ${
+                                                checked
+                                                    ? 'border-[#1D4ED8] bg-[#EFF6FF] text-[#1E3A8A]'
+                                                    : 'border-[#E2E8F0] bg-white text-[#334155] hover:border-[#CBD5E1]'
+                                            }`}
+                                        >
+                                            <input
+                                                type="checkbox"
+                                                checked={checked}
+                                                onChange={() =>
+                                                    toggleAmenity(option.value)
+                                                }
+                                                className="h-4 w-4 rounded border-[#CBD5E1] text-[#1D4ED8] focus:ring-[#1D4ED8]"
+                                            />
+                                            <span>{option.label}</span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            <InputError
+                                message={
+                                    errors.amenities || errors['amenities.0']
+                                }
                                 className="mt-1"
                             />
                         </div>

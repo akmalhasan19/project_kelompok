@@ -520,6 +520,24 @@ export default function FacilityShow({ facility }) {
                             </p>
                         )}
 
+                        {facility.amenities?.length > 0 && (
+                            <div className="mt-3">
+                                <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                                    Perlengkapan Ruangan
+                                </p>
+                                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                    {facility.amenities.map((amenity) => (
+                                        <span
+                                            key={amenity.value}
+                                            className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs font-medium text-[#334155]"
+                                        >
+                                            {amenity.label}
+                                        </span>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
                         {/* 4 Spec Cards */}
                         <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                             <div className="flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC]/70 px-3 py-2.5">
@@ -701,7 +719,7 @@ export default function FacilityShow({ facility }) {
                                                 dateInputRef.current?.focus();
                                             }
                                         }}
-                                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-semibold text-[#334155] transition hover:border-[#CBD5E1] hover:bg-slate-100"
+                                        className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#334155] transition hover:border-[#CBD5E1] hover:bg-slate-100"
                                     >
                                         <svg
                                             aria-hidden="true"
@@ -745,7 +763,7 @@ export default function FacilityShow({ facility }) {
                                 <button
                                     type="button"
                                     onClick={availability.refresh}
-                                    className="rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#1D4ED8] transition hover:bg-blue-50"
+                                    className="inline-flex min-h-9 items-center rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-semibold text-[#1D4ED8] transition hover:bg-blue-50"
                                 >
                                     Segarkan
                                 </button>
@@ -796,48 +814,42 @@ export default function FacilityShow({ facility }) {
                         </div>
 
                         <div className="grid gap-5 md:grid-cols-[1.15fr_1fr] md:items-start">
-                            {/* Operating Hours: 2 compact columns */}
-                            <div className="grid grid-cols-2 gap-x-5 gap-y-2 text-xs">
-                                <div className="space-y-2">
-                                    {leftHours.map((hour) => (
+                            {/* Operating Hours: satu kolom daftar di mobile agar
+                                jam tidak wrap; dua kolom mulai breakpoint sm. */}
+                            <div className="grid grid-cols-1 gap-x-5 gap-y-1.5 text-xs sm:grid-cols-2 sm:gap-y-2">
+                                {[leftHours, rightHours].map(
+                                    (hours, columnIndex) => (
                                         <div
-                                            key={hour.day_of_week}
-                                            className="flex items-center justify-between gap-2"
+                                            key={columnIndex}
+                                            className="space-y-1.5 sm:space-y-2"
                                         >
-                                            <span className="font-medium text-[#475569]">
-                                                {hour.day_label}
-                                            </span>
-                                            <span className="font-semibold tabular-nums text-[#0F172A]">
-                                                :{' '}
-                                                {hour.is_closed
-                                                    ? 'Tutup'
-                                                    : `${hour.opens_at} – ${hour.closes_at}`}
-                                            </span>
+                                            {hours.map((hour) => (
+                                                <div
+                                                    key={hour.day_of_week}
+                                                    className="flex items-center justify-between gap-3 rounded-lg bg-[#F8FAFC] px-3 py-2"
+                                                >
+                                                    <span className="font-medium text-[#475569]">
+                                                        {hour.day_label}
+                                                    </span>
+                                                    {hour.is_closed ? (
+                                                        <span className="font-semibold text-[#B45309]">
+                                                            Tutup
+                                                        </span>
+                                                    ) : (
+                                                        <span className="whitespace-nowrap font-semibold tabular-nums text-[#0F172A]">
+                                                            {hour.opens_at} –{' '}
+                                                            {hour.closes_at}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                            ))}
                                         </div>
-                                    ))}
-                                </div>
-                                <div className="space-y-2">
-                                    {rightHours.map((hour) => (
-                                        <div
-                                            key={hour.day_of_week}
-                                            className="flex items-center justify-between gap-2"
-                                        >
-                                            <span className="font-medium text-[#475569]">
-                                                {hour.day_label}
-                                            </span>
-                                            <span className="font-semibold tabular-nums text-[#0F172A]">
-                                                :{' '}
-                                                {hour.is_closed
-                                                    ? 'Tutup'
-                                                    : `${hour.opens_at} – ${hour.closes_at}`}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
+                                    ),
+                                )}
                             </div>
 
                             {/* Booking Rules with vertical divider on desktop */}
-                            <div className="grid grid-cols-2 gap-4 border-t border-[#E2E8F0] pt-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
+                            <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-4 sm:grid-cols-2 sm:gap-4 md:border-l md:border-t-0 md:pl-5 md:pt-0">
                                 <div className="flex items-start gap-2">
                                     <svg
                                         aria-hidden="true"

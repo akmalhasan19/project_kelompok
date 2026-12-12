@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\FacilityAmenity;
 use App\Models\Facility;
 use App\Models\FacilityImage;
 use App\Models\OperatingHour;
@@ -26,11 +27,14 @@ class FacilityController extends Controller
         CatalogCacheService $catalogCache,
         AvailabilityService $availability,
     ): Response {
+        $selectedAmenities = $this->parseAmenitiesFilter($request->input('amenities'));
+
         $filters = [
             'q' => trim((string) $request->input('q', '')),
             'type' => (string) $request->input('type', ''),
             'building' => (string) $request->input('building', ''),
             'capacity' => (string) $request->input('capacity', ''),
+            'amenities' => $selectedAmenities,
             'date' => (string) $request->input('date', ''),
             'starts_at' => (string) $request->input('starts_at', ''),
             'ends_at' => (string) $request->input('ends_at', ''),
@@ -62,6 +66,10 @@ class FacilityController extends Controller
 
         if ($filters['capacity'] !== '' && is_numeric($filters['capacity'])) {
             $query->where('capacity', '>=', (int) $filters['capacity']);
+        }
+
+        foreach ($selectedAmenities as $amenity) {
+            $query->whereJsonContains('amenities', $amenity);
         }
 
         $availabilityProps = null;
@@ -117,6 +125,7 @@ class FacilityController extends Controller
             'availability' => $availabilityProps,
             'buildings' => $catalogCache->activeBuildings(),
             'types' => $catalogCache->activeFacilityTypes(),
+            'amenityOptions' => FacilityAmenity::options(),
             'canteens' => $catalogCache->activeCanteenCatalog(),
         ]);
     }
@@ -141,6 +150,7 @@ class FacilityController extends Controller
                 'code' => $model->code,
                 'name' => $model->name,
                 'description' => $model->description,
+                'amenities' => $model->amenityItems(),
                 'capacity' => $model->capacity,
                 'building' => $model->building?->only(['code', 'name', 'address']),
                 'type' => $model->facilityType?->only(['name', 'slug']),
@@ -168,6 +178,7 @@ class FacilityController extends Controller
      *     code: string,
      *     name: string,
      *     description: string|null,
+     *     amenities: array<int, array{value: string, label: string}>,
      *     capacity: int,
      *     requires_approval: bool,
      *     building: array{code: string, name: string}|null,
@@ -182,6 +193,7 @@ class FacilityController extends Controller
             'code' => $facility->code,
             'name' => $facility->name,
             'description' => $facility->description,
+            'amenities' => $facility->amenityItems(),
             'capacity' => $facility->capacity,
             'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType->requires_approval ?? true),
             'building' => $facility->building?->only(['code', 'name']),
@@ -274,5 +286,38 @@ class FacilityController extends Controller
         }
 
         return $parsed >= 1 && $parsed <= 1000 ? $parsed : null;
+    }
+
+    /**
+     * Parse dan saring filter amenitas (mendukung array atau string dipisah koma).
+     *
+     * @return array<int, string>
+     */
+    private function parseAmenitiesFilter(mixed $raw): array
+    {
+        if (is_string($raw)) {
+            $items = explode(',', $raw);
+        } elseif (is_array($raw)) {
+            $items = $raw;
+        } else {
+            return [];
+        }
+
+        $allowed = array_flip(FacilityAmenity::values());
+        $result = [];
+
+        foreach ($items as $item) {
+            if (! is_scalar($item)) {
+                continue;
+            }
+
+            $value = trim((string) $item);
+
+            if ($value !== '' && isset($allowed[$value]) && ! in_array($value, $result, true)) {
+                $result[] = $value;
+            }
+        }
+
+        return $result;
     }
 }

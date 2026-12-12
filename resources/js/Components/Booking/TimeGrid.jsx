@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 
 const SHORT_DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const SHORT_MONTHS = [
@@ -63,6 +63,8 @@ function getWeekDays(isoDate) {
         return {
             iso: toIsoDate(d),
             dayLabel: SHORT_DAYS[d.getDay()],
+            dayNumber: d.getDate(),
+            monthLabel: SHORT_MONTHS[d.getMonth()],
             dateLabel: `${d.getDate()} ${SHORT_MONTHS[d.getMonth()]}`,
         };
     });
@@ -154,11 +156,30 @@ export default memo(function TimeGrid({
     maxDurationMinutes = 240,
 }) {
     const buttonRefs = useRef([]);
+    const activeDateRef = useRef(null);
+    const previousWeekStartRef = useRef(null);
 
     const weekDays = useMemo(
         () => (serviceDate ? getWeekDays(serviceDate) : []),
         [serviceDate],
     );
+    const weekStartIso = weekDays[0]?.iso ?? null;
+
+    // Saat minggu berganti (panah/strip), pusatkan tanggal terpilih di strip
+    // agar langsung terlihat tanpa menggeser halaman secara berlebihan.
+    useEffect(() => {
+        if (!weekStartIso || weekStartIso === previousWeekStartRef.current) {
+            return;
+        }
+        const weekChanged = previousWeekStartRef.current !== null;
+        previousWeekStartRef.current = weekStartIso;
+        if (weekChanged) {
+            activeDateRef.current?.scrollIntoView({
+                block: 'nearest',
+                inline: 'center',
+            });
+        }
+    }, [weekStartIso]);
 
     const selStartMin = timeToMinutes(selectedStart);
     const selEndMin = timeToMinutes(selectedEnd);
@@ -432,15 +453,18 @@ export default memo(function TimeGrid({
 
     return (
         <div className="space-y-4">
-            {/* 7-Day Date Strip */}
+            {/* 7-Day Date Strip: kartu tanggal tetap 60px dan bisa digeser di
+                mobile (kartu berikutnya sengaja mengintip sebagai petunjuk),
+                lalu melebar rata memenuhi baris mulai breakpoint sm. */}
             {onSelectDate && weekDays.length > 0 && (
                 <div className="flex items-center gap-2">
-                    <div className="grid flex-1 grid-cols-7 gap-1.5 overflow-x-auto pb-0.5 sm:gap-2">
+                    <div className="scrollbar-none flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto pb-1 pt-0.5">
                         {weekDays.map((day) => {
                             const isActive = day.iso === serviceDate;
                             return (
                                 <button
                                     key={day.iso}
+                                    ref={isActive ? activeDateRef : undefined}
                                     type="button"
                                     onClick={() => onSelectDate(day.iso)}
                                     onMouseEnter={() =>
@@ -450,14 +474,15 @@ export default memo(function TimeGrid({
                                         !isActive && onPrefetchDate?.(day.iso)
                                     }
                                     aria-pressed={isActive}
-                                    className={`flex min-w-[46px] flex-col items-center justify-center rounded-xl border px-1.5 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
+                                    aria-label={`${day.dayLabel}, ${day.dateLabel}`}
+                                    className={`flex min-h-[64px] shrink-0 grow basis-[60px] snap-start flex-col items-center justify-center rounded-xl border px-1 py-2 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] sm:basis-0 ${
                                         isActive
                                             ? 'border-[#2563EB] bg-[#2563EB] text-white shadow-[0_3px_10px_rgba(37,99,235,0.28)]'
                                             : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:border-[#93C5FD] hover:bg-[#EFF6FF]/60'
                                     }`}
                                 >
                                     <span
-                                        className={`text-[11px] font-semibold ${
+                                        className={`text-[11px] font-semibold leading-tight ${
                                             isActive
                                                 ? 'text-blue-100'
                                                 : 'text-[#64748B]'
@@ -465,8 +490,17 @@ export default memo(function TimeGrid({
                                     >
                                         {day.dayLabel}
                                     </span>
-                                    <span className="mt-0.5 text-xs font-bold leading-tight">
-                                        {day.dateLabel}
+                                    <span className="mt-0.5 text-base font-extrabold leading-none tabular-nums">
+                                        {day.dayNumber}
+                                    </span>
+                                    <span
+                                        className={`mt-0.5 text-[10px] font-medium leading-tight ${
+                                            isActive
+                                                ? 'text-blue-100'
+                                                : 'text-[#64748B]'
+                                        }`}
+                                    >
+                                        {day.monthLabel}
                                     </span>
                                 </button>
                             );
@@ -480,7 +514,7 @@ export default memo(function TimeGrid({
                                 onSelectDate(addDays(serviceDate, -7))
                             }
                             aria-label="Minggu sebelumnya"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#CBD5E1] hover:bg-slate-50"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#CBD5E1] hover:bg-slate-50"
                         >
                             <svg
                                 aria-hidden="true"
@@ -501,7 +535,7 @@ export default memo(function TimeGrid({
                                 onSelectDate(addDays(serviceDate, 7))
                             }
                             aria-label="Minggu berikutnya"
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#CBD5E1] hover:bg-slate-50"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#E2E8F0] bg-white text-[#334155] transition hover:border-[#CBD5E1] hover:bg-slate-50"
                         >
                             <svg
                                 aria-hidden="true"

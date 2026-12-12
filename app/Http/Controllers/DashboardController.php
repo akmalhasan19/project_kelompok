@@ -9,6 +9,7 @@ use App\Models\CanteenTable;
 use App\Models\Facility;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Services\Booking\NoShowPolicyService;
 use App\Services\Booking\UserBookingSummaryService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -28,6 +29,7 @@ class DashboardController extends Controller
 
     public function __construct(
         private readonly UserBookingSummaryService $bookingSummary,
+        private readonly NoShowPolicyService $noShowPolicy,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -47,6 +49,7 @@ class DashboardController extends Controller
                 ? $this->adminSummary($todayLocal)
                 : null,
             'todayLabel' => CarbonImmutable::now(self::LOCAL_TIMEZONE)->format('d M Y').' (WIB)',
+            'noShowStatus' => $this->noShowPolicy->evaluate($user),
         ]);
     }
 

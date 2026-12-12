@@ -100,6 +100,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/bookings/{reservation}/calendar.ics', [BookingController::class, 'calendar'])
         ->whereNumber('reservation')
         ->name('bookings.calendar');
+    Route::get('/bookings/{reservation}/pass', [BookingController::class, 'pass'])
+        ->whereNumber('reservation')
+        ->name('bookings.pass');
 
     Route::middleware('permission:canteen.verify')
         ->prefix('canteen/scanner')
@@ -196,6 +199,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('users/{user}', [AdminUserController::class, 'update'])
             ->whereNumber('user')
             ->name('users.update');
+        Route::post('users/{user}/reset-cooldown', [AdminUserController::class, 'resetCooldown'])
+            ->whereNumber('user')
+            ->name('users.reset-cooldown');
     });
 
     Route::middleware(['permission:reservation.approve'])->prefix('manager')->name('manager.')->group(function () {

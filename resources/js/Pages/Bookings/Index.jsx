@@ -1,3 +1,4 @@
+import NoShowCooldownBanner from '@/Components/Booking/NoShowCooldownBanner';
 import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { Suspense, lazy, useState } from 'react';
@@ -152,6 +153,7 @@ export default function BookingsIndex({
         pending_count: 0,
         nearest_reservation: null,
     },
+    noShowStatus = null,
 }) {
     const [status, setStatus] = useState(filters.status ?? '');
     const [from, setFrom] = useState(filters.from ?? '');
@@ -184,7 +186,7 @@ export default function BookingsIndex({
                 to: nextTo || undefined,
             },
             {
-                only: ['reservations', 'filters', 'summary'],
+                only: ['reservations', 'filters', 'summary', 'noShowStatus'],
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
@@ -332,6 +334,11 @@ export default function BookingsIndex({
                     </Link>
                 </div>
             </div>
+
+            <NoShowCooldownBanner
+                noShowStatus={noShowStatus}
+                className="mt-6"
+            />
 
             {/* 3 KPI Summary Cards */}
             <section
@@ -865,7 +872,7 @@ export default function BookingsIndex({
                                 <Link
                                     key={index}
                                     href={link.url ?? '#'}
-                                    only={['reservations', 'filters', 'summary']}
+                                    only={['reservations', 'filters', 'summary', 'noShowStatus']}
                                     preserveState
                                     preserveScroll
                                     className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${

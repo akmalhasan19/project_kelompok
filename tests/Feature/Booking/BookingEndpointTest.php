@@ -281,7 +281,8 @@ test('the booking action does not produce n plus one queries', function () {
         ->filter(fn (array $query): bool => str_contains($query['query'], 'from "reservations"'))
         ->count();
 
-    expect($reservationQueries)->toBeLessThanOrEqual(3)
+    // 3 query reservasi lama + 1 agregasi cooldown no-show (Fase 3).
+    expect($reservationQueries)->toBeLessThanOrEqual(4)
         ->and(count($queries))->toBeLessThanOrEqual(40);
 });
 

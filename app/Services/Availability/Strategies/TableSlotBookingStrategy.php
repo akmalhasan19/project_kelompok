@@ -7,13 +7,17 @@ use App\Models\CanteenTable;
 use App\Models\TimeSlot;
 use App\Services\Availability\AvailabilityContext;
 use App\Services\Availability\AvailabilityStrategy;
+use App\Services\Booking\NoShowPolicyService;
 
 /**
  * Strategy ketersediaan meja kantin berbasis slot waktu tetap.
  */
 class TableSlotBookingStrategy implements AvailabilityStrategy
 {
-    public function __construct(private readonly SlotAvailabilityQuery $slots) {}
+    public function __construct(
+        private readonly SlotAvailabilityQuery $slots,
+        private readonly ?NoShowPolicyService $noShowPolicy = null,
+    ) {}
 
     /**
      * @return array{available: bool, reason: string|null}
@@ -35,6 +39,17 @@ class TableSlotBookingStrategy implements AvailabilityStrategy
 
         if (! $canteen instanceof Canteen || ! $canteen->is_active) {
             return $this->unavailable('Kantin tidak aktif.');
+        }
+
+        if ($context->user !== null) {
+            $noShowStatus = ($this->noShowPolicy ?? app(NoShowPolicyService::class))
+                ->evaluate($context->user, $context->nowInstant());
+
+            if ($noShowStatus['is_restricted']) {
+                return $this->unavailable(
+                    $noShowStatus['restriction_reason'] ?? 'Anda sedang dibatasi membuat reservasi baru.',
+                );
+            }
         }
 
         $slot = $context->timeSlot;

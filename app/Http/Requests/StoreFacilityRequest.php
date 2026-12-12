@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\FacilityAmenity;
 use App\Models\Facility;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -23,11 +24,23 @@ class StoreFacilityRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $merged = [
             'code' => $this->filled('code') ? strtoupper(trim((string) $this->input('code'))) : null,
             'name' => $this->filled('name') ? trim((string) $this->input('name')) : null,
             'description' => $this->filled('description') ? trim((string) $this->input('description')) : null,
-        ]);
+        ];
+
+        if ($this->has('amenities') && is_array($this->input('amenities'))) {
+            $merged['amenities'] = array_values(array_unique(array_map(
+                static fn (mixed $item): string => trim((string) $item),
+                array_filter(
+                    $this->input('amenities'),
+                    static fn (mixed $item): bool => is_scalar($item) && trim((string) $item) !== '',
+                ),
+            )));
+        }
+
+        $this->merge($merged);
     }
 
     /**
@@ -51,6 +64,8 @@ class StoreFacilityRequest extends FormRequest
             ],
             'name' => ['required', 'string', 'max:120'],
             'description' => ['nullable', 'string', 'max:1000'],
+            'amenities' => ['nullable', 'array'],
+            'amenities.*' => ['string', Rule::enum(FacilityAmenity::class)],
             'capacity' => ['required', 'integer', 'min:1', 'max:1000'],
             'buffer_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
             'min_duration_minutes' => ['nullable', 'integer', 'min:15', 'max:1440'],

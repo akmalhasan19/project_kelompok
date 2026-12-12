@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\ResetUserCooldownRequest;
 use App\Http\Requests\Admin\UpdateUserRoleAssignmentRequest;
 use App\Models\Facility;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\Booking\NoShowPolicyService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +25,7 @@ class UserController extends Controller
 {
     public function __construct(
         private readonly AuditLogService $audit,
+        private readonly NoShowPolicyService $noShowPolicy,
     ) {}
 
     /**
@@ -45,10 +48,22 @@ class UserController extends Controller
             });
         }
 
-        $users = $query
-            ->paginate(15)
-            ->withQueryString()
-            ->through(fn (User $user): array => $this->summary($user));
+        $paginator = $query->paginate(15)->withQueryString();
+
+        $noShowSummaries = $this->noShowPolicy->summariesForUsers(
+            $paginator->getCollection()
+                ->pluck('id')
+                ->map(fn (mixed $id): int => (int) $id)
+                ->values()
+                ->all(),
+        );
+
+        $users = $paginator->through(
+            fn (User $user): array => $this->summary(
+                $user,
+                $noShowSummaries[(int) $user->getKey()] ?? null,
+            ),
+        );
 
         return Inertia::render('Admin/Users/Index', [
             'users' => $users,
@@ -93,6 +108,7 @@ class UserController extends Controller
                 ->values()
                 ->all(),
             'isReadOnly' => $isReadOnly,
+            'noShowStatus' => $this->noShowPolicy->evaluate($user),
         ]);
     }
 
@@ -165,13 +181,33 @@ class UserController extends Controller
     }
 
     /**
+     * Bebaskan cooldown no-show pengguna dan catat audit trail.
+     */
+    public function resetCooldown(ResetUserCooldownRequest $request, User $user): RedirectResponse
+    {
+        if ($user->hasRole('Admin')) {
+            abort(403, 'Cooldown akun Admin tidak dapat direset.');
+        }
+
+        $this->noShowPolicy->resetCooldown(
+            $user,
+            $request->user(),
+            $request->validated('reason'),
+        );
+
+        return back()->with('success', 'Cooldown no-show pengguna berhasil direset. Hitungan no-show dimulai dari sekarang.');
+    }
+
+    /**
      * Ringkasan pengguna untuk tabel dan form admin.
      *
+     * @param  array{recent_no_show_count: int, is_restricted: bool}|null  $noShowSummary
      * @return array<string, mixed>
      */
-    private function summary(User $user): array
+    private function summary(User $user, ?array $noShowSummary = null): array
     {
         $roles = $user->getRoleNames()->values()->all();
+        $isAdmin = $user->hasRole('Admin');
 
         return [
             'id' => $user->getKey(),
@@ -181,7 +217,9 @@ class UserController extends Controller
             'phone' => $user->phone,
             'role' => $roles[0] ?? null,
             'roles' => $roles,
-            'is_admin' => $user->hasRole('Admin'),
+            'is_admin' => $isAdmin,
+            'recent_no_show_count' => $noShowSummary['recent_no_show_count'] ?? 0,
+            'is_restricted' => ($noShowSummary['is_restricted'] ?? false) && ! $isAdmin,
             'managed_facilities_count' => (int) $user->getAttribute('managed_facilities_count'),
             'assigned_canteens_count' => (int) $user->getAttribute('assigned_canteens_count'),
         ];

@@ -130,6 +130,9 @@ export default function AdminUsersIndex({ users, filters }) {
                                     <th scope="col" className="px-4 py-3">
                                         Fasilitas
                                     </th>
+                                    <th scope="col" className="px-4 py-3">
+                                        No-Show 30 hr
+                                    </th>
                                     <th scope="col" className="px-4 py-3 text-right">
                                         Aksi
                                     </th>
@@ -158,6 +161,16 @@ export default function AdminUsersIndex({ users, filters }) {
                                         </td>
                                         <td className="px-4 py-3 text-[#475569]">
                                             {user.managed_facilities_count} fasilitas
+                                        </td>
+                                        <td className="px-4 py-3">
+                                            <span className="text-[#475569]">
+                                                {user.recent_no_show_count ?? 0}
+                                            </span>
+                                            {user.is_restricted && (
+                                                <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-[#B91C1C]">
+                                                    Cooldown
+                                                </span>
+                                            )}
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex items-center justify-end">
@@ -192,6 +205,17 @@ export default function AdminUsersIndex({ users, filters }) {
                                         <p className="mt-1 text-xs text-[#475569]">
                                             {user.managed_facilities_count} fasilitas ter-assign
                                         </p>
+                                        {(user.recent_no_show_count ?? 0) > 0 && (
+                                            <p className="mt-1 text-xs text-[#475569]">
+                                                No-show 30 hr:{' '}
+                                                {user.recent_no_show_count}
+                                                {user.is_restricted && (
+                                                    <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-semibold text-[#B91C1C]">
+                                                        Cooldown
+                                                    </span>
+                                                )}
+                                            </p>
+                                        )}
                                     </div>
                                     <span
                                         className={`rounded-full px-2 py-0.5 text-xs font-semibold ${roleBadge(user.role)}`}

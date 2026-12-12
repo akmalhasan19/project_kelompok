@@ -104,6 +104,15 @@
         content-visibility: auto;
         contain-intrinsic-size: auto 340px;
     }
+
+    /* Strip horizontal yang digeser tanpa scrollbar yang mengganggu */
+    .scrollbar-none {
+        scrollbar-width: none;
+    }
+
+    .scrollbar-none::-webkit-scrollbar {
+        display: none;
+    }
 }
 
 @keyframes cs-page-enter {

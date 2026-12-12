@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\FacilityAmenity;
 use App\Services\Availability\BookingRulesDto;
 use Database\Factories\FacilityFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,6 +25,7 @@ class Facility extends Model
         'code',
         'name',
         'description',
+        'amenities',
         'capacity',
         'buffer_minutes',
         'min_duration_minutes',
@@ -46,6 +48,7 @@ class Facility extends Model
     protected function casts(): array
     {
         return [
+            'amenities' => 'array',
             'capacity' => 'integer',
             'buffer_minutes' => 'integer',
             'min_duration_minutes' => 'integer',
@@ -220,5 +223,34 @@ class Facility extends Model
             ->where('facility_id', $this->getKey())
             ->where('user_id', $user->getKey())
             ->exists();
+    }
+
+    /**
+     * Daftar amenitas terstruktur yang terurut sesuai preset Enum.
+     *
+     * @return array<int, array{value: string, label: string}>
+     */
+    public function amenityItems(): array
+    {
+        /** @var mixed $raw */
+        $raw = $this->getAttribute('amenities');
+
+        if (! is_array($raw) || $raw === []) {
+            return [];
+        }
+
+        $lookup = array_flip(array_filter($raw, 'is_string'));
+        $items = [];
+
+        foreach (FacilityAmenity::cases() as $amenity) {
+            if (isset($lookup[$amenity->value])) {
+                $items[] = [
+                    'value' => $amenity->value,
+                    'label' => $amenity->label(),
+                ];
+            }
+        }
+
+        return $items;
     }
 }

@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Casts\UtcDateTime;
 use App\Notifications\VerifyEmailNotification;
 use App\Services\UserAvatarService;
+use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -13,6 +15,9 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
+/**
+ * @property CarbonImmutable|null $booking_cooldown_reset_at
+ */
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @var list<string> */
@@ -34,6 +39,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'booking_cooldown_reset_at' => UtcDateTime::class,
         ];
     }
 

@@ -1,4 +1,5 @@
 import BookingWizard from '@/Components/Booking/BookingWizard';
+import NoShowCooldownBanner from '@/Components/Booking/NoShowCooldownBanner';
 import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link } from '@inertiajs/react';
 
@@ -11,6 +12,7 @@ export default function CreateRoom({
     initialParticipants = null,
     initialAvailability,
     defaultContact,
+    noShowStatus = null,
 }) {
     const initialFacility =
         facilities.find(
@@ -91,6 +93,11 @@ export default function CreateRoom({
                     {initialFacility?.name ?? 'Booking Ruangan'}
                 </span>
             </nav>
+
+            <NoShowCooldownBanner
+                noShowStatus={noShowStatus}
+                className="mb-4"
+            />
 
             <BookingWizard
                 facilities={facilities}

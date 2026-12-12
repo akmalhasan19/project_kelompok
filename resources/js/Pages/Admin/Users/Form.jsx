@@ -1,6 +1,7 @@
 import InputError from '@/Components/InputError';
 import { renderAppLayout } from '@/Layouts/AppLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 
 const ROLE_OPTIONS = [
     { value: 'User', label: 'User' },
@@ -14,6 +15,7 @@ export default function AdminUserForm({
     managedFacilityIds = [],
     assignedCanteenIds = [],
     isReadOnly = false,
+    noShowStatus = null,
 }) {
     const initialRole = ROLE_OPTIONS.some((option) => option.value === user.role)
         ? user.role
@@ -34,6 +36,24 @@ export default function AdminUserForm({
         }
 
         patch(route('admin.users.update', user.id));
+    };
+
+    const [resettingCooldown, setResettingCooldown] = useState(false);
+
+    const handleResetCooldown = () => {
+        if (resettingCooldown) {
+            return;
+        }
+
+        setResettingCooldown(true);
+        router.post(
+            route('admin.users.reset-cooldown', user.id),
+            {},
+            {
+                preserveScroll: true,
+                onFinish: () => setResettingCooldown(false),
+            },
+        );
     };
 
     return (
@@ -192,6 +212,109 @@ export default function AdminUserForm({
                                 </p>
                             )}
                         </section>
+
+                        {!user.is_admin && noShowStatus && (
+                            <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
+                                <h2 className="text-base font-bold text-[#0F172A]">
+                                    Status Akuntabilitas No-Show
+                                </h2>
+                                <p className="mt-1 text-sm text-[#475569]">
+                                    Riwayat tidak hadir pengguna dalam{' '}
+                                    {noShowStatus.window_days} hari terakhir.
+                                    Mencapai {noShowStatus.threshold} kali
+                                    memicu cooldown {noShowStatus.cooldown_days}{' '}
+                                    hari.
+                                </p>
+
+                                <dl className="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                                    <div className="rounded-xl bg-slate-50 px-2 py-3">
+                                        <dt className="text-xs font-medium text-[#475569]">
+                                            No-show {noShowStatus.window_days} hr
+                                        </dt>
+                                        <dd className="mt-1 text-lg font-bold text-[#0F172A]">
+                                            {noShowStatus.recent_no_show_count}
+                                        </dd>
+                                    </div>
+                                    <div className="rounded-xl bg-slate-50 px-2 py-3">
+                                        <dt className="text-xs font-medium text-[#475569]">
+                                            Batas cooldown
+                                        </dt>
+                                        <dd className="mt-1 text-lg font-bold text-[#0F172A]">
+                                            {noShowStatus.threshold} kali
+                                        </dd>
+                                    </div>
+                                    <div className="rounded-xl bg-slate-50 px-2 py-3">
+                                        <dt className="text-xs font-medium text-[#475569]">
+                                            Masa cooldown
+                                        </dt>
+                                        <dd className="mt-1 text-lg font-bold text-[#0F172A]">
+                                            {noShowStatus.cooldown_days} hari
+                                        </dd>
+                                    </div>
+                                    <div
+                                        className={`rounded-xl px-2 py-3 ${
+                                            noShowStatus.is_restricted
+                                                ? 'bg-red-50'
+                                                : 'bg-emerald-50'
+                                        }`}
+                                    >
+                                        <dt
+                                            className={`text-xs font-medium ${
+                                                noShowStatus.is_restricted
+                                                    ? 'text-[#B91C1C]'
+                                                    : 'text-[#0F766E]'
+                                            }`}
+                                        >
+                                            Status
+                                        </dt>
+                                        <dd
+                                            className={`mt-1 text-lg font-bold ${
+                                                noShowStatus.is_restricted
+                                                    ? 'text-[#B91C1C]'
+                                                    : 'text-[#0F766E]'
+                                            }`}
+                                        >
+                                            {noShowStatus.is_restricted
+                                                ? 'Cooldown'
+                                                : 'Aman'}
+                                        </dd>
+                                    </div>
+                                </dl>
+
+                                {noShowStatus.is_restricted && (
+                                    <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-[#B91C1C]">
+                                        Pengguna sedang dibatasi membuat
+                                        reservasi baru sampai{' '}
+                                        <strong>
+                                            {noShowStatus.restricted_until_local ??
+                                                '—'}
+                                        </strong>
+                                        .
+                                    </p>
+                                )}
+
+                                {(noShowStatus.recent_no_show_count > 0 ||
+                                    noShowStatus.is_restricted) && (
+                                    <div className="mt-4">
+                                        <button
+                                            type="button"
+                                            disabled={resettingCooldown}
+                                            onClick={handleResetCooldown}
+                                            className="rounded-lg bg-[#B91C1C] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-800 disabled:opacity-60"
+                                        >
+                                            {resettingCooldown
+                                                ? 'Mereset…'
+                                                : 'Bebaskan Cooldown / Reset Hitungan'}
+                                        </button>
+                                        <p className="mt-2 text-xs text-[#64748B]">
+                                            Reset mencatat stempel waktu saat
+                                            ini, mengosongkan hitungan no-show
+                                            pengguna, dan tercatat di audit log.
+                                        </p>
+                                    </div>
+                                )}
+                            </section>
+                        )}
                     </fieldset>
 
                     <div className="flex flex-wrap items-center gap-3">
