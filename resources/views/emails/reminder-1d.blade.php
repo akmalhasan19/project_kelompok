@@ -2,7 +2,7 @@
 
 @section('content')
     <p style="font-size: 14px; line-height: 1.6; color: #1D4ED8; font-weight: 600; margin: 0 0 12px;">
-        Reservasi Anda akan dimulai dalam 1 hari.
+        Sebagai pengingat, jadwal reservasi Anda akan dimulai dalam 1 hari.
     </p>
 
     <table style="width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 14px; border-left: 4px solid #1D4ED8; background: #EFF6FF;">

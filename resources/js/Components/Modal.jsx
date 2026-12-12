@@ -10,6 +10,7 @@ export default function Modal({
     show = false,
     maxWidth = '2xl',
     closeable = true,
+    isDark = false,
     onClose = () => {},
 }) {
     const close = () => {
@@ -42,7 +43,13 @@ export default function Modal({
                     leaveFrom="opacity-100"
                     leaveTo="opacity-0"
                 >
-                    <div className="fixed inset-0 bg-gray-500/75" />
+                    <div
+                        className={`fixed inset-0 ${
+                            isDark
+                                ? 'bg-slate-950/80 backdrop-blur-sm'
+                                : 'bg-gray-500/75'
+                        }`}
+                    />
                 </TransitionChild>
 
                 <TransitionChild
@@ -54,7 +61,11 @@ export default function Modal({
                     leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                 >
                     <DialogPanel
-                        className={`mb-6 transform-gpu overflow-hidden rounded-lg bg-white shadow-xl will-change-[transform,opacity] sm:mx-auto sm:w-full ${maxWidthClass}`}
+                        className={`mb-6 transform-gpu overflow-hidden shadow-xl will-change-[transform,opacity] sm:mx-auto sm:w-full ${
+                            isDark
+                                ? 'rounded-2xl border border-slate-700/80 bg-slate-900 text-slate-100'
+                                : 'rounded-2xl bg-white text-[#0F172A]'
+                        } ${maxWidthClass}`}
                     >
                         {children}
                     </DialogPanel>

@@ -70,11 +70,14 @@ test('email verifikasi memakai template Indonesia milik CampusSpace', function (
             $mail = $notification->toMail($user);
             $html = $mail->render();
 
-            return $mail->subject === 'Verifikasi email CampusSpace Anda'
-                && str_contains($html, 'Verifikasi Email Saya')
-                && str_contains($html, 'Halo '.$user->name)
-                && str_contains($html, $user->email)
-                && str_contains($html, '/verify-email/');
+            expect($mail->subject)->toBe('Verifikasi email CampusSpace Anda')
+                ->and($html)->toContain('Verifikasi Alamat Email')
+                ->and($html)->toContain('Yth. '.e($user->name))
+                ->and($html)->toContain('alt="Logo CampusSpace"')
+                ->and($html)->toContain($user->email)
+                ->and($html)->toContain('/verify-email/');
+
+            return true;
         }
     );
 });

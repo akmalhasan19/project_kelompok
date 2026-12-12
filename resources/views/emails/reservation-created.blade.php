@@ -5,6 +5,6 @@
         {{ $body }}
     </p>
     <p style="font-size: 13px; color: #475569; margin: 0;">
-        Simpan kode reservasi Anda dan pantau status persetujuan melalui halaman detail reservasi.
+        Mohon simpan kode reservasi Anda dan pantau status persetujuan secara berkala melalui halaman detail reservasi.
     </p>
 @endsection

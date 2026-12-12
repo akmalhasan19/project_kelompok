@@ -1,6 +1,7 @@
 export default function NoShowCooldownBanner({
     noShowStatus = null,
     className = '',
+    isDark = false,
 }) {
     if (!noShowStatus) {
         return null;
@@ -15,11 +16,17 @@ export default function NoShowCooldownBanner({
         return (
             <div
                 role="alert"
-                className={`flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm text-red-950 ${className}`}
+                className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm ${
+                    isDark
+                        ? 'border-red-500/35 bg-red-950/40 text-red-100'
+                        : 'border-red-200 bg-red-50 text-red-950'
+                } ${className}`}
             >
                 <svg
                     aria-hidden="true"
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]"
+                    className={`mt-0.5 h-5 w-5 shrink-0 ${
+                        isDark ? 'text-red-400' : 'text-[#B91C1C]'
+                    }`}
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -32,10 +39,18 @@ export default function NoShowCooldownBanner({
                     <line x1="12" y1="17" x2="12.01" y2="17" />
                 </svg>
                 <div>
-                    <p className="font-semibold text-[#B91C1C]">
+                    <p
+                        className={`font-semibold ${
+                            isDark ? 'text-red-300' : 'text-[#B91C1C]'
+                        }`}
+                    >
                         Akun Anda sedang dibatasi membuat reservasi baru
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-red-800">
+                    <p
+                        className={`mt-0.5 text-xs leading-relaxed ${
+                            isDark ? 'text-red-200/85' : 'text-red-800'
+                        }`}
+                    >
                         Anda tercatat tidak hadir (no-show) {count} kali dalam{' '}
                         {windowDays} hari terakhir (batas {threshold} kali).
                         Pembatasan berlaku sampai{' '}
@@ -54,11 +69,17 @@ export default function NoShowCooldownBanner({
         return (
             <div
                 role="status"
-                className={`flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3.5 text-sm text-amber-950 ${className}`}
+                className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm ${
+                    isDark
+                        ? 'border-amber-500/35 bg-amber-950/40 text-amber-100'
+                        : 'border-amber-200 bg-amber-50 text-amber-950'
+                } ${className}`}
             >
                 <svg
                     aria-hidden="true"
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#B45309]"
+                    className={`mt-0.5 h-5 w-5 shrink-0 ${
+                        isDark ? 'text-amber-400' : 'text-[#B45309]'
+                    }`}
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -71,11 +92,19 @@ export default function NoShowCooldownBanner({
                     <line x1="12" y1="8" x2="12.01" y2="8" />
                 </svg>
                 <div>
-                    <p className="font-semibold text-[#B45309]">
+                    <p
+                        className={`font-semibold ${
+                            isDark ? 'text-amber-300' : 'text-[#B45309]'
+                        }`}
+                    >
                         Peringatan akuntabilitas no-show: {count} dari batas{' '}
                         {threshold} kali tidak hadir
                     </p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-amber-800">
+                    <p
+                        className={`mt-0.5 text-xs leading-relaxed ${
+                            isDark ? 'text-amber-200/85' : 'text-amber-800'
+                        }`}
+                    >
                         Anda memiliki {count} no-show dalam {windowDays} hari
                         terakhir. Mencapai {threshold} kali no-show dalam
                         jendela tersebut akan memicu pembatasan membuat

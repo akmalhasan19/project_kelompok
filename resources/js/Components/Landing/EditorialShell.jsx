@@ -21,6 +21,7 @@ export default function EditorialShell({
     heroImage = '/images/landing/hero-campus.webp',
     heroImagePosition = 'object-[80%_bottom]',
     compactHero = false,
+    showHeroBackdrop = true,
     isDark = false,
     onToggleTheme,
     types = [],
@@ -162,15 +163,27 @@ export default function EditorialShell({
             )}
 
             {/* ============================================================== */}
-            {/* HERO CANVAS (Full-Bleed Twilight Campus + Frosted Diagonal)    */}
+            {/* HEADER / OPTIONAL HERO CANVAS                                  */}
             {/* ============================================================== */}
-            <div className={`relative overflow-hidden ${heroCanvasGradient}`}>
-                <EditorialHeroBackdrop
-                    isDark={isDark}
-                    accent={accent}
-                    heroImage={heroImage}
-                    imagePosition={heroImagePosition}
-                />
+            <div
+                className={
+                    showHeroBackdrop
+                        ? `relative overflow-hidden ${heroCanvasGradient}`
+                        : `sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-300 ${
+                              isDark
+                                  ? 'border-slate-800/80 bg-[#0B1220]/90'
+                                  : 'border-slate-200/80 bg-[#FAFBFD]/90'
+                          }`
+                }
+            >
+                {showHeroBackdrop && (
+                    <EditorialHeroBackdrop
+                        isDark={isDark}
+                        accent={accent}
+                        heroImage={heroImage}
+                        imagePosition={heroImagePosition}
+                    />
+                )}
 
                 {/* ========================================================== */}
                 {/* TOP NAVIGATION BAR (Transparent Overlay on Hero)           */}
@@ -383,7 +396,16 @@ export default function EditorialShell({
                                     href={route('bookings.index')}
                                     prefetch="hover"
                                     cacheFor={USER_SWR}
-                                    className={`rounded-full px-4 py-1.5 text-[14px] font-medium transition ${inactiveNavClass}`}
+                                    aria-current={
+                                        activeNav === 'bookings'
+                                            ? 'page'
+                                            : undefined
+                                    }
+                                    className={`rounded-full px-4 py-1.5 text-[14px] transition ${
+                                        activeNav === 'bookings'
+                                            ? `font-semibold ${activePillClass('bookings')}`
+                                            : `font-medium ${inactiveNavClass}`
+                                    }`}
                                 >
                                     Booking Saya
                                 </Link>
@@ -418,7 +440,15 @@ export default function EditorialShell({
                                                 ? 'Ganti ke mode terang'
                                                 : 'Ganti ke mode gelap'
                                         }
-                                        className="inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-white/20 hover:text-[#2563EB] lg:bg-slate-900/20 lg:text-white/95 lg:backdrop-blur-sm lg:hover:bg-slate-900/35 lg:hover:text-white"
+                                        className={
+                                            showHeroBackdrop
+                                                ? 'inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-600 transition hover:bg-white/20 hover:text-[#2563EB] lg:bg-slate-900/20 lg:text-white/95 lg:backdrop-blur-sm lg:hover:bg-slate-900/35 lg:hover:text-white'
+                                                : `inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                                                      isDark
+                                                          ? 'border-slate-700/80 bg-slate-900/80 text-slate-200 hover:border-blue-500/50 hover:bg-slate-800 hover:text-white'
+                                                          : 'border-slate-200/90 bg-white text-slate-600 shadow-sm hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
+                                                  }`
+                                        }
                                     >
                                         {isDark ? (
                                             <svg
@@ -452,7 +482,15 @@ export default function EditorialShell({
 
                                     <span
                                         aria-hidden="true"
-                                        className="h-5 w-px bg-slate-300/80 lg:bg-white/40"
+                                        className={
+                                            showHeroBackdrop
+                                                ? 'h-5 w-px bg-slate-300/80 lg:bg-white/40'
+                                                : `h-5 w-px ${
+                                                      isDark
+                                                          ? 'bg-slate-700/80'
+                                                          : 'bg-slate-200'
+                                                  }`
+                                        }
                                     />
                                 </>
                             )}
@@ -468,7 +506,15 @@ export default function EditorialShell({
                                                 ? `Notifikasi (${unreadNotificationsCount} belum dibaca)`
                                                 : 'Notifikasi'
                                         }
-                                        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-white/20 lg:bg-slate-900/20 lg:text-white lg:backdrop-blur-sm lg:hover:bg-slate-900/35"
+                                        className={
+                                            showHeroBackdrop
+                                                ? 'relative inline-flex h-9 w-9 items-center justify-center rounded-full text-slate-700 transition hover:bg-white/20 lg:bg-slate-900/20 lg:text-white lg:backdrop-blur-sm lg:hover:bg-slate-900/35'
+                                                : `relative inline-flex h-9 w-9 items-center justify-center rounded-full border transition ${
+                                                      isDark
+                                                          ? 'border-slate-700/80 bg-slate-900/80 text-slate-200 hover:border-blue-500/50 hover:bg-slate-800 hover:text-white'
+                                                          : 'border-slate-200/90 bg-white text-slate-700 shadow-sm hover:border-[#93C5FD] hover:bg-[#EFF6FF] hover:text-[#2563EB]'
+                                                  }`
+                                        }
                                     >
                                         <svg
                                             aria-hidden="true"
@@ -496,7 +542,15 @@ export default function EditorialShell({
                                             }
                                             aria-expanded={userMenuOpen}
                                             aria-haspopup="menu"
-                                            className="flex items-center gap-2 rounded-full border border-white/50 bg-white/85 py-1 pl-1 pr-3 text-sm font-semibold text-[#0F172A] shadow-sm backdrop-blur-md transition hover:bg-white"
+                                            className={
+                                                showHeroBackdrop
+                                                    ? 'flex items-center gap-2 rounded-full border border-white/50 bg-white/85 py-1 pl-1 pr-3 text-sm font-semibold text-[#0F172A] shadow-sm backdrop-blur-md transition hover:bg-white'
+                                                    : `flex items-center gap-2 rounded-full border py-1 pl-1 pr-3 text-sm font-semibold shadow-sm transition ${
+                                                          isDark
+                                                              ? 'border-slate-700/80 bg-slate-900/90 text-slate-100 hover:border-slate-600 hover:bg-slate-800'
+                                                              : 'border-slate-200/90 bg-white text-[#0F172A] hover:border-slate-300 hover:bg-slate-50'
+                                                      }`
+                                            }
                                         >
                                             {user.avatar_url ? (
                                                 <img
@@ -532,13 +586,29 @@ export default function EditorialShell({
                                         {userMenuOpen && (
                                             <div
                                                 role="menu"
-                                                className="absolute right-0 mt-2.5 w-56 origin-top-right rounded-2xl border border-[#E2E8F0] bg-white py-2 text-[#0F172A] shadow-xl"
+                                                className={`absolute right-0 mt-2.5 w-56 origin-top-right rounded-2xl border py-2 shadow-xl ${
+                                                    isDark
+                                                        ? 'border-slate-700 bg-slate-900 text-slate-100'
+                                                        : 'border-[#E2E8F0] bg-white text-[#0F172A]'
+                                                }`}
                                             >
-                                                <div className="border-b border-[#E2E8F0] px-4 py-2.5">
+                                                <div
+                                                    className={`border-b px-4 py-2.5 ${
+                                                        isDark
+                                                            ? 'border-slate-800'
+                                                            : 'border-[#E2E8F0]'
+                                                    }`}
+                                                >
                                                     <p className="truncate text-sm font-bold">
                                                         {user.name}
                                                     </p>
-                                                    <p className="truncate text-xs text-[#64748B]">
+                                                    <p
+                                                        className={`truncate text-xs ${
+                                                            isDark
+                                                                ? 'text-slate-400'
+                                                                : 'text-[#64748B]'
+                                                        }`}
+                                                    >
                                                         {user.email}
                                                     </p>
                                                 </div>
@@ -551,7 +621,11 @@ export default function EditorialShell({
                                                         prefetch="hover"
                                                         cacheFor={USER_SWR}
                                                         role="menuitem"
-                                                        className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#1D4ED8]"
+                                                        className={`block px-4 py-2 text-sm font-medium transition ${
+                                                            isDark
+                                                                ? 'text-slate-200 hover:bg-slate-800 hover:text-blue-300'
+                                                                : 'text-[#334155] hover:bg-slate-50 hover:text-[#1D4ED8]'
+                                                        }`}
                                                     >
                                                         Dashboard
                                                     </Link>
@@ -562,7 +636,11 @@ export default function EditorialShell({
                                                         prefetch="hover"
                                                         cacheFor={USER_SWR}
                                                         role="menuitem"
-                                                        className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#1D4ED8]"
+                                                        className={`block px-4 py-2 text-sm font-medium transition ${
+                                                            isDark
+                                                                ? 'text-slate-200 hover:bg-slate-800 hover:text-blue-300'
+                                                                : 'text-[#334155] hover:bg-slate-50 hover:text-[#1D4ED8]'
+                                                        }`}
                                                     >
                                                         Booking Saya
                                                     </Link>
@@ -576,7 +654,11 @@ export default function EditorialShell({
                                                                 BACKOFFICE_SWR
                                                             }
                                                             role="menuitem"
-                                                            className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#1D4ED8]"
+                                                            className={`block px-4 py-2 text-sm font-medium transition ${
+                                                                isDark
+                                                                    ? 'text-slate-200 hover:bg-slate-800 hover:text-blue-300'
+                                                                    : 'text-[#334155] hover:bg-slate-50 hover:text-[#1D4ED8]'
+                                                            }`}
                                                         >
                                                             Scanner Kantin
                                                         </Link>
@@ -588,7 +670,11 @@ export default function EditorialShell({
                                                         prefetch="hover"
                                                         cacheFor={USER_SWR}
                                                         role="menuitem"
-                                                        className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#1D4ED8]"
+                                                        className={`block px-4 py-2 text-sm font-medium transition ${
+                                                            isDark
+                                                                ? 'text-slate-200 hover:bg-slate-800 hover:text-blue-300'
+                                                                : 'text-[#334155] hover:bg-slate-50 hover:text-[#1D4ED8]'
+                                                        }`}
                                                     >
                                                         Profil
                                                     </Link>
@@ -602,7 +688,11 @@ export default function EditorialShell({
                                                                 BACKOFFICE_SWR
                                                             }
                                                             role="menuitem"
-                                                            className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#1D4ED8]"
+                                                            className={`block px-4 py-2 text-sm font-medium transition ${
+                                                                isDark
+                                                                    ? 'text-slate-200 hover:bg-slate-800 hover:text-blue-300'
+                                                                    : 'text-[#334155] hover:bg-slate-50 hover:text-[#1D4ED8]'
+                                                            }`}
                                                         >
                                                             Panel Manager
                                                         </Link>
@@ -617,14 +707,24 @@ export default function EditorialShell({
                                                                 BACKOFFICE_SWR
                                                             }
                                                             role="menuitem"
-                                                            className="block px-4 py-2 text-sm font-medium text-[#334155] transition hover:bg-slate-50 hover:text-[#1D4ED8]"
+                                                            className={`block px-4 py-2 text-sm font-medium transition ${
+                                                                isDark
+                                                                    ? 'text-slate-200 hover:bg-slate-800 hover:text-blue-300'
+                                                                    : 'text-[#334155] hover:bg-slate-50 hover:text-[#1D4ED8]'
+                                                            }`}
                                                         >
                                                             Panel Admin
                                                         </Link>
                                                     )}
                                                 </div>
 
-                                                <div className="border-t border-[#E2E8F0] pt-1">
+                                                <div
+                                                    className={`border-t pt-1 ${
+                                                        isDark
+                                                            ? 'border-slate-800'
+                                                            : 'border-[#E2E8F0]'
+                                                    }`}
+                                                >
                                                     <Link
                                                         href={route('logout')}
                                                         method="post"
@@ -633,7 +733,11 @@ export default function EditorialShell({
                                                         onSuccess={() =>
                                                             router.flushAll()
                                                         }
-                                                        className="block w-full px-4 py-2 text-left text-sm font-semibold text-[#B91C1C] transition hover:bg-red-50"
+                                                        className={`block w-full px-4 py-2 text-left text-sm font-semibold transition ${
+                                                            isDark
+                                                                ? 'text-red-400 hover:bg-red-950/50'
+                                                                : 'text-[#B91C1C] hover:bg-red-50'
+                                                        }`}
                                                     >
                                                         Keluar
                                                     </Link>
@@ -777,7 +881,7 @@ export default function EditorialShell({
                 )}
 
                 {/* Signature Organic S-Curve Wave Divider */}
-                <HeroWaveMask isDark={isDark} />
+                {showHeroBackdrop && <HeroWaveMask isDark={isDark} />}
             </div>
 
             {/* ============================================================== */}

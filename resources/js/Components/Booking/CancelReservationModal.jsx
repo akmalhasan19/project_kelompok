@@ -6,6 +6,7 @@ export default function CancelReservationModal({
     reservation,
     show = false,
     isForceCancel = false,
+    isDark = false,
     onClose,
 }) {
     const { data, setData, post, processing, errors, reset, clearErrors } =
@@ -40,13 +41,15 @@ export default function CancelReservationModal({
     };
 
     return (
-        <Modal show={show} maxWidth="md" onClose={handleClose}>
+        <Modal show={show} maxWidth="md" isDark={isDark} onClose={handleClose}>
             <form onSubmit={handleSubmit} className="p-6">
                 <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5">
                         <svg
                             aria-hidden="true"
-                            className="h-5 w-5 shrink-0 text-[#DC2626]"
+                            className={`h-5 w-5 shrink-0 ${
+                                isDark ? 'text-red-400' : 'text-[#DC2626]'
+                            }`}
                             viewBox="0 0 24 24"
                             fill="none"
                             stroke="currentColor"
@@ -58,7 +61,11 @@ export default function CancelReservationModal({
                             <line x1="12" y1="9" x2="12" y2="13" />
                             <line x1="12" y1="17" x2="12.01" y2="17" />
                         </svg>
-                        <h2 className="text-lg font-bold text-[#0F172A]">
+                        <h2
+                            className={`font-display text-lg font-extrabold ${
+                                isDark ? 'text-white' : 'text-[#0F172A]'
+                            }`}
+                        >
                             {isForceCancel
                                 ? 'Force-Cancel Reservasi (Admin)'
                                 : 'Batalkan Reservasi'}
@@ -70,7 +77,11 @@ export default function CancelReservationModal({
                         onClick={handleClose}
                         disabled={processing}
                         aria-label="Tutup modal"
-                        className="rounded-lg p-1 text-[#64748B] transition hover:bg-slate-100 hover:text-[#0F172A] disabled:opacity-50"
+                        className={`rounded-lg p-1 transition disabled:opacity-50 ${
+                            isDark
+                                ? 'text-slate-400 hover:bg-slate-800 hover:text-white'
+                                : 'text-[#64748B] hover:bg-slate-100 hover:text-[#0F172A]'
+                        }`}
                     >
                         <svg
                             aria-hidden="true"
@@ -88,14 +99,28 @@ export default function CancelReservationModal({
                     </button>
                 </div>
 
-                <p className="mt-3 text-sm leading-relaxed text-[#475569]">
+                <p
+                    className={`mt-3 text-sm leading-relaxed ${
+                        isDark ? 'text-slate-300' : 'text-[#475569]'
+                    }`}
+                >
                     Apakah Anda yakin ingin membatalkan reservasi ini? Reservasi
                     yang dibatalkan tidak dapat dikembalikan.
                 </p>
 
                 {reservation?.code && (
-                    <div className="mt-2.5 inline-flex items-center gap-2 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-[#334155]">
-                        <span className="font-mono font-semibold text-[#0F172A]">
+                    <div
+                        className={`mt-2.5 inline-flex items-center gap-2 rounded-lg px-2.5 py-1 text-xs font-medium ${
+                            isDark
+                                ? 'bg-slate-800 text-slate-300'
+                                : 'bg-slate-100 text-[#334155]'
+                        }`}
+                    >
+                        <span
+                            className={`font-mono font-semibold ${
+                                isDark ? 'text-white' : 'text-[#0F172A]'
+                            }`}
+                        >
                             {reservation.code.startsWith('#')
                                 ? reservation.code
                                 : `#${reservation.code}`}
@@ -114,7 +139,11 @@ export default function CancelReservationModal({
                 {errors.booking && (
                     <div
                         role="alert"
-                        className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-[#B91C1C]"
+                        className={`mt-3 rounded-xl border px-3 py-2 text-xs font-medium ${
+                            isDark
+                                ? 'border-red-500/40 bg-red-950/50 text-red-300'
+                                : 'border-red-200 bg-red-50 text-[#B91C1C]'
+                        }`}
                     >
                         {errors.booking}
                     </div>
@@ -123,7 +152,9 @@ export default function CancelReservationModal({
                 <div className="mt-4">
                     <label
                         htmlFor="cancel_reason"
-                        className="block text-sm font-semibold text-[#0F172A]"
+                        className={`block text-sm font-semibold ${
+                            isDark ? 'text-slate-100' : 'text-[#0F172A]'
+                        }`}
                     >
                         Alasan pembatalan{' '}
                         <span className="text-[#DC2626]">*</span>
@@ -138,9 +169,17 @@ export default function CancelReservationModal({
                         placeholder="Contoh: Ada perubahan jadwal kegiatan..."
                         value={data.reason}
                         onChange={(e) => setData('reason', e.target.value)}
-                        className="mt-1.5 block w-full rounded-xl border-[#E2E8F0] text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:border-[#DC2626] focus:ring-[#DC2626]"
+                        className={`mt-1.5 block w-full rounded-xl text-sm focus:border-[#DC2626] focus:ring-[#DC2626] ${
+                            isDark
+                                ? 'border-slate-700 bg-slate-800/80 text-white placeholder:text-slate-500'
+                                : 'border-[#E2E8F0] bg-white text-[#0F172A] placeholder:text-[#94A3B8]'
+                        }`}
                     />
-                    <div className="mt-1.5 flex items-center justify-between text-xs text-[#64748B]">
+                    <div
+                        className={`mt-1.5 flex items-center justify-between text-xs ${
+                            isDark ? 'text-slate-400' : 'text-[#64748B]'
+                        }`}
+                    >
                         <span>Minimal 5 karakter</span>
                         <span>{data.reason.trim().length}/255</span>
                     </div>
@@ -152,7 +191,11 @@ export default function CancelReservationModal({
                         type="button"
                         onClick={handleClose}
                         disabled={processing}
-                        className="rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50 disabled:opacity-60"
+                        className={`rounded-xl border px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                            isDark
+                                ? 'border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700'
+                                : 'border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-slate-50'
+                        }`}
                     >
                         Batal
                     </button>
