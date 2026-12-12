@@ -51,7 +51,15 @@ export default function EditorialShell({
     );
 
     useEffect(() => {
-        return router.on('start', () => {
+        return router.on('start', (event) => {
+            // Inertia also fires 'start' for prefetch requests (e.g.
+            // hovering a `prefetch="hover"` menu item). Those are not
+            // navigations, so ignore them — otherwise hovering an item
+            // inside an open dropdown closes the dropdown instantly.
+            if (event.detail?.visit?.prefetch) {
+                return;
+            }
+
             setBrowseOpen(false);
             setUserMenuOpen(false);
             setMobileMenuOpen(false);

@@ -54,7 +54,15 @@ class RegisteredUserController extends Controller
                 'unique:'.User::class,
             ],
             'nim_nip' => ['required', 'string', 'max:30'],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'password' => [
+                'required',
+                'confirmed',
+                Rules\Password::min(5)
+                    ->max(18)
+                    ->mixedCase()
+                    ->numbers()
+                    ->symbols(),
+            ],
         ], [
             'nim_nip.required' => 'NPM / NIM wajib diisi.',
         ]);

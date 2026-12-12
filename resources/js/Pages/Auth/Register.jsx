@@ -6,6 +6,33 @@ import { useState } from 'react';
 
 const STUDENT_EMAIL_DOMAIN = '@students.untidar.ac.id';
 
+const PASSWORD_REQUIREMENTS = [
+    {
+        id: 'length',
+        label: '5–18 karakter',
+        error: 'Kata sandi harus terdiri dari 5 sampai 18 karakter.',
+        test: (value) => value.length >= 5 && value.length <= 18,
+    },
+    {
+        id: 'mixedCase',
+        label: 'Huruf besar (A-Z) dan huruf kecil (a-z)',
+        error: 'Kata sandi harus memuat huruf besar dan huruf kecil.',
+        test: (value) => /[A-Z]/.test(value) && /[a-z]/.test(value),
+    },
+    {
+        id: 'number',
+        label: 'Minimal 1 angka (0-9)',
+        error: 'Kata sandi harus memuat setidaknya satu angka.',
+        test: (value) => /\d/.test(value),
+    },
+    {
+        id: 'symbol',
+        label: 'Minimal 1 karakter spesial (contoh: !@#$%)',
+        error: 'Kata sandi harus memuat setidaknya satu karakter spesial.',
+        test: (value) => /[^\p{L}\p{N}\s]/u.test(value),
+    },
+];
+
 const isStudentEmail = (email) =>
     email.trim().toLowerCase().endsWith(STUDENT_EMAIL_DOMAIN);
 
@@ -32,6 +59,14 @@ export default function Register() {
 
         if (!data.nim_nip.trim()) {
             setError('nim_nip', 'NPM / NIM wajib diisi.');
+            return;
+        }
+
+        const failedPasswordRule = PASSWORD_REQUIREMENTS.find(
+            (requirement) => !requirement.test(data.password),
+        );
+        if (failedPasswordRule) {
+            setError('password', failedPasswordRule.error);
             return;
         }
 
@@ -226,7 +261,9 @@ export default function Register() {
                             required
                             aria-invalid={errors.password ? 'true' : undefined}
                             aria-describedby={
-                                errors.password ? 'password-error' : undefined
+                                errors.password
+                                    ? 'password-error password-requirements'
+                                    : 'password-requirements'
                             }
                             onChange={(e) =>
                                 setData('password', e.target.value)
@@ -275,6 +312,32 @@ export default function Register() {
                         message={errors.password}
                         className="mt-1.5"
                     />
+                    <ul
+                        id="password-requirements"
+                        className="mt-2 grid grid-cols-1 gap-1 text-xs text-[#64748B]"
+                    >
+                        {PASSWORD_REQUIREMENTS.map((requirement) => {
+                            const met =
+                                data.password.length > 0 &&
+                                requirement.test(data.password);
+
+                            return (
+                                <li
+                                    key={requirement.id}
+                                    className={`flex items-center gap-1.5 transition-colors ${
+                                        met
+                                            ? 'font-medium text-emerald-600'
+                                            : 'text-[#64748B]'
+                                    }`}
+                                >
+                                    <span aria-hidden="true">
+                                        {met ? '✓' : '•'}
+                                    </span>
+                                    <span>{requirement.label}</span>
+                                </li>
+                            );
+                        })}
+                    </ul>
                 </div>
 
                 <div>
