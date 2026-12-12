@@ -292,19 +292,19 @@ export const MobileBottomNav = memo(function MobileBottomNav({
     return (
         <nav
             aria-label="Navigasi bawah mobile"
-            className="fixed inset-x-0 bottom-0 z-30 transform-gpu border-t border-[#E2E8F0] bg-white/95 backdrop-blur-sm md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 transform-gpu border-t border-[#E2E8F0] bg-white/95 backdrop-blur-sm [padding-bottom:env(safe-area-inset-bottom)] md:hidden"
         >
-            <div className="grid grid-cols-5">
+            <div className="grid w-full grid-cols-5">
                 {items.map((item) => (
                     <Link
                         key={item.label}
                         href={item.href}
                         prefetch={['mount', 'click']}
                         cacheFor={item.cacheFor}
-                        className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition-colors hover:text-[#1D4ED8]"
+                        className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition-colors hover:text-[#1D4ED8]"
                     >
-                        <NavIcon path={item.icon} className="h-5 w-5" />
-                        <span className="truncate">{item.label}</span>
+                        <NavIcon path={item.icon} className="h-5 w-5 shrink-0" />
+                        <span className="max-w-full truncate">{item.label}</span>
                     </Link>
                 ))}
                 <button
@@ -312,7 +312,7 @@ export const MobileBottomNav = memo(function MobileBottomNav({
                     onClick={onOpenMenu}
                     aria-expanded={mobileMenuOpen}
                     aria-controls="mobile-nav"
-                    className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition hover:text-[#1D4ED8]"
+                    className="flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition hover:text-[#1D4ED8]"
                 >
                     <NavIcon
                         path={
@@ -320,9 +320,9 @@ export const MobileBottomNav = memo(function MobileBottomNav({
                                 ? 'M6 18L18 6M6 6l12 12'
                                 : 'M4 6h16M4 12h16M4 18h16'
                         }
-                        className="h-5 w-5"
+                        className="h-5 w-5 shrink-0"
                     />
-                    <span>Menu</span>
+                    <span className="max-w-full truncate">Menu</span>
                 </button>
             </div>
         </nav>

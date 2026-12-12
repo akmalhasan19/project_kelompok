@@ -122,7 +122,7 @@ export default function CanteenCatalog({ canteens }) {
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             placeholder="Cari nama kantin, kode, atau lokasi..."
-                            className="w-full border-0 bg-transparent p-0 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-0"
+                            className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-0 sm:text-sm"
                         />
                     </div>
 
@@ -233,12 +233,14 @@ export default function CanteenCatalog({ canteens }) {
                                 </span>
 
                                 {canteen.location && (
-                                    <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
-                                        {canteen.location}
+                                    <span className="absolute left-3 top-3 inline-flex max-w-[58%] items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
+                                        <span className="truncate">
+                                            {canteen.location}
+                                        </span>
                                     </span>
                                 )}
 
-                                <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
+                                <span className="absolute right-3 top-3 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
                                     <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                                     Auto-Approve
                                 </span>
@@ -260,38 +262,38 @@ export default function CanteenCatalog({ canteens }) {
                                 </h2>
 
                                 <dl className="mt-3.5 grid grid-cols-2 gap-2.5 text-xs">
-                                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                                    <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
                                         <dt className="text-[11px] text-[#64748B]">
                                             Jam Buka
                                         </dt>
-                                        <dd className="mt-0.5 font-bold text-[#0F172A]">
+                                        <dd className="mt-0.5 truncate font-bold text-[#0F172A]">
                                             {canteen.open_time}–
                                             {canteen.close_time} WIB
                                         </dd>
                                     </div>
-                                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                                    <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
                                         <dt className="text-[11px] text-[#64748B]">
                                             Meja Aktif
                                         </dt>
-                                        <dd className="mt-0.5 font-bold text-[#0F172A]">
+                                        <dd className="mt-0.5 truncate font-bold text-[#0F172A]">
                                             {canteen.tables_count} Meja
                                         </dd>
                                     </div>
-                                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                                    <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
                                         <dt className="text-[11px] text-[#64748B]">
                                             Kursi / Meja
                                         </dt>
-                                        <dd className="mt-0.5 font-bold text-[#0F172A]">
+                                        <dd className="mt-0.5 truncate font-bold text-[#0F172A]">
                                             {canteen.min_seats
                                                 ? `${canteen.min_seats}–${canteen.max_seats} Kursi`
                                                 : '—'}
                                         </dd>
                                     </div>
-                                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+                                    <div className="min-w-0 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
                                         <dt className="text-[11px] text-[#64748B]">
                                             Slot Waktu
                                         </dt>
-                                        <dd className="mt-0.5 font-bold text-[#0F172A]">
+                                        <dd className="mt-0.5 truncate font-bold text-[#0F172A]">
                                             {canteen.slots_count} Slot
                                         </dd>
                                     </div>

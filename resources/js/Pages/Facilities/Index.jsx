@@ -289,13 +289,13 @@ export default function FacilityCatalog({
                                 setValues({ ...values, q: event.target.value })
                             }
                             placeholder="Cari nama ruangan, kode, atau gedung..."
-                            className="w-full border-0 bg-transparent p-0 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-0"
+                            className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-0 sm:text-sm"
                         />
                     </div>
 
                     {/* Building & Capacity */}
                     <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:gap-0">
-                        <div className="relative flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 py-2 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
+                        <div className="relative flex min-w-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-2.5 py-2 sm:px-3 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
                             <svg
                                 aria-hidden="true"
                                 className="h-4 w-4 shrink-0 text-[#64748B]"
@@ -323,7 +323,7 @@ export default function FacilityCatalog({
                                         building: event.target.value,
                                     })
                                 }
-                                className="w-full appearance-none border-0 bg-transparent py-0 pl-0 pr-5 text-xs font-semibold text-[#334155] focus:outline-none focus:ring-0"
+                                className="w-full min-w-0 appearance-none border-0 bg-transparent py-0 pl-0 pr-6 text-base font-semibold text-[#334155] focus:outline-none focus:ring-0 sm:text-xs"
                             >
                                 <option value="">Semua Gedung</option>
                                 {buildings.map((building) => (
@@ -347,7 +347,7 @@ export default function FacilityCatalog({
                             </svg>
                         </div>
 
-                        <div className="relative flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 py-2 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
+                        <div className="relative flex min-w-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-2.5 py-2 sm:px-3 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
                             <svg
                                 aria-hidden="true"
                                 className="h-4 w-4 shrink-0 text-[#64748B]"
@@ -377,7 +377,7 @@ export default function FacilityCatalog({
                                     })
                                 }
                                 placeholder="Min. org"
-                                className="w-full max-w-[96px] border-0 bg-transparent p-0 text-xs font-semibold text-[#334155] placeholder:text-[#64748B] focus:outline-none focus:ring-0"
+                                className="w-full min-w-0 max-w-[96px] border-0 bg-transparent p-0 text-base font-semibold text-[#334155] placeholder:text-[#64748B] focus:outline-none focus:ring-0 sm:text-xs"
                             />
                         </div>
                     </div>
@@ -442,7 +442,7 @@ export default function FacilityCatalog({
                         ].map((field) => (
                             <div
                                 key={field.id}
-                                className="flex flex-col gap-0.5 rounded-xl border border-[#E2E8F0] px-3 py-1.5"
+                                className="flex min-w-0 flex-col gap-0.5 rounded-xl border border-[#E2E8F0] px-3 py-1.5"
                             >
                                 <label
                                     htmlFor={field.id}
@@ -462,7 +462,7 @@ export default function FacilityCatalog({
                                         })
                                     }
                                     placeholder={field.placeholder}
-                                    className="w-full border-0 bg-transparent p-0 text-xs font-semibold text-[#334155] placeholder:text-[#64748B] focus:outline-none focus:ring-0"
+                                    className="w-full min-w-0 border-0 bg-transparent p-0 text-base font-semibold text-[#334155] placeholder:text-[#64748B] focus:outline-none focus:ring-0 sm:text-xs"
                                 />
                             </div>
                         ))}
@@ -472,7 +472,7 @@ export default function FacilityCatalog({
 
             {/* Category Filter Pills & Sort */}
             <section className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-1">
+                <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1">
                     <button
                         type="button"
                         onClick={() => handleTypePill('')}
@@ -520,7 +520,7 @@ export default function FacilityCatalog({
                     })}
                 </div>
 
-                <div className="relative flex shrink-0 items-center rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="relative flex w-full min-w-0 items-center rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:w-auto sm:shrink-0">
                     <svg
                         aria-hidden="true"
                         className="mr-1.5 h-3.5 w-3.5 text-[#475569]"
@@ -540,7 +540,7 @@ export default function FacilityCatalog({
                         id="catalog-sort"
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value)}
-                        className="appearance-none border-0 bg-transparent py-0.5 pl-0 pr-5 text-xs font-semibold text-[#0F172A] focus:outline-none focus:ring-0"
+                        className="w-full min-w-0 appearance-none border-0 bg-transparent py-0.5 pl-0 pr-5 text-base font-semibold text-[#0F172A] focus:outline-none focus:ring-0 sm:w-auto sm:text-xs"
                     >
                         <option value="default">Urutan Default</option>
                         <option value="capacity_desc">
@@ -641,10 +641,10 @@ export default function FacilityCatalog({
                                     )}
 
                                     {facility.building?.name && (
-                                        <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
+                                        <span className="absolute left-3 top-3 inline-flex max-w-[58%] items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
                                             <svg
                                                 aria-hidden="true"
-                                                className="h-3 w-3 text-[#475569]"
+                                                className="h-3 w-3 shrink-0 text-[#475569]"
                                                 viewBox="0 0 24 24"
                                                 fill="none"
                                                 stroke="currentColor"
@@ -654,15 +654,22 @@ export default function FacilityCatalog({
                                                 <path d="M5 21V7l8-4v18" />
                                                 <path d="M19 21V11l-6-4" />
                                             </svg>
-                                            {facility.building.name}
+                                            <span className="truncate">
+                                                {facility.building.name}
+                                            </span>
                                         </span>
                                     )}
 
-                                    <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
+                                    <span
+                                        title={
+                                            isSearchMode
+                                                ? 'Tersedia pada jam ini'
+                                                : undefined
+                                        }
+                                        className="absolute right-3 top-3 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm"
+                                    >
                                         <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
-                                        {isSearchMode
-                                            ? 'Tersedia pada jam ini'
-                                            : 'Tersedia'}
+                                        Tersedia
                                     </span>
                                 </Link>
 

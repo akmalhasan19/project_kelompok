@@ -261,8 +261,7 @@ export default function Home({
                 <div className="relative z-10 max-w-3xl">
                     <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-[#0F172A] sm:text-4xl lg:text-[42px]">
                         Booking Ruangan &amp;
-                        <br />
-                        Meja Kantin Kampus{' '}
+                        <br className="hidden sm:block" /> Meja Kantin Kampus{' '}
                         <span className="text-[#1D4ED8]">Tanpa Ribet.</span>
                     </h1>
                     <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#475569] sm:text-base">
@@ -368,13 +367,13 @@ export default function Home({
                                     ? 'Cari nama ruangan atau gedung...'
                                     : 'Cari nama kantin atau lokasi...'
                             }
-                            className="w-full border-0 bg-transparent p-0 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-0"
+                            className="w-full min-w-0 border-0 bg-transparent p-0 text-base text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-0 sm:text-sm"
                         />
                     </div>
 
                     {/* Capacity Select & Date Picker */}
                     <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:gap-0">
-                        <div className="relative flex items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-3 py-2 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
+                        <div className="relative flex min-w-0 items-center gap-1.5 rounded-xl border border-[#E2E8F0] px-2.5 py-2 sm:px-3 lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]">
                             <svg
                                 aria-hidden="true"
                                 className="h-4 w-4 shrink-0 text-[#64748B]"
@@ -396,7 +395,7 @@ export default function Home({
                                 id="home-capacity"
                                 value={capacity}
                                 onChange={(e) => setCapacity(e.target.value)}
-                                className="w-full appearance-none border-0 bg-transparent py-0 pl-0 pr-5 text-xs font-semibold text-[#334155] focus:outline-none focus:ring-0"
+                                className="w-full min-w-0 appearance-none border-0 bg-transparent py-0 pl-0 pr-6 text-base font-semibold text-[#334155] focus:outline-none focus:ring-0 sm:text-xs"
                             >
                                 <option value="">Kapasitas</option>
                                 <option value="10">≥ 10 Orang</option>
@@ -424,9 +423,9 @@ export default function Home({
                                     dateInputRef.current?.focus();
                                 }
                             }}
-                            className="relative flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] px-3 py-2 lg:min-w-[146px] lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]"
+                            className="relative flex min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] px-2.5 py-2 sm:px-3 lg:min-w-[146px] lg:rounded-none lg:border-0 lg:border-l lg:border-[#E2E8F0]"
                         >
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex min-w-0 flex-1 items-center gap-1.5">
                                 <svg
                                     aria-hidden="true"
                                     className="h-4 w-4 shrink-0 text-[#64748B]"
@@ -446,7 +445,7 @@ export default function Home({
                                     <path d="M8 2v4" />
                                     <path d="M3 10h18" />
                                 </svg>
-                                <span className="truncate text-xs font-semibold text-[#334155]">
+                                <span className="truncate text-[11px] font-semibold text-[#334155] sm:text-xs">
                                     {formatShortDate(date)}
                                 </span>
                             </div>
@@ -501,7 +500,7 @@ export default function Home({
 
             {/* Category Pills & Sort Row */}
             <section className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-1">
+                <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1">
                     <button
                         type="button"
                         onClick={() => setActiveType('')}
@@ -555,7 +554,7 @@ export default function Home({
                 </div>
 
                 {/* Sort Select Pill */}
-                <div className="relative flex shrink-0 items-center rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <div className="relative flex w-full min-w-0 items-center rounded-full border border-[#E2E8F0] bg-white px-3.5 py-1.5 shadow-[0_1px_2px_rgba(15,23,42,0.03)] sm:w-auto sm:shrink-0">
                     <svg
                         aria-hidden="true"
                         className="mr-1.5 h-3.5 w-3.5 text-[#475569]"
@@ -575,7 +574,7 @@ export default function Home({
                         id="home-sort"
                         value={sortBy}
                         onChange={(e) => setSortBy(e.target.value)}
-                        className="appearance-none border-0 bg-transparent py-0.5 pl-0 pr-5 text-xs font-semibold text-[#0F172A] focus:outline-none focus:ring-0"
+                        className="w-full min-w-0 appearance-none border-0 bg-transparent py-0.5 pl-0 pr-5 text-base font-semibold text-[#0F172A] focus:outline-none focus:ring-0 sm:w-auto sm:text-xs"
                     >
                         <option value="capacity_desc">
                             Kapasitas Terbesar
@@ -660,10 +659,10 @@ export default function Home({
 
                                         {/* Floating Top-Left Building Pill */}
                                         {facility.building?.name && (
-                                            <span className="absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
+                                            <span className="absolute left-3 top-3 inline-flex max-w-[58%] items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#0F172A] shadow-sm">
                                                 <svg
                                                     aria-hidden="true"
-                                                    className="h-3 w-3 text-[#475569]"
+                                                    className="h-3 w-3 shrink-0 text-[#475569]"
                                                     viewBox="0 0 24 24"
                                                     fill="none"
                                                     stroke="currentColor"
@@ -673,12 +672,14 @@ export default function Home({
                                                     <path d="M5 21V7l8-4v18" />
                                                     <path d="M19 21V11l-6-4" />
                                                 </svg>
-                                                {facility.building.name}
+                                                <span className="truncate">
+                                                    {facility.building.name}
+                                                </span>
                                             </span>
                                         )}
 
                                         {/* Floating Top-Right Available Pill */}
-                                        <span className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
+                                        <span className="absolute right-3 top-3 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#ECFDF5]/95 px-2.5 py-1 text-[11px] font-bold text-[#047857] shadow-sm">
                                             <span className="h-1.5 w-1.5 rounded-full bg-[#10B981]" />
                                             Tersedia
                                         </span>
