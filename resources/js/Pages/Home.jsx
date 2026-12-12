@@ -5,7 +5,7 @@ import {
     HeroWaveMask,
     SpaceCategoryIcon,
 } from '@/Components/Landing/LandingIllustrations';
-import { MobileBottomNav, MobileDrawer } from '@/Components/ResponsiveNav';
+import { MobileDrawer } from '@/Components/ResponsiveNav';
 import Toast from '@/Components/UI/Toast';
 import useEditorialTheme from '@/Hooks/useEditorialTheme';
 import {
@@ -1045,53 +1045,17 @@ export default function Home({
                         </div>
 
                         {/* Mobile Right Actions */}
-                        <div className="flex items-center gap-2 md:hidden">
-                            <button
-                                type="button"
-                                onClick={toggleTheme}
-                                aria-label="Ganti tema"
-                                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${
-                                    isDark
-                                        ? 'border-slate-700 bg-slate-800/80 text-slate-200'
-                                        : 'border-white/80 bg-white/80 text-[#475569]'
-                                }`}
-                            >
-                                {isDark ? (
-                                    <svg
-                                        aria-hidden="true"
-                                        className="h-5 w-5"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="1.9"
-                                    >
-                                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                                    </svg>
-                                ) : (
-                                    <svg
-                                        aria-hidden="true"
-                                        className="h-5 w-5"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="1.9"
-                                    >
-                                        <circle cx="12" cy="12" r="4" />
-                                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                                    </svg>
-                                )}
-                            </button>
-
+                        <div className="flex items-center md:hidden">
                             <button
                                 type="button"
                                 onClick={toggleMobileMenu}
                                 aria-expanded={mobileMenuOpen}
                                 aria-controls="mobile-nav"
                                 aria-label="Toggle navigasi"
-                                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${
+                                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
                                     isDark
-                                        ? 'border-slate-700 bg-slate-800/80 text-slate-200'
-                                        : 'border-white/80 bg-white/85 text-[#0F172A] shadow-sm'
+                                        ? 'border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-800'
+                                        : 'border-slate-200/90 bg-white/85 text-[#0F172A] shadow-sm hover:bg-white'
                                 }`}
                             >
                                 <svg
@@ -1128,6 +1092,8 @@ export default function Home({
                         canApprove={canApprove}
                         canVerifyCanteen={canVerifyCanteen}
                         unreadNotificationsCount={unreadNotificationsCount}
+                        isDark={isDark}
+                        onToggleTheme={toggleTheme}
                     />
                 </header>
 
@@ -2090,14 +2056,14 @@ export default function Home({
                 >
                     <div className="mx-auto max-w-[1360px] px-4 sm:px-8 lg:px-12">
                         <div
-                            className={`rounded-3xl border p-6 shadow-sm sm:p-8 ${
+                            className={`overflow-hidden rounded-3xl border p-5 shadow-sm sm:p-8 ${
                                 isDark
                                     ? 'border-teal-900/60 bg-gradient-to-br from-slate-900 to-teal-950/40'
                                     : 'border-[#CCFBF1] bg-gradient-to-br from-[#F0FDFA] via-white to-[#EFF6FF]'
                             }`}
                         >
-                            <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
-                                <div className="flex items-start gap-4">
+                            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
+                                <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row">
                                     <span
                                         aria-hidden="true"
                                         className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F766E] text-white shadow-md shadow-teal-600/20"
@@ -2116,7 +2082,7 @@ export default function Home({
                                             <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
                                         </svg>
                                     </span>
-                                    <div>
+                                    <div className="min-w-0 flex-1">
                                         <span className="inline-flex rounded-full bg-[#CCFBF1] px-2.5 py-0.5 text-[11px] font-bold text-[#0F766E]">
                                             Auto-Approve &amp; QR Pass
                                         </span>
@@ -2152,7 +2118,7 @@ export default function Home({
                                     </div>
                                 </div>
 
-                                <div className="grid gap-3.5 sm:grid-cols-2">
+                                <div className="grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2">
                                     {canteens.length > 0 ? (
                                         canteens.slice(0, 2).map((canteen) => (
                                             <Link
@@ -2163,7 +2129,7 @@ export default function Home({
                                                 )}
                                                 prefetch="hover"
                                                 cacheFor={CATALOG_SWR}
-                                                className={`group flex items-center gap-3.5 rounded-2xl border p-3 shadow-sm transition ${
+                                                className={`group flex min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border p-3 shadow-sm transition ${
                                                     isDark
                                                         ? 'border-slate-700 bg-slate-900/90 hover:border-teal-500/60'
                                                         : 'border-slate-200/80 bg-white hover:border-[#0F766E]/50 hover:shadow-md'
@@ -2176,7 +2142,7 @@ export default function Home({
                                                     decoding="async"
                                                     className="h-16 w-20 shrink-0 rounded-xl object-cover"
                                                 />
-                                                <div className="min-w-0">
+                                                <div className="min-w-0 flex-1">
                                                     <p
                                                         className={`truncate text-sm font-bold transition group-hover:text-[#0F766E] ${
                                                             isDark
@@ -2299,7 +2265,7 @@ export default function Home({
             {/* MINIMAL LANDING FOOTER                                         */}
             {/* ============================================================== */}
             <footer
-                className={`border-t pb-20 pt-6 md:pb-6 ${
+                className={`border-t py-6 ${
                     isDark
                         ? 'border-slate-800 bg-[#0B1220] text-slate-400'
                         : 'border-slate-200/80 bg-[#FAFBFD] text-[#475569]'
@@ -2333,13 +2299,6 @@ export default function Home({
                     </div>
                 </div>
             </footer>
-
-            {/* Mobile Bottom Navigation */}
-            <MobileBottomNav
-                user={user}
-                mobileMenuOpen={mobileMenuOpen}
-                onOpenMenu={toggleMobileMenu}
-            />
         </div>
     );
 }

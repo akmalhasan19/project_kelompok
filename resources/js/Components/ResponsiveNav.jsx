@@ -349,6 +349,8 @@ export const MobileDrawer = memo(function MobileDrawer({
     canApprove,
     canVerifyCanteen = false,
     unreadNotificationsCount = 0,
+    isDark = false,
+    onToggleTheme = null,
 }) {
     const drawerRef = useRef(null);
     const onCloseRef = useRef(onClose);
@@ -376,19 +378,110 @@ export const MobileDrawer = memo(function MobileDrawer({
         return null;
     }
 
+    const itemClass = isDark
+        ? 'rounded-xl px-3 py-2 text-slate-100 transition hover:bg-slate-800/90'
+        : 'rounded-xl px-3 py-2 text-[#0F172A] transition hover:bg-slate-100';
+
     return (
         <div
             ref={drawerRef}
             id="mobile-nav"
-            className="border-t border-[#E2E8F0] bg-white px-4 py-3 shadow-tokenMd md:hidden"
+            className={`border-t px-4 py-3.5 shadow-xl backdrop-blur-md md:hidden ${
+                isDark
+                    ? 'border-slate-800 bg-[#0B1220]/95 text-slate-100'
+                    : 'border-[#E2E8F0] bg-white/95 text-[#0F172A]'
+            }`}
         >
-            <div className="flex flex-col gap-1.5 text-sm font-medium">
+            {onToggleTheme && (
+                <div
+                    className={`mb-3 flex items-center justify-between rounded-2xl border px-3.5 py-2.5 ${
+                        isDark
+                            ? 'border-slate-800 bg-slate-900/90'
+                            : 'border-slate-200/80 bg-[#FAFBFD]'
+                    }`}
+                >
+                    <span
+                        className={`text-xs font-bold ${
+                            isDark ? 'text-slate-300' : 'text-[#475569]'
+                        }`}
+                    >
+                        Tampilan
+                    </span>
+                    <div
+                        role="group"
+                        aria-label="Pilih mode tampilan"
+                        className={`inline-flex items-center rounded-full p-0.5 ${
+                            isDark ? 'bg-slate-800' : 'bg-slate-200/80'
+                        }`}
+                    >
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (isDark) {
+                                    onToggleTheme();
+                                }
+                            }}
+                            aria-pressed={!isDark}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                                !isDark
+                                    ? 'bg-white text-[#0F172A] shadow-sm'
+                                    : 'text-slate-400 hover:text-slate-200'
+                            }`}
+                        >
+                            <svg
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <circle cx="12" cy="12" r="4" />
+                                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                            </svg>
+                            <span>Terang</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (!isDark) {
+                                    onToggleTheme();
+                                }
+                            }}
+                            aria-pressed={isDark}
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold transition ${
+                                isDark
+                                    ? 'bg-[#2563EB] text-white shadow-sm'
+                                    : 'text-[#475569] hover:text-[#0F172A]'
+                            }`}
+                        >
+                            <svg
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                            </svg>
+                            <span>Gelap</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            <div className="flex flex-col gap-1 text-sm font-medium">
                 <Link
                     href="/"
                     prefetch="hover"
                     cacheFor={CATALOG_SWR}
                     onClick={onClose}
-                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                    className={itemClass}
                 >
                     Beranda
                 </Link>
@@ -397,7 +490,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                     prefetch="hover"
                     cacheFor={CATALOG_SWR}
                     onClick={onClose}
-                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                    className={itemClass}
                 >
                     Katalog Fasilitas
                 </Link>
@@ -406,7 +499,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                     prefetch="hover"
                     cacheFor={CATALOG_SWR}
                     onClick={onClose}
-                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                    className={itemClass}
                 >
                     Katalog Kantin
                 </Link>
@@ -417,7 +510,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                             prefetch="hover"
                             cacheFor={USER_SWR}
                             onClick={onClose}
-                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                            className={itemClass}
                         >
                             Reservasi Saya
                         </Link>
@@ -427,7 +520,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                 prefetch="hover"
                                 cacheFor={BACKOFFICE_SWR}
                                 onClick={onClose}
-                                className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                className={itemClass}
                             >
                                 Scanner Kantin
                             </Link>
@@ -437,11 +530,11 @@ export const MobileDrawer = memo(function MobileDrawer({
                             prefetch="hover"
                             cacheFor={USER_SWR}
                             onClick={onClose}
-                            className="flex items-center justify-between rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                            className={`flex items-center justify-between ${itemClass}`}
                         >
                             <span>Notifikasi</span>
                             {unreadNotificationsCount > 0 && (
-                                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#1D4ED8] px-1.5 text-[11px] font-bold text-white">
+                                <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#2563EB] px-1.5 text-[11px] font-bold text-white">
                                     {unreadNotificationsCount}
                                 </span>
                             )}
@@ -451,7 +544,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                             prefetch="hover"
                             cacheFor={USER_SWR}
                             onClick={onClose}
-                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                            className={itemClass}
                         >
                             Dashboard
                         </Link>
@@ -460,7 +553,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                             prefetch="hover"
                             cacheFor={USER_SWR}
                             onClick={onClose}
-                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                            className={itemClass}
                         >
                             Profil
                         </Link>
@@ -471,7 +564,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Panel Manager
                                 </Link>
@@ -480,7 +573,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Laporan Manager
                                 </Link>
@@ -493,7 +586,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Dashboard Admin
                                 </Link>
@@ -502,7 +595,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Master Fasilitas
                                 </Link>
@@ -511,7 +604,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Master Kantin
                                 </Link>
@@ -520,7 +613,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Gedung
                                 </Link>
@@ -529,7 +622,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Tipe Fasilitas
                                 </Link>
@@ -538,7 +631,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Pengguna
                                 </Link>
@@ -547,7 +640,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Laporan
                                 </Link>
@@ -556,7 +649,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                                     prefetch="hover"
                                     cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
-                                    className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                                    className={itemClass}
                                 >
                                     Audit Log
                                 </Link>
@@ -567,7 +660,11 @@ export const MobileDrawer = memo(function MobileDrawer({
                             method="post"
                             as="button"
                             onSuccess={() => router.flushAll()}
-                            className="rounded-md px-3 py-2 text-left text-[#B91C1C] hover:bg-red-50"
+                            className={`rounded-xl px-3 py-2 text-left font-semibold transition ${
+                                isDark
+                                    ? 'text-red-400 hover:bg-red-950/50'
+                                    : 'text-[#B91C1C] hover:bg-red-50'
+                            }`}
                         >
                             Keluar ({user.name})
                         </Link>
@@ -579,7 +676,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                             prefetch="hover"
                             cacheFor={CATALOG_SWR}
                             onClick={onClose}
-                            className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
+                            className={itemClass}
                         >
                             Masuk
                         </Link>
@@ -588,7 +685,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                             prefetch="hover"
                             cacheFor={CATALOG_SWR}
                             onClick={onClose}
-                            className="rounded-md bg-[#1D4ED8] px-3 py-2 text-center text-white hover:bg-[#1E40AF]"
+                            className="mt-1 rounded-full bg-[#2563EB] px-4 py-2.5 text-center font-bold text-white shadow-sm transition hover:bg-[#1D4ED8]"
                         >
                             Daftar
                         </Link>

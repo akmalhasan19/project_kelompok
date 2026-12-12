@@ -1400,14 +1400,14 @@ export default function FacilityCatalog({
                 >
                     <div className="mx-auto max-w-[1360px] px-4 sm:px-8 lg:px-12">
                         <div
-                            className={`rounded-3xl border p-6 shadow-sm sm:p-8 ${
+                            className={`overflow-hidden rounded-3xl border p-5 shadow-sm sm:p-8 ${
                                 isDark
                                     ? 'border-teal-900/60 bg-gradient-to-br from-slate-900 to-teal-950/40'
                                     : 'border-[#CCFBF1] bg-gradient-to-br from-[#F0FDFA] via-white to-[#EFF6FF]'
                             }`}
                         >
-                            <div className="grid items-center gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
-                                <div className="flex items-start gap-4">
+                            <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.45fr)]">
+                                <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row">
                                     <span
                                         aria-hidden="true"
                                         className="inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#0F766E] text-white shadow-md shadow-teal-600/20"
@@ -1426,7 +1426,7 @@ export default function FacilityCatalog({
                                             <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
                                         </svg>
                                     </span>
-                                    <div>
+                                    <div className="min-w-0 flex-1">
                                         <span className="inline-flex rounded-full bg-[#CCFBF1] px-2.5 py-0.5 text-[11px] font-bold text-[#0F766E]">
                                             Auto-Approve &amp; QR Pass
                                         </span>
@@ -1462,7 +1462,7 @@ export default function FacilityCatalog({
                                     </div>
                                 </div>
 
-                                <div className="grid gap-3.5 sm:grid-cols-2">
+                                <div className="grid min-w-0 grid-cols-1 gap-3.5 sm:grid-cols-2">
                                     {featuredCanteens.map((canteen) => (
                                         <Link
                                             key={canteen.id}
@@ -1472,7 +1472,7 @@ export default function FacilityCatalog({
                                             )}
                                             prefetch
                                             cacheFor={CATALOG_SWR}
-                                            className={`group flex items-center gap-3.5 rounded-2xl border p-3 shadow-sm transition ${
+                                            className={`group flex min-w-0 items-center gap-3.5 overflow-hidden rounded-2xl border p-3 shadow-sm transition ${
                                                 isDark
                                                     ? 'border-slate-700 bg-slate-900/90 hover:border-teal-500/60'
                                                     : 'border-slate-200/80 bg-white hover:border-[#0F766E]/50 hover:shadow-md'
@@ -1485,7 +1485,7 @@ export default function FacilityCatalog({
                                                 decoding="async"
                                                 className="h-16 w-20 shrink-0 rounded-xl object-cover"
                                             />
-                                            <div className="min-w-0">
+                                            <div className="min-w-0 flex-1">
                                                 <p
                                                     className={`truncate text-sm font-bold transition group-hover:text-[#0F766E] ${
                                                         isDark

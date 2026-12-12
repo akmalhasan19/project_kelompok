@@ -1,7 +1,6 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import {
     DesktopSidebar,
-    MobileBottomNav,
     MobileDrawer,
 } from '@/Components/ResponsiveNav';
 import Toast from '@/Components/UI/Toast';
@@ -686,7 +685,7 @@ export default function AppLayout({ title, children }) {
                     <main
                         id="main-content"
                         tabIndex={-1}
-                        className="w-full min-w-0 flex-1 px-4 py-6 pb-24 focus:outline-none sm:px-6 md:pb-8 lg:px-8"
+                        className="w-full min-w-0 flex-1 px-4 py-6 pb-8 focus:outline-none sm:px-6 lg:px-8"
                     >
                         <div key={component} className="animate-page-enter">
                             {children}
@@ -695,7 +694,7 @@ export default function AppLayout({ title, children }) {
                 </div>
             </div>
 
-            <footer className="border-t border-[#E2E8F0] bg-white pb-16 md:pb-0">
+            <footer className="border-t border-[#E2E8F0] bg-white">
                 <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-4 text-xs text-[#475569] sm:flex-row sm:px-6 lg:px-8">
                     <p>
                         &copy; {new Date().getFullYear()} CampusSpace — Sistem
@@ -704,12 +703,6 @@ export default function AppLayout({ title, children }) {
                     <p>Zona waktu: Asia/Jakarta (WIB)</p>
                 </div>
             </footer>
-
-            <MobileBottomNav
-                user={user}
-                mobileMenuOpen={mobileMenuOpen}
-                onOpenMenu={toggleMobileMenu}
-            />
         </div>
     );
 }

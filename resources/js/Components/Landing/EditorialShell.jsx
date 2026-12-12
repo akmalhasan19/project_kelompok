@@ -3,7 +3,7 @@ import {
     EditorialHeroBackdrop,
     HeroWaveMask,
 } from '@/Components/Landing/LandingIllustrations';
-import { MobileBottomNav, MobileDrawer } from '@/Components/ResponsiveNav';
+import { MobileDrawer } from '@/Components/ResponsiveNav';
 import Toast from '@/Components/UI/Toast';
 import {
     BACKOFFICE_SWR,
@@ -777,55 +777,17 @@ export default function EditorialShell({
                         </div>
 
                         {/* Mobile Right Actions */}
-                        <div className="flex items-center gap-2 md:hidden">
-                            {onToggleTheme && (
-                                <button
-                                    type="button"
-                                    onClick={onToggleTheme}
-                                    aria-label="Ganti tema"
-                                    className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${
-                                        isDark
-                                            ? 'border-slate-700 bg-slate-800/80 text-slate-200'
-                                            : 'border-white/80 bg-white/80 text-[#475569]'
-                                    }`}
-                                >
-                                    {isDark ? (
-                                        <svg
-                                            aria-hidden="true"
-                                            className="h-5 w-5"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="1.9"
-                                        >
-                                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                                        </svg>
-                                    ) : (
-                                        <svg
-                                            aria-hidden="true"
-                                            className="h-5 w-5"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="1.9"
-                                        >
-                                            <circle cx="12" cy="12" r="4" />
-                                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-                                        </svg>
-                                    )}
-                                </button>
-                            )}
-
+                        <div className="flex items-center md:hidden">
                             <button
                                 type="button"
                                 onClick={toggleMobileMenu}
                                 aria-expanded={mobileMenuOpen}
                                 aria-controls="mobile-nav"
                                 aria-label="Toggle navigasi"
-                                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${
+                                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition ${
                                     isDark
-                                        ? 'border-slate-700 bg-slate-800/80 text-slate-200'
-                                        : 'border-white/80 bg-white/85 text-[#0F172A] shadow-sm'
+                                        ? 'border-slate-700/80 bg-slate-800/70 text-slate-200 hover:bg-slate-800'
+                                        : 'border-slate-200/90 bg-white/85 text-[#0F172A] shadow-sm hover:bg-white'
                                 }`}
                             >
                                 <svg
@@ -862,6 +824,8 @@ export default function EditorialShell({
                         canApprove={canApprove}
                         canVerifyCanteen={canVerifyCanteen}
                         unreadNotificationsCount={unreadNotificationsCount}
+                        isDark={isDark}
+                        onToggleTheme={onToggleTheme}
                     />
                 </header>
 
@@ -899,7 +863,7 @@ export default function EditorialShell({
             {/* MINIMAL EDITORIAL FOOTER                                       */}
             {/* ============================================================== */}
             <footer
-                className={`border-t pb-20 pt-6 md:pb-6 ${
+                className={`border-t py-6 ${
                     isDark
                         ? 'border-slate-800 bg-[#0B1220] text-slate-400'
                         : 'border-slate-200/80 bg-[#FAFBFD] text-[#475569]'
@@ -945,13 +909,6 @@ export default function EditorialShell({
                     </div>
                 </div>
             </footer>
-
-            {/* Mobile Bottom Navigation */}
-            <MobileBottomNav
-                user={user}
-                mobileMenuOpen={mobileMenuOpen}
-                onOpenMenu={toggleMobileMenu}
-            />
         </div>
     );
 }
