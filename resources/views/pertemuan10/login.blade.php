@@ -56,13 +56,20 @@
             --selection-text: #97f5cc;
         }
         body {
-            padding: 24px 20px;
+            flex-direction: column;
+            padding: 32px 24px;
+        }
+        @media (min-width: 640px) {
+            body {
+                padding: 40px 32px;
+            }
         }
         ::selection {
             background: var(--selection-bg);
             color: var(--selection-text);
         }
         .wrap {
+            width: 100%;
             max-width: 460px;
             margin: auto;
         }
@@ -191,6 +198,25 @@
             font-family: inherit;
             font-weight: 600;
         }
+        @media (max-width: 639px) {
+            body {
+                padding: 24px 16px;
+            }
+            h1 {
+                font-size: 22px;
+                line-height: 30px;
+            }
+            input {
+                font-size: 16px;
+                height: 44px;
+            }
+            .btn {
+                min-height: 44px;
+            }
+            .btn.masuk {
+                flex: none;
+            }
+        }
         @media (prefers-reduced-motion: reduce) {
             .btn:active {
                 transform: none;
@@ -202,7 +228,7 @@
 <main class="wrap">
     <div class="brand-posisi">
         <a class="brand" href="{{ route('home') }}">
-            <span class="brand-ikon"><span class="material-symbols-outlined" aria-hidden="true">apartment</span></span>
+            <span class="brand-ikon"><img class="brand-ikon-img" src="{{ asset('favicon.png') }}?v=2" alt="" aria-hidden="true"></span>
             <span>{{ config('app.name', 'CampusSpace') }}</span>
         </a>
     </div>

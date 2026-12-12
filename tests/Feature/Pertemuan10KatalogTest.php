@@ -404,3 +404,31 @@ test('theme preference json endpoint rejects invalid theme value without setting
 
     expect($_COOKIE['p10_tema'] ?? null)->toBeNull();
 });
+
+test('pertemuan10 pages render favicon.png as brand icon', function () {
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('class="brand-ikon-img"', false)
+        ->assertSee('favicon.png', false);
+
+    $this->get('/pertemuan10/login')
+        ->assertOk()
+        ->assertSee('class="brand-ikon-img"', false)
+        ->assertSee('favicon.png', false);
+
+    $user = User::factory()->create([
+        'email' => 'petugas-brand@campusspace.test',
+        'password' => 'password',
+    ]);
+
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect('/pertemuan10');
+
+    $this->get('/pertemuan10/tambah')
+        ->assertOk()
+        ->assertSee('class="brand-ikon-img"', false)
+        ->assertSee('favicon.png', false);
+});

@@ -67,9 +67,9 @@
             flex-direction: column;
         }
         .wrap {
-            max-width: 1280px;
+            max-width: 1360px;
             margin: 0 auto;
-            padding: 0 24px;
+            padding: 0 56px;
         }
         .brand-ikon {
             width: 32px;
@@ -83,8 +83,8 @@
         main.wrap {
             flex: 1;
             width: 100%;
-            padding-top: 32px;
-            padding-bottom: 32px;
+            padding-top: 36px;
+            padding-bottom: 48px;
         }
         h1 {
             margin: 0;
@@ -220,9 +220,59 @@
             color: var(--primary);
             font-weight: 600;
         }
+        @media (max-width: 1023px) {
+            .wrap {
+                padding: 0 32px;
+            }
+        }
+        @media (max-width: 767px) {
+            /* Tabel lebar berubah menjadi kartu berlabel agar tidak perlu scroll horizontal. */
+            table.penuh {
+                min-width: 0;
+            }
+            table.penuh thead {
+                display: none;
+            }
+            table.penuh tr {
+                display: block;
+                padding: 8px 0;
+                border-bottom: 1px solid var(--border);
+            }
+            table.penuh tbody tr:last-child {
+                border-bottom: 0;
+            }
+            table.penuh td {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 16px;
+                padding: 8px 16px;
+                border-bottom: 0;
+                white-space: normal;
+                text-align: left;
+            }
+            table.penuh td::before {
+                content: attr(data-label);
+                flex-shrink: 0;
+                font-size: 11px;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.06em;
+                color: var(--muted);
+            }
+            table.penuh td.num {
+                text-align: left;
+            }
+            table.penuh td.sel-chip {
+                min-width: 0;
+            }
+            table.penuh .daftar-chip {
+                justify-content: flex-end;
+            }
+        }
         @media (max-width: 639px) {
             .wrap {
-                padding: 0 16px;
+                padding: 0 20px;
             }
             h1 {
                 font-size: 28px;
@@ -231,6 +281,20 @@
             .card-head {
                 padding-left: 16px;
                 padding-right: 16px;
+            }
+            .head-row {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .head-row .btn {
+                width: 100%;
+            }
+            .btn {
+                min-height: 44px;
+            }
+            form.filter input {
+                font-size: 16px;
+                height: 44px;
             }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -245,7 +309,7 @@
     <div class="wrap nav">
         <div class="nav-main">
             <a class="brand" href="{{ route('home') }}">
-                <span class="brand-ikon"><span class="material-symbols-outlined" aria-hidden="true">apartment</span></span>
+                <span class="brand-ikon"><img class="brand-ikon-img" src="{{ asset('favicon.png') }}?v=2" alt="" aria-hidden="true"></span>
                 <span>{{ config('app.name', 'CampusSpace') }}</span>
             </a>
             <nav class="nav-links" aria-label="Navigasi utama">
@@ -260,7 +324,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="csrf_token_p10" value="{!! amankanTeks($csrfTokenP10) !!}">
                 <input type="hidden" name="tema" value="{{ $tema === 'gelap' ? 'terang' : 'gelap' }}" data-theme-input>
-                <button class="btn kerangka" type="submit">
+                <button class="btn kerangka" type="submit" title="Ubah ke tema {{ $tema === 'gelap' ? 'terang' : 'gelap' }}" aria-label="Ubah ke tema {{ $tema === 'gelap' ? 'terang' : 'gelap' }}">
                     <span class="material-symbols-outlined" aria-hidden="true" data-theme-icon>{{ $tema === 'gelap' ? 'light_mode' : 'dark_mode' }}</span>
                     <span data-theme-label>Tema: {{ $tema === 'gelap' ? 'Gelap' : 'Terang' }} (Ubah)</span>
                 </button>
@@ -412,24 +476,24 @@
                     <tbody>
                     @foreach ($fasilitas as $indeks => $item)
                         <tr>
-                            <td class="tabel-numerik redup">{{ $indeks + 1 }}</td>
-                            <td class="kode">{!! amankanTeks((string) $item['kode']) !!}</td>
-                            <td class="nama">{!! amankanTeks((string) $item['nama']) !!}</td>
-                            <td class="redup">{!! amankanTeks((string) $item['tipe']) !!}</td>
-                            <td class="redup">{!! amankanTeks((string) $item['gedung']) !!}</td>
-                            <td class="num tabel-numerik">{{ $item['kapasitas'] }}</td>
-                            <td class="redup">{!! amankanTeks(tentukanKategoriKapasitas((int) $item['kapasitas'])) !!}</td>
-                            <td class="num tabel-numerik">{!! amankanTeks(formatRupiah((int) $item['tarif_per_jam'])) !!}</td>
-                            <td class="num tabel-numerik biaya">{!! amankanTeks(formatRupiah(hitungBiayaSewa((int) $item['tarif_per_jam'], $parameter['durasi']))) !!}</td>
-                            <td class="sel-chip">
+                            <td class="tabel-numerik redup" data-label="No">{{ $indeks + 1 }}</td>
+                            <td class="kode" data-label="Kode">{!! amankanTeks((string) $item['kode']) !!}</td>
+                            <td class="nama" data-label="Nama">{!! amankanTeks((string) $item['nama']) !!}</td>
+                            <td class="redup" data-label="Tipe">{!! amankanTeks((string) $item['tipe']) !!}</td>
+                            <td class="redup" data-label="Gedung">{!! amankanTeks((string) $item['gedung']) !!}</td>
+                            <td class="num tabel-numerik" data-label="Kapasitas">{{ $item['kapasitas'] }}</td>
+                            <td class="redup" data-label="Ukuran">{!! amankanTeks(tentukanKategoriKapasitas((int) $item['kapasitas'])) !!}</td>
+                            <td class="num tabel-numerik" data-label="Tarif/jam">{!! amankanTeks(formatRupiah((int) $item['tarif_per_jam'])) !!}</td>
+                            <td class="num tabel-numerik biaya" data-label="Biaya {{ $parameter['durasi'] }} jam">{!! amankanTeks(formatRupiah(hitungBiayaSewa((int) $item['tarif_per_jam'], $parameter['durasi']))) !!}</td>
+                            <td class="sel-chip" data-label="Perlengkapan">
                                 <div class="daftar-chip">
                                     @foreach (($item['perlengkapan'] ?? []) as $alat)
                                         <span class="chip">{!! amankanTeks((string) $alat) !!}</span>
                                     @endforeach
                                 </div>
                             </td>
-                            <td class="redup">{{ ! empty($item['perlu_approval']) ? 'Perlu' : 'Otomatis' }}</td>
-                            <td><span class="badge {{ amankanTeks((string) $item['status']) }}">{!! amankanTeks(labelStatus((string) $item['status'])) !!}</span></td>
+                            <td class="redup" data-label="Approval">{{ ! empty($item['perlu_approval']) ? 'Perlu' : 'Otomatis' }}</td>
+                            <td data-label="Status"><span class="badge {{ amankanTeks((string) $item['status']) }}">{!! amankanTeks(labelStatus((string) $item['status'])) !!}</span></td>
                         </tr>
                     @endforeach
                     </tbody>

@@ -67,9 +67,9 @@
             flex-direction: column;
         }
         .wrap {
-            max-width: 1280px;
+            max-width: 1360px;
             margin: 0 auto;
-            padding: 0 24px;
+            padding: 0 56px;
         }
         .brand-ikon {
             width: 32px;
@@ -344,20 +344,47 @@
                 display: none;
             }
         }
+        @media (max-width: 1023px) {
+            .wrap {
+                padding: 0 32px;
+            }
+        }
         @media (max-width: 639px) {
             .wrap {
-                padding: 0 16px;
+                padding: 0 20px;
             }
             .card {
                 padding: 20px;
             }
+            .kembali {
+                align-self: stretch;
+                justify-content: center;
+            }
             .btn {
                 padding-left: 16px;
                 padding-right: 16px;
+                min-height: 44px;
             }
             .btn.ghost {
                 padding-left: 16px;
                 padding-right: 16px;
+            }
+            input[type="text"],
+            input[type="number"],
+            select {
+                font-size: 16px;
+                height: 44px;
+            }
+            .pilihan-baris label {
+                min-height: 40px;
+            }
+            .actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .actions .btn {
+                width: 100%;
+                justify-content: center;
             }
         }
         @media (prefers-reduced-motion: reduce) {
@@ -372,7 +399,7 @@
     <div class="wrap nav">
         <div class="nav-main">
             <a class="brand" href="{{ route('home') }}">
-                <span class="brand-ikon"><span class="material-symbols-outlined" aria-hidden="true">apartment</span></span>
+                <span class="brand-ikon"><img class="brand-ikon-img" src="{{ asset('favicon.png') }}?v=2" alt="" aria-hidden="true"></span>
                 <span>{{ config('app.name', 'CampusSpace') }}</span>
             </a>
             <nav class="nav-links" aria-label="Navigasi utama">
