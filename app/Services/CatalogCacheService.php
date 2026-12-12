@@ -21,6 +21,8 @@ class CatalogCacheService
 
     public const KEY_CANTEENS = 'campusspace:catalog:canteens';
 
+    public const KEY_FEATURED_FACILITIES = 'campusspace:catalog:featured_facilities';
+
     public const KEY_FACILITY_RULES_VERSION = 'campusspace:rules:facility_types_version';
 
     /**
@@ -108,6 +110,42 @@ class CatalogCacheService
     }
 
     /**
+     * Daftar fasilitas unggulan untuk beranda, diurutkan kapasitas terbesar.
+     *
+     * Payload cache selalu memuat minimal slot featured standar (12) agar
+     * pemanggilan dengan limit lebih kecil tetap terlayani dari cache yang sama.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function featuredFacilities(int $limit = 12): array
+    {
+        /** @var array<int, array<string, mixed>> $rows */
+        $rows = Cache::remember(self::KEY_FEATURED_FACILITIES, $this->ttlSeconds(), static function () use ($limit): array {
+            return Facility::query()
+                ->active()
+                ->with(['building:id,code,name', 'facilityType:id,name,slug,requires_approval', 'coverImage'])
+                ->orderByDesc('capacity')
+                ->limit(max($limit, 12))
+                ->get()
+                ->map(fn (Facility $facility): array => [
+                    'id' => $facility->id,
+                    'code' => $facility->code,
+                    'name' => $facility->name,
+                    'description' => $facility->description,
+                    'capacity' => $facility->capacity,
+                    'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType->requires_approval ?? true),
+                    'building' => $facility->building?->only(['code', 'name']),
+                    'type' => $facility->facilityType?->only(['name', 'slug']),
+                    'cover_url' => $facility->coverImage?->publicUrl(),
+                ])
+                ->values()
+                ->all();
+        });
+
+        return array_slice($rows, 0, max(0, $limit));
+    }
+
+    /**
      * Cache aturan efektif per fasilitas yang ikut terinvalidaasi saat Facility atau FacilityType berubah.
      *
      * @param  callable(): BookingRulesDto  $resolver
@@ -132,11 +170,13 @@ class CatalogCacheService
     public function invalidateBuildings(): void
     {
         Cache::forget(self::KEY_BUILDINGS);
+        Cache::forget(self::KEY_FEATURED_FACILITIES);
     }
 
     public function invalidateFacilityTypes(): void
     {
         Cache::forget(self::KEY_FACILITY_TYPES);
+        Cache::forget(self::KEY_FEATURED_FACILITIES);
         $nextVersion = ((int) Cache::get(self::KEY_FACILITY_RULES_VERSION, 1)) + 1;
         Cache::forever(self::KEY_FACILITY_RULES_VERSION, $nextVersion);
     }
@@ -144,6 +184,7 @@ class CatalogCacheService
     public function invalidateFacility(int $facilityId): void
     {
         Cache::forget($this->facilityRulesKey($facilityId));
+        Cache::forget(self::KEY_FEATURED_FACILITIES);
     }
 
     public function invalidateCanteenCatalog(): void

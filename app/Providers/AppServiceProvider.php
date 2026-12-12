@@ -7,7 +7,9 @@ use App\Models\Building;
 use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\Facility;
+use App\Models\FacilityImage;
 use App\Models\FacilityType;
+use App\Models\Notification;
 use App\Models\TimeSlot;
 use App\Models\User;
 use App\Policies\ReportPolicy;
@@ -67,6 +69,7 @@ class AppServiceProvider extends ServiceProvider
         Event::subscribe(ReservationNotificationListener::class);
 
         $this->registerCatalogCacheInvalidation();
+        $this->registerNotificationCacheInvalidation();
     }
 
     /**
@@ -86,6 +89,10 @@ class AppServiceProvider extends ServiceProvider
         Facility::saved($invalidateFacility);
         Facility::deleted($invalidateFacility);
 
+        $invalidateFacilityImage = static fn (FacilityImage $image) => app(CatalogCacheService::class)->invalidateFacility((int) $image->facility_id);
+        FacilityImage::saved($invalidateFacilityImage);
+        FacilityImage::deleted($invalidateFacilityImage);
+
         $invalidateCanteens = static fn () => app(CatalogCacheService::class)->invalidateCanteenCatalog();
         Canteen::saved($invalidateCanteens);
         Canteen::deleted($invalidateCanteens);
@@ -93,5 +100,15 @@ class AppServiceProvider extends ServiceProvider
         CanteenTable::deleted($invalidateCanteens);
         TimeSlot::saved($invalidateCanteens);
         TimeSlot::deleted($invalidateCanteens);
+    }
+
+    /**
+     * Invalidate cache jumlah notifikasi belum dibaca saat notifikasi berubah.
+     */
+    private function registerNotificationCacheInvalidation(): void
+    {
+        $invalidateUnreadCount = static fn (Notification $notification) => Notification::forgetUnreadCountCache($notification->user_id);
+        Notification::saved($invalidateUnreadCount);
+        Notification::deleted($invalidateUnreadCount);
     }
 }

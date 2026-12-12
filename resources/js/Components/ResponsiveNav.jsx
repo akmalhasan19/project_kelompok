@@ -1,5 +1,10 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
-import { Link, usePage } from '@inertiajs/react';
+import {
+    BACKOFFICE_SWR,
+    CATALOG_SWR,
+    USER_SWR,
+} from '@/lib/navigationCache';
+import { Link, router, usePage } from '@inertiajs/react';
 import { memo, useEffect, useRef } from 'react';
 
 function NavIcon({ path, className = 'h-5 w-5' }) {
@@ -54,21 +59,25 @@ export const DesktopSidebar = memo(function DesktopSidebar({
         {
             label: 'Dashboard',
             href: route('dashboard'),
+            cacheFor: USER_SWR,
             icon: 'M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z',
         },
         {
             label: 'Katalog Fasilitas',
             href: route('facilities.index'),
+            cacheFor: CATALOG_SWR,
             icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4',
         },
         {
             label: 'Katalog Kantin',
             href: route('canteens.index'),
+            cacheFor: CATALOG_SWR,
             icon: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
         },
         {
             label: 'Reservasi Saya',
             href: route('bookings.index'),
+            cacheFor: USER_SWR,
             icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
         },
         ...(canVerifyCanteen
@@ -76,6 +85,7 @@ export const DesktopSidebar = memo(function DesktopSidebar({
                   {
                       label: 'Scanner Kantin',
                       href: route('canteen.scanner.index'),
+                      cacheFor: BACKOFFICE_SWR,
                       icon: 'M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h4M7 12h10M7 16h4',
                   },
               ]
@@ -84,6 +94,7 @@ export const DesktopSidebar = memo(function DesktopSidebar({
             label: 'Notifikasi',
             href: route('notifications.index'),
             badge: unreadNotificationsCount,
+            cacheFor: USER_SWR,
             icon: 'M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0',
         },
     ];
@@ -93,26 +104,31 @@ export const DesktopSidebar = memo(function DesktopSidebar({
               {
                   label: 'Dashboard Manager',
                   href: route('manager.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
               },
               {
                   label: 'Antrean Approval',
                   href: route('manager.reservations.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
               },
               {
                   label: 'Kalender',
                   href: route('manager.calendar.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
               },
               {
                   label: 'Laporan',
                   href: route('manager.reports.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M18 20V10M12 20V4M6 20v-6',
               },
               {
                   label: 'Blackout',
                   href: route('manager.blackouts.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M18.364 18.364A9 9 0 0 0 5.636 5.636m12.728 12.728L5.636 5.636',
               },
           ]
@@ -123,31 +139,37 @@ export const DesktopSidebar = memo(function DesktopSidebar({
               {
                   label: 'Overview',
                   href: route('admin.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
               },
               {
                   label: 'Kelola Ruangan',
                   href: route('admin.facilities.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M3 21h18M5 21V7l8-4v18M19 21V11l-6-4',
               },
               {
                   label: 'Kelola Kantin',
                   href: route('admin.canteens.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7',
               },
               {
                   label: 'Pengguna',
                   href: route('admin.users.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
               },
               {
                   label: 'Laporan & CSV',
                   href: route('admin.reports.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M18 20V10M12 20V4M6 20v-6',
               },
               {
                   label: 'Audit Log',
                   href: route('admin.audit-logs.index'),
+                  cacheFor: BACKOFFICE_SWR,
                   icon: 'M12 8v4l3 2M3.05 11a9 9 0 1 1 .5 4M3 4v5h5',
               },
           ]
@@ -165,7 +187,8 @@ export const DesktopSidebar = memo(function DesktopSidebar({
                     <Link
                         key={item.href}
                         href={item.href}
-                        prefetch
+                        prefetch="hover"
+                        cacheFor={item.cacheFor}
                         aria-current={active ? 'page' : undefined}
                         className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
                             active
@@ -236,27 +259,32 @@ export const MobileBottomNav = memo(function MobileBottomNav({
         {
             label: 'Beranda',
             href: '/',
+            cacheFor: CATALOG_SWR,
             icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6',
         },
         {
             label: 'Fasilitas',
             href: route('facilities.index'),
+            cacheFor: CATALOG_SWR,
             icon: 'M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5',
         },
         {
             label: 'Kantin',
             href: route('canteens.index'),
+            cacheFor: CATALOG_SWR,
             icon: 'M3 3h18M5 7h14l-1 12H6L5 7zm5 4v4m4-4v4',
         },
         user
             ? {
                   label: 'Reservasi',
                   href: route('bookings.index'),
+                  cacheFor: USER_SWR,
                   icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
               }
             : {
                   label: 'Masuk',
                   href: route('login'),
+                  cacheFor: CATALOG_SWR,
                   icon: 'M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1',
               },
     ];
@@ -271,7 +299,8 @@ export const MobileBottomNav = memo(function MobileBottomNav({
                     <Link
                         key={item.label}
                         href={item.href}
-                        prefetch
+                        prefetch={['mount', 'click']}
+                        cacheFor={item.cacheFor}
                         className="flex min-h-[56px] flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-medium text-[#475569] transition-colors hover:text-[#1D4ED8]"
                     >
                         <NavIcon path={item.icon} className="h-5 w-5" />
@@ -344,6 +373,8 @@ export const MobileDrawer = memo(function MobileDrawer({
             <div className="flex flex-col gap-1.5 text-sm font-medium">
                 <Link
                     href="/"
+                    prefetch="hover"
+                    cacheFor={CATALOG_SWR}
                     onClick={onClose}
                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                 >
@@ -351,6 +382,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                 </Link>
                 <Link
                     href={route('facilities.index')}
+                    prefetch="hover"
+                    cacheFor={CATALOG_SWR}
                     onClick={onClose}
                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                 >
@@ -358,6 +391,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                 </Link>
                 <Link
                     href={route('canteens.index')}
+                    prefetch="hover"
+                    cacheFor={CATALOG_SWR}
                     onClick={onClose}
                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                 >
@@ -367,6 +402,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                     <>
                         <Link
                             href={route('bookings.index')}
+                            prefetch="hover"
+                            cacheFor={USER_SWR}
                             onClick={onClose}
                             className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                         >
@@ -375,6 +412,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                         {canVerifyCanteen && (
                             <Link
                                 href={route('canteen.scanner.index')}
+                                prefetch="hover"
+                                cacheFor={BACKOFFICE_SWR}
                                 onClick={onClose}
                                 className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                             >
@@ -383,6 +422,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                         )}
                         <Link
                             href={route('notifications.index')}
+                            prefetch="hover"
+                            cacheFor={USER_SWR}
                             onClick={onClose}
                             className="flex items-center justify-between rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                         >
@@ -395,6 +436,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                         </Link>
                         <Link
                             href={route('dashboard')}
+                            prefetch="hover"
+                            cacheFor={USER_SWR}
                             onClick={onClose}
                             className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                         >
@@ -402,6 +445,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                         </Link>
                         <Link
                             href={route('profile.edit')}
+                            prefetch="hover"
+                            cacheFor={USER_SWR}
                             onClick={onClose}
                             className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                         >
@@ -411,6 +456,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                             <>
                                 <Link
                                     href={route('manager.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -418,6 +465,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                                 </Link>
                                 <Link
                                     href={route('manager.reports.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -429,6 +478,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                             <>
                                 <Link
                                     href={route('admin.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -436,6 +487,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                                 </Link>
                                 <Link
                                     href={route('admin.facilities.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -443,6 +496,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                                 </Link>
                                 <Link
                                     href={route('admin.canteens.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -450,6 +505,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                                 </Link>
                                 <Link
                                     href={route('admin.users.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -457,6 +514,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                                 </Link>
                                 <Link
                                     href={route('admin.reports.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -464,6 +523,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                                 </Link>
                                 <Link
                                     href={route('admin.audit-logs.index')}
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     onClick={onClose}
                                     className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                                 >
@@ -475,6 +536,7 @@ export const MobileDrawer = memo(function MobileDrawer({
                             href={route('logout')}
                             method="post"
                             as="button"
+                            onSuccess={() => router.flushAll()}
                             className="rounded-md px-3 py-2 text-left text-[#B91C1C] hover:bg-red-50"
                         >
                             Keluar ({user.name})
@@ -484,6 +546,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                     <>
                         <Link
                             href={route('login')}
+                            prefetch="hover"
+                            cacheFor={CATALOG_SWR}
                             onClick={onClose}
                             className="rounded-md px-3 py-2 text-[#0F172A] hover:bg-slate-100"
                         >
@@ -491,6 +555,8 @@ export const MobileDrawer = memo(function MobileDrawer({
                         </Link>
                         <Link
                             href={route('register')}
+                            prefetch="hover"
+                            cacheFor={CATALOG_SWR}
                             onClick={onClose}
                             className="rounded-md bg-[#1D4ED8] px-3 py-2 text-center text-white hover:bg-[#1E40AF]"
                         >

@@ -6,6 +6,7 @@ use App\Models\Building;
 use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\Facility;
+use App\Models\FacilityImage;
 use App\Models\FacilityType;
 use App\Models\Notification;
 use App\Models\Reservation;
@@ -229,6 +230,65 @@ test('catalog and rule cache populates and automatically invalidates on master d
     $canteenNames = collect($cache->activeCanteenCatalog())->pluck('name')->all();
     expect($canteenNames)->toContain('Kantin Diperbarui');
     expect(in_array('Kantin Awal', $canteenNames, true))->toBeFalse();
+});
+
+test('featured facilities cache populates and invalidates on facility master data and cover image changes', function () {
+    Cache::flush();
+
+    $building = Building::factory()->create(['name' => 'Gedung Featured Lama']);
+    $type = FacilityType::factory()->classroom()->create(['name' => 'Tipe Featured Lama']);
+    $facility = Facility::factory()->create([
+        'building_id' => $building->id,
+        'facility_type_id' => $type->id,
+        'name' => 'Ruang Featured',
+        'capacity' => 99,
+    ]);
+
+    $cache = app(CatalogCacheService::class);
+    $featuredFor = fn (int $id): ?array => collect($cache->featuredFacilities())->firstWhere('id', $id);
+
+    $featured = $featuredFor((int) $facility->id);
+
+    expect($featured)->not->toBeNull()
+        ->and($featured['building']['name'])->toBe('Gedung Featured Lama')
+        ->and($featured['type']['name'])->toBe('Tipe Featured Lama')
+        ->and(Cache::has(CatalogCacheService::KEY_FEATURED_FACILITIES))->toBeTrue();
+
+    DB::table('buildings')->where('id', $building->id)->update(['name' => 'Gedung Featured Baru']);
+
+    expect($featuredFor((int) $facility->id)['building']['name'])->toBe('Gedung Featured Lama');
+
+    $building->update(['name' => 'Gedung Featured Baru']);
+
+    expect($featuredFor((int) $facility->id)['building']['name'])->toBe('Gedung Featured Baru');
+
+    DB::table('facility_types')->where('id', $type->id)->update(['name' => 'Tipe Featured Baru']);
+
+    expect($featuredFor((int) $facility->id)['type']['name'])->toBe('Tipe Featured Lama');
+
+    $type->update(['name' => 'Tipe Featured Baru']);
+
+    expect($featuredFor((int) $facility->id)['type']['name'])->toBe('Tipe Featured Baru');
+
+    $image = FacilityImage::factory()->cover()->create([
+        'facility_id' => $facility->id,
+        'path' => 'facilities/cover-lama.jpg',
+    ]);
+
+    expect($featuredFor((int) $facility->id)['cover_url'])->toContain('cover-lama.jpg');
+
+    $image->update(['path' => 'facilities/cover-baru.jpg']);
+
+    expect($featuredFor((int) $facility->id)['cover_url'])->toContain('cover-baru.jpg');
+
+    $newFacility = Facility::factory()->create([
+        'building_id' => $building->id,
+        'facility_type_id' => $type->id,
+        'name' => 'Ruang Featured Baru',
+        'capacity' => 100,
+    ]);
+
+    expect($featuredFor((int) $newFacility->id))->not->toBeNull();
 });
 
 test('availability, admin dashboard, and manager approval queue avoid N+1 queries', function () {

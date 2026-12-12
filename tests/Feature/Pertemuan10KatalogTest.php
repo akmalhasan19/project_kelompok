@@ -256,6 +256,76 @@ test('add facility page sends existing rooms as autocomplete suggestions', funct
         ->assertSee('"nilai":"tersedia","label":"Tersedia"', false);
 });
 
+test('pertemuan10 pages load the shared external stylesheet', function () {
+    $stylesheet = file_get_contents(public_path('css/pertemuan10.css'));
+
+    expect($stylesheet)->toContain('[data-tema="gelap"]')
+        ->and($stylesheet)->toContain('.material-symbols-outlined')
+        ->and($stylesheet)->toContain('--primary: #005d42');
+
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('css/pertemuan10.css', false)
+        ->assertDontSee('--primary: #005d42', false);
+
+    $this->get('/pertemuan10/login')
+        ->assertOk()
+        ->assertSee('css/pertemuan10.css', false)
+        ->assertDontSee('--primary: #005d42', false);
+});
+
+test('pertemuan10 pages load subset icon font and speculation rules without unload handlers', function () {
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('icon_names=apartment,arrow_back,calculate,check_circle', false)
+        ->assertSee('visibility,visibility_off', false)
+        ->assertSee('type="speculationrules"', false)
+        ->assertSee('"eagerness": "moderate"', false)
+        ->assertSee('"href_matches": "/pertemuan10/tambah"', false)
+        ->assertSee('"href_matches": "/pertemuan10/login"', false)
+        ->assertDontSee('"href_matches": "/pertemuan10/logout"', false)
+        ->assertDontSee('Material+Symbols+Outlined:wght,FILL@100..700', false)
+        ->assertDontSee("addEventListener('unload'", false)
+        ->assertDontSee("addEventListener('beforeunload'", false);
+
+    $this->get('/pertemuan10/login')
+        ->assertOk()
+        ->assertSee('icon_names=apartment,arrow_back', false)
+        ->assertSee('type="speculationrules"', false);
+
+    $user = User::factory()->create([
+        'email' => 'petugas-font@campusspace.test',
+        'password' => 'password',
+    ]);
+
+    $this->get('/pertemuan10/login')->assertOk();
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect('/pertemuan10');
+
+    $this->get('/pertemuan10/tambah')
+        ->assertOk()
+        ->assertSee('css/pertemuan10.css', false)
+        ->assertSee('icon_names=apartment,arrow_back', false)
+        ->assertSee('type="speculationrules"', false)
+        ->assertDontSee("addEventListener('unload'", false);
+});
+
+test('katalog filter form stays a standard GET form enhanced for partial fetch swaps', function () {
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('method="get"', false)
+        ->assertSee('data-p10-filter', false)
+        ->assertSee('id="p10-statistik"', false)
+        ->assertSee('id="p10-daftar"', false)
+        ->assertSee('id="p10-simulasi"', false)
+        ->assertSee("querySelector('[data-p10-filter]')", false)
+        ->assertSee('history.replaceState', false)
+        ->assertSee('formFilter.submit()', false);
+});
+
 test('theme preference cookie is stored with httponly and samesite and validated on read', function () {
     $this->get('/pertemuan10')->assertOk();
     $csrf = $_SESSION['p10_csrf_token'];
@@ -278,4 +348,59 @@ test('theme preference cookie is stored with httponly and samesite and validated
     $this->get('/pertemuan10')
         ->assertOk()
         ->assertSee('data-tema="terang"', false);
+});
+
+test('theme preference endpoint returns json and sets cookie without flash message for ajax requests', function () {
+    $this->get('/pertemuan10')->assertOk();
+    $csrf = $_SESSION['p10_csrf_token'];
+
+    $response = $this->postJson('/pertemuan10/preferensi', [
+        'csrf_token_p10' => $csrf,
+        'tema' => 'gelap',
+    ]);
+
+    $response->assertOk()
+        ->assertJson([
+            'ok' => true,
+            'tema' => 'gelap',
+            'csrf_token_p10' => $csrf,
+        ])
+        ->assertPlainCookie('p10_tema', 'gelap');
+
+    expect($_SESSION['p10_flash'] ?? null)->toBeNull();
+});
+
+test('theme preference json endpoint rejects invalid csrf token with 419 without setting cookie', function () {
+    $this->get('/pertemuan10')->assertOk();
+
+    $response = $this->postJson('/pertemuan10/preferensi', [
+        'csrf_token_p10' => 'token-palsu',
+        'tema' => 'gelap',
+    ]);
+
+    $response->assertStatus(419)
+        ->assertJson([
+            'ok' => false,
+        ])
+        ->assertCookieMissing('p10_tema');
+
+    expect($_COOKIE['p10_tema'] ?? null)->toBeNull();
+});
+
+test('theme preference json endpoint rejects invalid theme value without setting cookie', function () {
+    $this->get('/pertemuan10')->assertOk();
+    $csrf = $_SESSION['p10_csrf_token'];
+
+    $response = $this->postJson('/pertemuan10/preferensi', [
+        'csrf_token_p10' => $csrf,
+        'tema' => 'tema-tidak-valid',
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJson([
+            'ok' => false,
+        ])
+        ->assertCookieMissing('p10_tema');
+
+    expect($_COOKIE['p10_tema'] ?? null)->toBeNull();
 });

@@ -1,4 +1,5 @@
 import { renderAppLayout } from '@/Layouts/AppLayout';
+import { CATALOG_SWR } from '@/lib/navigationCache';
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useRef, useState } from 'react';
 
@@ -634,6 +635,7 @@ export default function Home({
                                             facility.id,
                                         )}
                                         prefetch
+                                        cacheFor={CATALOG_SWR}
                                         className="relative block h-48 w-full overflow-hidden bg-slate-100"
                                     >
                                         {facility.cover_url ? (
@@ -696,6 +698,8 @@ export default function Home({
                                                     'facilities.show',
                                                     facility.id,
                                                 )}
+                                                prefetch
+                                                cacheFor={CATALOG_SWR}
                                                 className="transition hover:text-[#1D4ED8]"
                                             >
                                                 {facility.name}
@@ -764,6 +768,7 @@ export default function Home({
                                                     facility.id,
                                                 )}
                                                 prefetch
+                                                cacheFor={CATALOG_SWR}
                                                 className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#93C5FD] bg-white px-4 py-2.5 text-xs font-bold text-[#1D4ED8] transition-colors hover:border-[#1D4ED8] hover:bg-[#1D4ED8] hover:text-white"
                                             >
                                                 <span>Cek Jadwal</span>
@@ -779,6 +784,7 @@ export default function Home({
                             <Link
                                 href={route('facilities.index')}
                                 prefetch
+                                cacheFor={CATALOG_SWR}
                                 className="inline-flex items-center gap-1 text-xs font-bold text-[#1D4ED8] transition-colors hover:text-[#1E40AF]"
                             >
                                 <span>Lihat semua katalog ruangan</span>
@@ -821,6 +827,8 @@ export default function Home({
                             </p>
                             <Link
                                 href={route('canteens.index')}
+                                prefetch
+                                cacheFor={CATALOG_SWR}
                                 className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#115E59]"
                             >
                                 <span>Lihat Denah Kantin</span>
@@ -837,6 +845,7 @@ export default function Home({
                                     key={canteen.id}
                                     href={route('canteens.show', canteen.id)}
                                     prefetch
+                                    cacheFor={CATALOG_SWR}
                                     className="group flex items-center gap-3.5 rounded-xl border border-[#E2E8F0] bg-white p-2.5 shadow-sm transition hover:border-[#0F766E]/50 hover:shadow-md"
                                 >
                                     <div className="flex h-16 w-24 shrink-0 flex-col items-center justify-center rounded-lg bg-gradient-to-br from-[#0F766E] to-[#14B8A6] text-white">

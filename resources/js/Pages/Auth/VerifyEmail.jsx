@@ -1,6 +1,6 @@
 import PrimaryButton from '@/Components/PrimaryButton';
 import { renderGuestLayout } from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 
 const AUTH_CHANNEL = 'campusspace-auth';
@@ -29,6 +29,7 @@ export default function VerifyEmail({ status }) {
             }
 
             handled.current = true;
+            router.flushAll();
             setIsVerified(true);
 
             closeTimer = window.setTimeout(() => {
@@ -173,6 +174,7 @@ export default function VerifyEmail({ status }) {
                         href={route('logout')}
                         method="post"
                         as="button"
+                        onSuccess={() => router.flushAll()}
                         className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
                     >
                         Keluar

@@ -27,6 +27,7 @@ export default function AdminFacilitiesIndex({
         event.preventDefault();
 
         router.get(route('admin.facilities.index'), values, {
+            only: ['facilities', 'filters'],
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -35,7 +36,16 @@ export default function AdminFacilitiesIndex({
 
     const resetFilters = () => {
         setValues({ q: '', type: '', building: '', status: '' });
-        router.get(route('admin.facilities.index'), {}, { replace: true });
+        router.get(
+            route('admin.facilities.index'),
+            {},
+            {
+                only: ['facilities', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     };
 
     const archive = (facility) => {
@@ -356,6 +366,8 @@ export default function AdminFacilitiesIndex({
                                     <Link
                                         key={index}
                                         href={link.url}
+                                        only={['facilities', 'filters']}
+                                        preserveState
                                         preserveScroll
                                         className={`rounded-lg border px-3 py-1.5 text-sm ${
                                             link.active

@@ -5,117 +5,196 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Login Modul Pertemuan 10 — {{ config('app.name', 'CampusSpace') }}</title>
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}?v=2">
+    <script>
+        (function () {
+            try {
+                var temaServer = document.documentElement.dataset.tema;
+                if (temaServer === 'terang' || temaServer === 'gelap') {
+                    window.localStorage.setItem('p10_tema', temaServer);
+                } else {
+                    var temaLokal = window.localStorage.getItem('p10_tema');
+                    if (temaLokal === 'terang' || temaLokal === 'gelap') {
+                        document.documentElement.dataset.tema = temaLokal;
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&icon_names=apartment,arrow_back,calculate,check_circle,close,dark_mode,domain,error,event_available,expand_less,expand_more,groups,info,light_mode,payments,restart_alt,search_off,shield,visibility,visibility_off&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/pertemuan10.css') }}?v={{ filemtime(public_path('css/pertemuan10.css')) }}">
+    <script type="speculationrules">
+    {
+        "prefetch": [
+            { "source": "document", "where": { "href_matches": "/pertemuan10" }, "eagerness": "moderate" },
+            { "source": "document", "where": { "href_matches": "/pertemuan10/tambah" }, "eagerness": "moderate" },
+            { "source": "document", "where": { "href_matches": "/pertemuan10/login" }, "eagerness": "moderate" },
+            { "source": "document", "where": { "href_matches": "/" }, "eagerness": "moderate" },
+            { "source": "document", "where": { "href_matches": "/facilities" }, "eagerness": "moderate" },
+            { "source": "document", "where": { "href_matches": "/canteens" }, "eagerness": "moderate" }
+        ]
+    }
+    </script>
     <style>
-        /* Token Warm Academic Emerald (DESIGN.md): sama dengan katalog.blade.php. */
+        /* Sisa CSS spesifik halaman ini; aturan bersama dimuat dari css/pertemuan10.css. */
         :root {
-            --primary: #005d42; --primary-container: #047857; --primary-hover: #065f46;
-            --bg: #fbf9f6; --surface: #ffffff; --surface-alt: #f5f3f0; --surface-chip: #efeeeb; --border: #e7e5e4;
-            --text: #1c1917; --muted: #57534e; --input-bg: #ffffff; --input-border: #d6d3d1;
-            --focus-ring: rgba(4, 120, 87, 0.15);
             --placeholder: #6e7a73;
-            --danger: #93000a; --error-bg: #ffdad6; --error-border: #ffb4ab;
-            --error-strong: #ba1a1a; --error-ring: rgba(186, 26, 26, 0.18);
-            --selection-bg: #97f5cc; --selection-text: #002115;
-            --ok-bg: #e2f5e9; --ok-border: #9cc7a8; --ok-text: #00210f;
+            --danger-border: #ffb4ab;
+            --danger: #ba1a1a;
+            --danger-ring: rgba(186, 26, 26, 0.18);
+            --selection-bg: #97f5cc;
+            --selection-text: #002115;
         }
         [data-tema="gelap"] {
-            --primary: #7bd8b1; --primary-container: #047857; --primary-hover: #065f46;
-            --bg: #1b1c1a; --surface: #30312f; --surface-alt: #3a3b38; --surface-chip: #464743; --border: #57534e;
-            --text: #f2f0ed; --muted: #bdc9c1; --input-bg: #30312f; --input-border: #6e7a73;
-            --focus-ring: rgba(123, 216, 177, 0.25);
             --placeholder: #bdc9c1;
-            --danger: #ffdad6; --error-bg: #93000a; --error-border: #ba1a1a;
-            --error-strong: #ffb4ab; --error-ring: rgba(255, 180, 171, 0.25);
-            --selection-bg: #00513a; --selection-text: #97f5cc;
-            --ok-bg: #215034; --ok-border: #39684a; --ok-text: #bbefc9;
+            --danger-border: #ba1a1a;
+            --danger: #ffb4ab;
+            --danger-ring: rgba(255, 180, 171, 0.25);
+            --selection-bg: #00513a;
+            --selection-text: #97f5cc;
         }
-        * { box-sizing: border-box; }
-        body { margin: 0; min-height: 100vh; display: flex; padding: 24px 20px; font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; }
-        ::selection { background: var(--selection-bg); color: var(--selection-text); }
-        .material-symbols-outlined {
-            font-family: 'Material Symbols Outlined';
-            font-weight: normal;
-            font-style: normal;
-            line-height: 1;
-            letter-spacing: normal;
-            text-transform: none;
-            display: inline-block;
-            white-space: nowrap;
-            word-wrap: normal;
-            direction: ltr;
-            -webkit-font-smoothing: antialiased;
-            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        body {
+            padding: 24px 20px;
         }
-        .wrap { width: 100%; max-width: 460px; margin: auto; }
-        .brand-posisi { display: flex; justify-content: center; margin-bottom: 24px; }
-        .brand {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            font-weight: 700;
-            color: var(--text);
-            text-decoration: none;
-            font-size: 18px;
-            letter-spacing: -0.01em;
+        ::selection {
+            background: var(--selection-bg);
+            color: var(--selection-text);
         }
-        .brand:focus-visible { outline: 2px solid var(--primary-container); outline-offset: 3px; border-radius: 8px; }
+        .wrap {
+            max-width: 460px;
+            margin: auto;
+        }
+        .brand:focus-visible {
+            outline-offset: 3px;
+            border-radius: 8px;
+        }
         .brand-ikon {
             width: 36px;
             height: 36px;
-            border-radius: 8px;
-            background: var(--primary-container);
-            color: #ffffff;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
         }
-        .brand-ikon .material-symbols-outlined { font-size: 20px; }
-        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 24px; }
-        @media (min-width: 640px) { .card { padding: 32px; } }
-        .kepala { margin-bottom: 24px; }
-        h1 { margin: 0 0 6px; font-size: 24px; font-weight: 600; line-height: 32px; letter-spacing: -0.01em; }
-        .sub { margin: 0; color: var(--muted); font-size: 14px; }
-        .flash { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: 10px; margin-bottom: 20px; font-size: 14px; font-weight: 500; line-height: 20px; background: var(--error-bg); color: var(--danger); border: 1px solid var(--error-border); }
-        .flash .material-symbols-outlined { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
-        .flash.sukses { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
-        .flash.sukses .material-symbols-outlined { color: var(--primary); }
-        .field { margin-bottom: 20px; }
-        label { display: block; font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
-        input { width: 100%; height: 40px; padding: 0 14px; border: 1px solid var(--input-border); border-radius: 10px; font: inherit; font-size: 14px; background: var(--input-bg); color: var(--text); outline: none; transition: border-color 150ms ease, box-shadow 150ms ease; }
-        input::placeholder { color: var(--placeholder); }
-        input:focus { border-color: var(--primary-container); box-shadow: 0 0 0 3px var(--focus-ring); }
-        input[aria-invalid="true"] { border-color: var(--error-strong); }
-        input[aria-invalid="true"]:focus { border-color: var(--error-strong); box-shadow: 0 0 0 3px var(--error-ring); }
-        .password-wrap { position: relative; }
-        .password-wrap input { padding-right: 44px; }
-        .tombol-sandi { position: absolute; top: 0; right: 0; width: 44px; height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 0 10px 10px 0; background: transparent; color: var(--muted); cursor: pointer; transition: background-color 150ms ease, color 150ms ease; }
-        .tombol-sandi:hover { background: var(--surface-alt); color: var(--text); }
-        .tombol-sandi:focus-visible { outline: 2px solid var(--primary-container); outline-offset: -2px; }
-        .tombol-sandi .material-symbols-outlined { font-size: 20px; }
-        .err { display: flex; align-items: flex-start; gap: 6px; margin: 6px 0 0; color: var(--error-strong); font-size: 13px; line-height: 18px; }
-        .err .material-symbols-outlined { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
-        .actions { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
-        @media (min-width: 640px) { .actions { flex-direction: row-reverse; } }
-        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 10px 16px; border-radius: 10px; border: 0; background: var(--primary-container); color: #ffffff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: none; transition: background-color 150ms ease, transform 150ms ease; }
-        .btn:hover { background: var(--primary-hover); }
-        .btn:active { transform: scale(0.99); }
-        .btn:focus-visible { outline: 2px solid var(--primary-container); outline-offset: 2px; }
-        .btn .material-symbols-outlined { font-size: 18px; }
-        .btn.masuk { flex: 1; }
-        .btn.ghost { background: transparent; color: var(--muted); border: 1px solid transparent; font-weight: 500; }
-        .btn.ghost:hover { background: var(--surface-alt); color: var(--text); }
-        .btn.ghost:active { transform: none; }
-        .info { display: flex; align-items: flex-start; gap: 8px; margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 13px; line-height: 18px; color: var(--muted); }
-        .info .material-symbols-outlined { font-size: 16px; color: var(--primary); flex-shrink: 0; margin-top: 1px; }
-        .info code { padding: 1px 6px; border-radius: 6px; background: var(--surface-chip); color: var(--text); font-size: 11px; font-family: inherit; font-weight: 600; }
+        .card {
+            padding: 24px;
+        }
+        @media (min-width: 640px) {
+            .card {
+                padding: 32px;
+            }
+        }
+        h1 {
+            margin: 0 0 6px;
+            font-size: 24px;
+            line-height: 32px;
+            letter-spacing: -0.01em;
+        }
+        .sub {
+            margin: 0;
+        }
+        .flash {
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 20px;
+            line-height: 20px;
+            background: var(--danger-bg);
+            color: var(--danger-text);
+            border: 1px solid var(--danger-border);
+        }
+        .flash .material-symbols-outlined {
+            font-size: 20px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .field {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
+        input {
+            width: 100%;
+            height: 40px;
+            padding: 0 14px;
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            font: inherit;
+            font-size: 14px;
+            background: var(--input-bg);
+            color: var(--text);
+            outline: none;
+            transition: border-color 150ms ease, box-shadow 150ms ease;
+        }
+        input::placeholder {
+            color: var(--placeholder);
+        }
+        input:focus {
+            border-color: var(--primary-container);
+            box-shadow: 0 0 0 3px var(--focus-ring);
+        }
+        input[aria-invalid="true"] {
+            border-color: var(--danger);
+        }
+        .password-wrap input {
+            padding-right: 44px;
+        }
+        .tombol-sandi .material-symbols-outlined {
+            font-size: 20px;
+        }
+        .err {
+            align-items: flex-start;
+            gap: 6px;
+            margin: 6px 0 0;
+        }
+        .err .material-symbols-outlined {
+            font-size: 16px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .actions {
+            flex-direction: column;
+            margin-top: 8px;
+        }
+        @media (min-width: 640px) {
+            .actions {
+                flex-direction: row-reverse;
+            }
+        }
+        .btn {
+            min-height: 40px;
+            padding: 10px 16px;
+        }
+        .btn:active {
+            transform: scale(0.99);
+        }
+        .btn .material-symbols-outlined {
+            font-size: 18px;
+        }
+        .btn.ghost {
+            border: 1px solid transparent;
+        }
+        .info .material-symbols-outlined {
+            font-size: 16px;
+            color: var(--primary);
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+        .info code {
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: var(--surface-chip);
+            color: var(--text);
+            font-size: 11px;
+            font-family: inherit;
+            font-weight: 600;
+        }
         @media (prefers-reduced-motion: reduce) {
-            * { transition-duration: 0.01ms !important; }
-            .btn:active { transform: none; }
+            .btn:active {
+                transform: none;
+            }
         }
     </style>
 </head>

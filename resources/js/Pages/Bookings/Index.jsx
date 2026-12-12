@@ -184,6 +184,7 @@ export default function BookingsIndex({
                 to: nextTo || undefined,
             },
             {
+                only: ['reservations', 'filters', 'summary'],
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
@@ -864,6 +865,8 @@ export default function BookingsIndex({
                                 <Link
                                     key={index}
                                     href={link.url ?? '#'}
+                                    only={['reservations', 'filters', 'summary']}
+                                    preserveState
                                     preserveScroll
                                     className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                                         link.active

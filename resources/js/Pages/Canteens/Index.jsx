@@ -1,4 +1,5 @@
 import { renderAppLayout } from '@/Layouts/AppLayout';
+import { CATALOG_SWR, USER_SWR } from '@/lib/navigationCache';
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
@@ -8,7 +9,10 @@ export default function CanteenCatalog({ canteens }) {
 
     const refresh = () => {
         setReloading(true);
-        router.reload({ onFinish: () => setReloading(false) });
+        router.reload({
+            only: ['canteens'],
+            onFinish: () => setReloading(false),
+        });
     };
 
     const filteredCanteens = useMemo(() => {
@@ -63,6 +67,7 @@ export default function CanteenCatalog({ canteens }) {
                         <Link
                             href={route('facilities.index')}
                             prefetch
+                            cacheFor={CATALOG_SWR}
                             className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-[#475569] transition-colors hover:text-[#0F172A]"
                         >
                             <svg
@@ -188,6 +193,8 @@ export default function CanteenCatalog({ canteens }) {
                     ) : (
                         <Link
                             href={route('facilities.index')}
+                            prefetch
+                            cacheFor={CATALOG_SWR}
                             className="mt-4 inline-block rounded-xl bg-[#1D4ED8] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#1E40AF]"
                         >
                             Lihat katalog fasilitas
@@ -204,6 +211,7 @@ export default function CanteenCatalog({ canteens }) {
                             <Link
                                 href={route('canteens.show', canteen.id)}
                                 prefetch
+                                cacheFor={CATALOG_SWR}
                                 className="relative flex h-36 w-full flex-col items-center justify-center bg-gradient-to-br from-[#0F766E] via-[#0D9488] to-[#14B8A6] text-white"
                             >
                                 <svg
@@ -243,6 +251,8 @@ export default function CanteenCatalog({ canteens }) {
                                             'canteens.show',
                                             canteen.id,
                                         )}
+                                        prefetch
+                                        cacheFor={CATALOG_SWR}
                                         className="transition hover:text-[#0F766E]"
                                     >
                                         {canteen.name}
@@ -294,6 +304,7 @@ export default function CanteenCatalog({ canteens }) {
                                             canteen_id: canteen.id,
                                         })}
                                         prefetch
+                                        cacheFor={USER_SWR}
                                         className="flex-1 rounded-xl bg-[#0F766E] px-4 py-2.5 text-center text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#115E59]"
                                     >
                                         Booking Meja →
@@ -304,6 +315,7 @@ export default function CanteenCatalog({ canteens }) {
                                             canteen.id,
                                         )}
                                         prefetch
+                                        cacheFor={CATALOG_SWR}
                                         className="rounded-xl border border-[#99F6E4] bg-[#F0FDFA] px-3.5 py-2.5 text-center text-xs font-bold text-[#0F766E] transition-colors hover:bg-[#CCFBF1]"
                                     >
                                         Denah

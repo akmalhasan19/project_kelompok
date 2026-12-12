@@ -17,7 +17,12 @@ export default function NotificationsIndex({
         router.get(
             route('notifications.index'),
             onlyUnread ? { unread: 1 } : {},
-            { preserveState: true, replace: true },
+            {
+                only: ['notifications', 'unreadCount', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
         );
     };
 
@@ -188,6 +193,8 @@ export default function NotificationsIndex({
                         <Link
                             key={index}
                             href={link.url ?? '#'}
+                            only={['notifications', 'unreadCount', 'filters']}
+                            preserveState
                             preserveScroll
                             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                                 link.active

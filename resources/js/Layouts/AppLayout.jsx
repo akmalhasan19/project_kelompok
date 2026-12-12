@@ -5,6 +5,11 @@ import {
     MobileDrawer,
 } from '@/Components/ResponsiveNav';
 import Toast from '@/Components/UI/Toast';
+import {
+    BACKOFFICE_SWR,
+    CATALOG_SWR,
+    USER_SWR,
+} from '@/lib/navigationCache';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -111,7 +116,8 @@ export default function AppLayout({ title, children }) {
                     <div className="flex h-full items-center gap-8">
                         <Link
                             href="/"
-                            prefetch
+                            prefetch={['mount', 'hover']}
+                            cacheFor={CATALOG_SWR}
                             className="flex items-center gap-2.5 text-lg font-extrabold tracking-tight text-[#0F172A] transition-opacity hover:opacity-90"
                         >
                             <ApplicationLogo
@@ -130,7 +136,8 @@ export default function AppLayout({ title, children }) {
                         >
                             <Link
                                 href="/"
-                                prefetch
+                                prefetch={['mount', 'hover']}
+                                cacheFor={CATALOG_SWR}
                                 aria-current={isHomeActive ? 'page' : undefined}
                                 className={`relative inline-flex h-full items-center gap-2 px-3.5 text-sm font-semibold transition ${
                                     isHomeActive
@@ -158,7 +165,8 @@ export default function AppLayout({ title, children }) {
 
                             <Link
                                 href={route('facilities.index')}
-                                prefetch
+                                prefetch={['mount', 'hover']}
+                                cacheFor={CATALOG_SWR}
                                 aria-current={
                                     isFacilitiesActive ? 'page' : undefined
                                 }
@@ -191,7 +199,8 @@ export default function AppLayout({ title, children }) {
 
                             <Link
                                 href={route('canteens.index')}
-                                prefetch
+                                prefetch={['mount', 'hover']}
+                                cacheFor={CATALOG_SWR}
                                 aria-current={
                                     isCanteenActive ? 'page' : undefined
                                 }
@@ -224,7 +233,8 @@ export default function AppLayout({ title, children }) {
                             {user && (
                                 <Link
                                     href={route('bookings.index')}
-                                    prefetch
+                                    prefetch={['mount', 'hover']}
+                                    cacheFor={USER_SWR}
                                     aria-current={
                                         isBookingsActive ? 'page' : undefined
                                     }
@@ -266,7 +276,8 @@ export default function AppLayout({ title, children }) {
                             {canVerifyCanteen && (
                                 <Link
                                     href={route('canteen.scanner.index')}
-                                    prefetch
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     aria-current={
                                         isCanteenScannerActive
                                             ? 'page'
@@ -300,7 +311,8 @@ export default function AppLayout({ title, children }) {
                             {canApprove && (
                                 <Link
                                     href={route('manager.index')}
-                                    prefetch
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     className={`relative inline-flex h-full items-center px-3 text-sm font-semibold transition ${
                                         url.startsWith('/manager')
                                             ? 'text-[#1D4ED8]'
@@ -317,7 +329,8 @@ export default function AppLayout({ title, children }) {
                             {isAdmin && (
                                 <Link
                                     href={route('admin.index')}
-                                    prefetch
+                                    prefetch="hover"
+                                    cacheFor={BACKOFFICE_SWR}
                                     className={`relative inline-flex h-full items-center px-3 text-sm font-semibold transition ${
                                         url.startsWith('/admin')
                                             ? 'text-[#1D4ED8]'
@@ -338,7 +351,8 @@ export default function AppLayout({ title, children }) {
                             <>
                                 <Link
                                     href={route('notifications.index')}
-                                    prefetch
+                                    prefetch="hover"
+                                    cacheFor={USER_SWR}
                                     aria-label={
                                         unreadNotificationsCount > 0
                                             ? `Notifikasi (${unreadNotificationsCount} belum dibaca)`
@@ -419,7 +433,8 @@ export default function AppLayout({ title, children }) {
                                             <div className="py-1">
                                                 <Link
                                                     href={route('dashboard')}
-                                                    prefetch
+                                                    prefetch="hover"
+                                                    cacheFor={USER_SWR}
                                                     role="menuitem"
                                                     onClick={() =>
                                                         setUserMenuOpen(false)
@@ -430,7 +445,8 @@ export default function AppLayout({ title, children }) {
                                                 </Link>
                                                 <Link
                                                     href={route('bookings.index')}
-                                                    prefetch
+                                                    prefetch="hover"
+                                                    cacheFor={USER_SWR}
                                                     role="menuitem"
                                                     onClick={() =>
                                                         setUserMenuOpen(false)
@@ -444,6 +460,8 @@ export default function AppLayout({ title, children }) {
                                                         href={route(
                                                             'canteen.scanner.index',
                                                         )}
+                                                        prefetch="hover"
+                                                        cacheFor={BACKOFFICE_SWR}
                                                         role="menuitem"
                                                         onClick={() =>
                                                             setUserMenuOpen(
@@ -457,7 +475,8 @@ export default function AppLayout({ title, children }) {
                                                 )}
                                                 <Link
                                                     href={route('profile.edit')}
-                                                    prefetch
+                                                    prefetch="hover"
+                                                    cacheFor={USER_SWR}
                                                     role="menuitem"
                                                     onClick={() =>
                                                         setUserMenuOpen(false)
@@ -471,6 +490,8 @@ export default function AppLayout({ title, children }) {
                                                         href={route(
                                                             'manager.index',
                                                         )}
+                                                        prefetch="hover"
+                                                        cacheFor={BACKOFFICE_SWR}
                                                         role="menuitem"
                                                         onClick={() =>
                                                             setUserMenuOpen(
@@ -487,6 +508,8 @@ export default function AppLayout({ title, children }) {
                                                         href={route(
                                                             'admin.index',
                                                         )}
+                                                        prefetch="hover"
+                                                        cacheFor={BACKOFFICE_SWR}
                                                         role="menuitem"
                                                         onClick={() =>
                                                             setUserMenuOpen(
@@ -509,6 +532,9 @@ export default function AppLayout({ title, children }) {
                                                     onClick={() =>
                                                         setUserMenuOpen(false)
                                                     }
+                                                    onSuccess={() =>
+                                                        router.flushAll()
+                                                    }
                                                     className="block w-full px-4 py-2 text-left text-sm font-semibold text-[#B91C1C] transition hover:bg-red-50"
                                                 >
                                                     Keluar
@@ -522,14 +548,16 @@ export default function AppLayout({ title, children }) {
                             <>
                                 <Link
                                     href={route('login')}
-                                    prefetch
+                                    prefetch="hover"
+                                    cacheFor={CATALOG_SWR}
                                     className="rounded-lg px-3.5 py-2 text-sm font-semibold text-[#475569] transition hover:bg-slate-100 hover:text-[#0F172A]"
                                 >
                                     Masuk
                                 </Link>
                                 <Link
                                     href={route('register')}
-                                    prefetch
+                                    prefetch="hover"
+                                    cacheFor={CATALOG_SWR}
                                     className="rounded-lg bg-[#1D4ED8] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1E40AF]"
                                 >
                                     Daftar
@@ -542,6 +570,8 @@ export default function AppLayout({ title, children }) {
                         {user && (
                             <Link
                                 href={route('notifications.index')}
+                                prefetch="hover"
+                                cacheFor={USER_SWR}
                                 aria-label="Notifikasi"
                                 className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#475569] hover:bg-slate-100"
                             >

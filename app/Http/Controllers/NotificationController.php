@@ -83,6 +83,9 @@ class NotificationController extends Controller
             ->unread()
             ->update(['read_at' => now()]);
 
+        // Update massal tidak memicu Eloquent model event, jadi cache-nya dilepas eksplisit.
+        Notification::forgetUnreadCountCache($request->user()?->getKey());
+
         if ($request->expectsJson()) {
             return response()->json(['read' => true]);
         }

@@ -13,6 +13,8 @@ function mulaiSessionNative(): void
         session_start([
             'cookie_httponly' => true,
             'cookie_samesite' => 'Lax',
+            // Tanpa cache limiter bawaan (no-store) agar halaman tetap memenuhi syarat bfcache.
+            'cache_limiter' => '',
         ]);
     }
 

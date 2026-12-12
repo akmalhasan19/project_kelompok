@@ -32,13 +32,27 @@ export default function AdminUsersIndex({ users, filters }) {
         router.get(
             route('admin.users.index'),
             { q: search },
-            { preserveState: true, preserveScroll: true, replace: true },
+            {
+                only: ['users', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
         );
     };
 
     const resetSearch = () => {
         setSearch('');
-        router.get(route('admin.users.index'), {}, { replace: true });
+        router.get(
+            route('admin.users.index'),
+            {},
+            {
+                only: ['users', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     };
 
     return (
@@ -207,6 +221,8 @@ export default function AdminUsersIndex({ users, filters }) {
                                     <Link
                                         key={index}
                                         href={link.url}
+                                        only={['users', 'filters']}
+                                        preserveState
                                         preserveScroll
                                         className={`rounded-lg border px-3 py-1.5 text-sm ${
                                             link.active

@@ -29,7 +29,12 @@ export default function ReservationQueue({
                 facility_id: facilityId || undefined,
                 date: date || undefined,
             },
-            { preserveState: true, replace: true },
+            {
+                only: ['reservations', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
         );
     };
 
@@ -122,7 +127,9 @@ export default function ReservationQueue({
                     <p className="mt-1">{pageErrors.booking}</p>
                     <button
                         type="button"
-                        onClick={() => router.reload()}
+                        onClick={() =>
+                            router.reload({ only: ['reservations', 'filters'] })
+                        }
                         className="mt-3 rounded-lg bg-[#B91C1C] px-3 py-1.5 text-xs font-semibold text-white hover:bg-red-800"
                     >
                         Segarkan Antrean
@@ -311,6 +318,8 @@ export default function ReservationQueue({
                         <Link
                             key={index}
                             href={link.url ?? '#'}
+                            only={['reservations', 'filters']}
+                            preserveState
                             preserveScroll
                             className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
                                 link.active

@@ -6,9 +6,22 @@ import { createRoot } from 'react-dom/client';
 
 const appName = import.meta.env.VITE_APP_NAME || 'CampusSpace';
 const AUTH_CHANNEL = 'campusspace-auth';
+const MUTATION_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 const pageModules = import.meta.glob('./Pages/**/*.jsx');
 
 let hasBroadcastVerified = false;
+let pendingMutation = false;
+let lastAuthKey = null;
+
+function getAuthKey(page) {
+    const user = page?.props?.auth?.user;
+
+    if (!user) {
+        return 'guest';
+    }
+
+    return `${user.id}:${Boolean(user.email_verified_at)}`;
+}
 
 /**
  * Beri tahu tab lain (mis. halaman "verifikasi email" yang masih terbuka)
@@ -29,9 +42,62 @@ function broadcastEmailVerified(page) {
     }
 
     hasBroadcastVerified = true;
+    router.flushAll();
     const channel = new BroadcastChannel(AUTH_CHANNEL);
     channel.postMessage({ type: 'email-verified' });
     channel.close();
+}
+
+function registerCacheInvalidation(initialPage) {
+    lastAuthKey = getAuthKey(initialPage);
+
+    router.on('before', (event) => {
+        const method = String(
+            event.detail.visit?.method ?? 'get',
+        ).toLowerCase();
+        pendingMutation = MUTATION_METHODS.has(method);
+    });
+
+    router.on('beforeUpdate', (event) => {
+        const nextPage = event.detail.page;
+        const errors = nextPage?.props?.errors ?? {};
+        const nextAuthKey = getAuthKey(nextPage);
+        const authChanged = lastAuthKey !== null && nextAuthKey !== lastAuthKey;
+
+        if (
+            (pendingMutation && Object.keys(errors).length === 0) ||
+            authChanged
+        ) {
+            router.flushAll();
+        }
+    });
+
+    router.on('success', (event) => {
+        const page = event.detail.page;
+        const nextAuthKey = getAuthKey(page);
+        const authChanged = lastAuthKey !== null && nextAuthKey !== lastAuthKey;
+
+        if (pendingMutation || authChanged) {
+            router.flushAll();
+        }
+
+        pendingMutation = false;
+        lastAuthKey = nextAuthKey;
+        broadcastEmailVerified(page);
+    });
+
+    router.on('finish', () => {
+        pendingMutation = false;
+    });
+
+    if (typeof BroadcastChannel !== 'undefined') {
+        const channel = new BroadcastChannel(AUTH_CHANNEL);
+        channel.onmessage = (event) => {
+            if (event.data?.type === 'email-verified') {
+                router.flushAll();
+            }
+        };
+    }
 }
 
 createInertiaApp({
@@ -39,10 +105,7 @@ createInertiaApp({
     resolve: (name) => resolvePageComponent(`./Pages/${name}.jsx`, pageModules),
     setup({ el, App, props }) {
         broadcastEmailVerified(props.initialPage);
-
-        router.on('success', (event) =>
-            broadcastEmailVerified(event.detail.page),
-        );
+        registerCacheInvalidation(props.initialPage);
 
         const root = createRoot(el);
 

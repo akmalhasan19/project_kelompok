@@ -1,4 +1,5 @@
 import { renderAppLayout } from '@/Layouts/AppLayout';
+import { CATALOG_SWR } from '@/lib/navigationCache';
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 
@@ -122,6 +123,7 @@ export default function FacilityCatalog({
 
     const submitFilters = (nextValues) => {
         router.get(route('facilities.index'), nextValues, {
+            only: ['facilities', 'filters', 'availability'],
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -155,7 +157,16 @@ export default function FacilityCatalog({
         };
         setValues(empty);
         setSortBy('default');
-        router.get(route('facilities.index'), {}, { replace: true });
+        router.get(
+            route('facilities.index'),
+            {},
+            {
+                only: ['facilities', 'filters', 'availability'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     };
 
     const hasActiveFilters = Boolean(
@@ -235,6 +246,7 @@ export default function FacilityCatalog({
                         <Link
                             href={route('canteens.index')}
                             prefetch
+                            cacheFor={CATALOG_SWR}
                             className="inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold text-[#475569] transition-colors hover:text-[#0F172A]"
                         >
                             <svg
@@ -605,6 +617,7 @@ export default function FacilityCatalog({
                                 <Link
                                     href={route('facilities.show', facility.id)}
                                     prefetch
+                                    cacheFor={CATALOG_SWR}
                                     className="relative block h-48 w-full overflow-hidden bg-slate-100"
                                 >
                                     {facility.cover_url ? (
@@ -666,6 +679,8 @@ export default function FacilityCatalog({
                                                 'facilities.show',
                                                 facility.id,
                                             )}
+                                            prefetch
+                                            cacheFor={CATALOG_SWR}
                                             className="transition hover:text-[#1D4ED8]"
                                         >
                                             {facility.name}
@@ -766,7 +781,14 @@ export default function FacilityCatalog({
                                     <Link
                                         key={index}
                                         href={link.url}
+                                        only={[
+                                            'facilities',
+                                            'filters',
+                                            'availability',
+                                        ]}
                                         prefetch
+                                        cacheFor={CATALOG_SWR}
+                                        preserveState
                                         preserveScroll
                                         className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
                                             link.active
@@ -823,6 +845,8 @@ export default function FacilityCatalog({
                                 </p>
                                 <Link
                                     href={route('canteens.index')}
+                                    prefetch
+                                    cacheFor={CATALOG_SWR}
                                     className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-[#0F766E] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#115E59]"
                                 >
                                     <span>Lihat Denah Kantin</span>
@@ -836,6 +860,8 @@ export default function FacilityCatalog({
                                 <Link
                                     key={canteen.id}
                                     href={route('canteens.show', canteen.id)}
+                                    prefetch
+                                    cacheFor={CATALOG_SWR}
                                     className="group flex items-center gap-3.5 rounded-xl border border-[#E2E8F0] bg-white p-2.5 shadow-sm transition hover:border-[#0F766E]/50 hover:shadow-md"
                                 >
                                     <div className="flex h-16 w-24 shrink-0 flex-col items-center justify-center rounded-lg bg-gradient-to-br from-[#0F766E] to-[#14B8A6] text-white">

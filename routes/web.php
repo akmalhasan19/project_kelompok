@@ -25,36 +25,15 @@ use App\Http\Controllers\Manager\ReservationController as ManagerReservationCont
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pertemuan10Controller;
 use App\Http\Controllers\ProfileController;
-use App\Models\Facility;
 use App\Services\CatalogCacheService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', function (CatalogCacheService $catalogCache) {
-    $featuredFacilities = Facility::query()
-        ->active()
-        ->with(['building:id,code,name', 'facilityType:id,name,slug,requires_approval', 'coverImage'])
-        ->orderByDesc('capacity')
-        ->limit(12)
-        ->get()
-        ->map(fn (Facility $facility): array => [
-            'id' => $facility->id,
-            'code' => $facility->code,
-            'name' => $facility->name,
-            'description' => $facility->description,
-            'capacity' => $facility->capacity,
-            'requires_approval' => (bool) ($facility->requires_approval ?? $facility->facilityType->requires_approval ?? true),
-            'building' => $facility->building?->only(['code', 'name']),
-            'type' => $facility->facilityType?->only(['name', 'slug']),
-            'cover_url' => $facility->coverImage?->publicUrl(),
-        ])
-        ->values()
-        ->all();
-
     return Inertia::render('Home', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
-        'facilities' => $featuredFacilities,
+        'facilities' => $catalogCache->featuredFacilities(),
         'types' => $catalogCache->activeFacilityTypes(),
         'canteens' => $catalogCache->activeCanteenCatalog(),
     ]);

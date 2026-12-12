@@ -84,6 +84,7 @@ export default function AdminAuditLogsIndex({
         event.preventDefault();
 
         router.get(route('admin.audit-logs.index'), form, {
+            only: ['logs', 'filters'],
             preserveState: true,
             preserveScroll: true,
             replace: true,
@@ -94,6 +95,9 @@ export default function AdminAuditLogsIndex({
         const cleared = emptyFilters();
         setForm(cleared);
         router.get(route('admin.audit-logs.index'), cleared, {
+            only: ['logs', 'filters'],
+            preserveState: true,
+            preserveScroll: true,
             replace: true,
         });
     };
@@ -409,6 +413,8 @@ export default function AdminAuditLogsIndex({
                                     <Link
                                         key={index}
                                         href={link.url}
+                                        only={['logs', 'filters']}
+                                        preserveState
                                         preserveScroll
                                         className={`rounded-lg border px-3 py-1.5 text-sm ${
                                             link.active

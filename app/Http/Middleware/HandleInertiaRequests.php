@@ -3,8 +3,10 @@
 namespace App\Http\Middleware;
 
 use App\Models\Notification;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -38,18 +40,7 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'auth' => [
-                'user' => $user ? [
-                    'id' => $user->id,
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'phone' => $user->phone,
-                    'nim_nip' => $user->nim_nip,
-                    'avatar_path' => $user->avatar_path,
-                    'avatar_url' => $user->avatarUrl(),
-                    'email_verified_at' => $user->email_verified_at,
-                    'roles' => $user->roleNames(),
-                    'permissions' => $user->permissionNames(),
-                ] : null,
+                'user' => fn (): ?array => $user !== null ? $this->authUserPayload($user) : null,
                 'assigned_canteen_ids' => fn (): array => $user !== null && $user->can('canteen.verify')
                     ? $user->assignedCanteens()->pluck('canteens.id')->all()
                     : [],
@@ -59,14 +50,40 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'warning' => fn () => $request->session()->get('warning'),
             ],
-            'unreadNotificationsCount' => fn () => $user && $this->hasNotificationsTable()
-                ? Notification::query()->where('user_id', $user->getKey())->unread()->count()
+            'unreadNotificationsCount' => fn (): int => $user !== null && $this->hasNotificationsTable()
+                ? Notification::cachedUnreadCountFor($user->getKey())
                 : 0,
-            'app' => [
+            'app' => Inertia::once(fn (): array => [
                 'name' => config('app.name'),
                 'timezone' => config('app.timezone'),
                 'locale' => config('app.locale'),
-            ],
+            ]),
+        ];
+    }
+
+    /**
+     * Payload pengguna terautentikasi untuk shared prop `auth.user`.
+     *
+     * Relasi Spatie dimuat sekaligus (eager) agar `roleNames()` dan
+     * `permissionNames()` tidak memicu query berantai per peran.
+     *
+     * @return array<string, mixed>
+     */
+    private function authUserPayload(User $user): array
+    {
+        $user->loadMissing(['roles.permissions', 'permissions']);
+
+        return [
+            'id' => $user->id,
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => $user->phone,
+            'nim_nip' => $user->nim_nip,
+            'avatar_path' => $user->avatar_path,
+            'avatar_url' => $user->avatarUrl(),
+            'email_verified_at' => $user->email_verified_at,
+            'roles' => $user->roleNames(),
+            'permissions' => $user->permissionNames(),
         ];
     }
 

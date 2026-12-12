@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -216,14 +217,23 @@ class Pertemuan10Controller extends Controller
     }
 
     /**
-     * Menyimpan preferensi tema tampilan ke cookie (httponly, samesite) via PRG.
+     * Menyimpan preferensi tema tampilan ke cookie (httponly, samesite) via JSON atau PRG.
      */
-    public function simpanPreferensi(Request $request): RedirectResponse
+    public function simpanPreferensi(Request $request): RedirectResponse|JsonResponse
     {
         mulaiSessionNative();
-        $post = $_POST !== [] ? $_POST : $request->post();
+        $post = $this->ambilPayloadPost($request);
+        $expectsJson = $request->expectsJson();
+        $csrfToken = is_string($post['csrf_token_p10'] ?? null) ? $post['csrf_token_p10'] : null;
 
-        if (! validasiTokenCsrf($post['csrf_token_p10'] ?? null)) {
+        if (! validasiTokenCsrf($csrfToken)) {
+            if ($expectsJson) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Token CSRF tidak valid.',
+                ], 419);
+            }
+
             setFlashPertemuan10('galat', 'Token CSRF tidak valid.');
 
             return redirect()->route('pertemuan10.katalog');
@@ -232,9 +242,26 @@ class Pertemuan10Controller extends Controller
         $tema = trim((string) ($post['tema'] ?? ''));
 
         if (! simpanTemaCookie($tema)) {
+            if ($expectsJson) {
+                return response()->json([
+                    'ok' => false,
+                    'message' => 'Pilihan tema tidak valid.',
+                ], 422);
+            }
+
             setFlashPertemuan10('galat', 'Pilihan tema tidak valid.');
 
             return redirect()->route('pertemuan10.katalog');
+        }
+
+        $temaCookie = cookie('p10_tema', $tema, 60 * 24 * 30, '/', null, false, true, false, 'lax');
+
+        if ($expectsJson) {
+            return response()->json([
+                'ok' => true,
+                'tema' => $tema,
+                'csrf_token_p10' => buatTokenCsrf(),
+            ], 200)->withCookie($temaCookie);
         }
 
         setFlashPertemuan10('sukses', 'Preferensi tema diubah menjadi mode '.$tema.' (tersimpan di cookie).');
@@ -245,7 +272,25 @@ class Pertemuan10Controller extends Controller
 
         return redirect()
             ->to($tujuan)
-            ->withCookie(cookie('p10_tema', $tema, 60 * 24 * 30, '/', null, false, true, false, 'lax'));
+            ->withCookie($temaCookie);
+    }
+
+    /**
+     * Mengambil payload POST dari $_POST native, body JSON, atau form request Laravel.
+     *
+     * @return array<string, mixed>
+     */
+    private function ambilPayloadPost(Request $request): array
+    {
+        if ($_POST !== []) {
+            return $_POST;
+        }
+
+        if ($request->isJson()) {
+            return $request->json()->all();
+        }
+
+        return $request->post();
     }
 
     /**

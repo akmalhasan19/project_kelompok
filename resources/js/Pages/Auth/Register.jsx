@@ -1,7 +1,7 @@
 import InputError from '@/Components/InputError';
 import { useFocusFirstError } from '@/Hooks/useFocus';
 import { renderGuestLayout } from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 const STUDENT_EMAIL_DOMAIN = '@students.untidar.ac.id';
@@ -36,6 +36,7 @@ export default function Register() {
         }
 
         post(route('register'), {
+            onSuccess: () => router.flushAll(),
             onFinish: () => reset('password', 'password_confirmation'),
         });
     };
