@@ -6,6 +6,7 @@ use App\Models\Canteen;
 use App\Models\CanteenTable;
 use App\Models\TimeSlot;
 use App\Services\Availability\AvailabilityService;
+use App\Services\CanteenBlackoutService;
 use App\Services\CatalogCacheService;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class CanteenPublicController extends Controller
     /**
      * Detail kantin: meja, slot, dan aturan kantin.
      */
-    public function show(Request $request, int $canteen, AvailabilityService $availability): Response
+    public function show(Request $request, int $canteen, AvailabilityService $availability, CanteenBlackoutService $canteenBlackoutService): Response
     {
         $model = Canteen::query()
             ->active()
@@ -71,6 +72,7 @@ class CanteenPublicController extends Controller
                     ->all(),
                 'total_seats' => $model->tables->sum('seat_count'),
                 'max_seats' => $model->tables->max('seat_count'),
+                'upcoming_blackouts' => $canteenBlackoutService->upcomingPublicForCanteen($model),
             ],
             'initialDate' => $today,
             'initialParticipants' => 2,

@@ -278,7 +278,7 @@ export default function PrintPass({ pass }) {
                             CampusSpace Universitas Tidar dan sah sebagai bukti
                             persetujuan peminjaman ruangan. Keabsahan dokumen
                             dapat diverifikasi dengan memindai QR Code di atas
-                            atau membuka tautan detail reservasi:{' '}
+                            atau membuka tautan verifikasi resmi:{' '}
                             <span className="font-mono break-all">
                                 {pass.verification_url}
                             </span>

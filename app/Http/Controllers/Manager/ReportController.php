@@ -119,6 +119,7 @@ class ReportController extends Controller
             facilityId: $effectiveFacilityId,
             status: $input->status,
             resourceType: $input->resourceType,
+            canteenId: null,
         );
     }
 }

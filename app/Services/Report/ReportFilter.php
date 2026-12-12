@@ -23,6 +23,7 @@ readonly class ReportFilter
         public ?int $facilityId = null,
         public ?string $status = null,
         public ?string $resourceType = null,
+        public ?int $canteenId = null,
     ) {}
 
     /**
@@ -67,12 +68,17 @@ readonly class ReportFilter
             ? (string) $validated['resource_type']
             : null;
 
+        $canteenId = isset($validated['canteen_id']) && $validated['canteen_id'] !== ''
+            ? (int) $validated['canteen_id']
+            : null;
+
         return new self(
             from: $from,
             to: $to,
             facilityId: $facilityId,
             status: $status,
             resourceType: $resourceType,
+            canteenId: $canteenId,
         );
     }
 
@@ -103,6 +109,12 @@ readonly class ReportFilter
 
         if ($this->facilityId !== null) {
             $query->where('reservations.facility_id', $this->facilityId);
+        }
+
+        if ($this->canteenId !== null) {
+            $query->whereHas('canteenTable', function (Builder $tableQuery): void {
+                $tableQuery->where('canteen_id', $this->canteenId);
+            });
         }
 
         if ($this->resourceType === 'facility') {
@@ -154,6 +166,7 @@ readonly class ReportFilter
             'facility_id' => $this->facilityId,
             'status' => $this->status,
             'resource_type' => $this->resourceType,
+            'canteen_id' => $this->canteenId,
         ];
     }
 }

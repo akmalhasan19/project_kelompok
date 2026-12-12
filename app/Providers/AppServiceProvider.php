@@ -66,6 +66,10 @@ class AppServiceProvider extends ServiceProvider
             (int) config('booking.rate_limits.canteen_verify', 60),
         )->by($request->user()?->getKey() ?: $request->ip()));
 
+        RateLimiter::for('room-pass-verify', fn (Request $request) => Limit::perMinute(
+            (int) config('booking.rate_limits.room_pass_verify', 60),
+        )->by($request->ip()));
+
         Event::subscribe(ReservationNotificationListener::class);
 
         $this->registerCatalogCacheInvalidation();

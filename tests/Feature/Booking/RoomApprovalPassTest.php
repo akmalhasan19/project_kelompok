@@ -70,7 +70,9 @@ test('the owner can print the room approval pass of an approved reservation', fu
             ->where('pass.contact_phone', '081377788899')
             ->where('pass.approved_by_name', 'Pengelola Gedung')
             ->where('pass.approved_at_local', '01 Dec 2026, 08:00 WIB')
-            ->where('pass.verification_url', route('bookings.show', $reservation->id))
+            ->where('pass.verification_url', fn ($url) => is_string($url)
+                && str_contains($url, '/verify/room-pass/'.$reservation->id)
+                && str_contains($url, 'signature='))
             ->where('pass.printed_at_local', '01 Dec 2026, 08:00 WIB')
             ->etc());
 });

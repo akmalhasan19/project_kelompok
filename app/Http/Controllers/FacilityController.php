@@ -7,6 +7,7 @@ use App\Models\Facility;
 use App\Models\FacilityImage;
 use App\Models\OperatingHour;
 use App\Services\Availability\AvailabilityService;
+use App\Services\BlackoutDateService;
 use App\Services\CatalogCacheService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -133,7 +134,7 @@ class FacilityController extends Controller
     /**
      * Detail fasilitas untuk guest.
      */
-    public function show(int $facility): Response
+    public function show(int $facility, BlackoutDateService $blackoutService): Response
     {
         $timezone = (string) config('app.timezone');
 
@@ -166,6 +167,7 @@ class FacilityController extends Controller
                     ->values()
                     ->all(),
                 'hours' => $hours,
+                'upcoming_blackouts' => $blackoutService->upcomingPublicForFacility($model),
             ],
         ]);
     }

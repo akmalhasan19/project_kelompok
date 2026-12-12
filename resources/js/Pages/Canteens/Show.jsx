@@ -1,3 +1,4 @@
+import UpcomingBlackoutsBanner from '@/Components/Blackout/UpcomingBlackoutsBanner';
 import TablePicker from '@/Components/Booking/TablePicker';
 import useAvailability from '@/Hooks/useAvailability';
 import { renderAppLayout } from '@/Layouts/AppLayout';
@@ -227,6 +228,11 @@ export default function CanteenShow({
                     </Link>
                 )}
             </div>
+
+            <UpcomingBlackoutsBanner
+                blackouts={canteen.upcoming_blackouts}
+                resourceLabel="kantin"
+            />
 
             {/* Slot Waktu Preview Strip */}
             <section className="mb-6 rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_rgba(15,23,42,0.04)] sm:p-5">

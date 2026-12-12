@@ -27,6 +27,7 @@ return [
         'check_in' => (int) env('CHECK_IN_RATE_LIMIT', 15),
         'canteen_verify' => (int) env('CANTEEN_VERIFY_RATE_LIMIT', 60),
         'facility_search' => (int) env('FACILITY_SEARCH_RATE_LIMIT', 30),
+        'room_pass_verify' => (int) env('ROOM_PASS_VERIFY_RATE_LIMIT', 60),
     ],
 
     /*

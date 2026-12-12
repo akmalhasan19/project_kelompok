@@ -192,6 +192,60 @@ class ReportService
     }
 
     /**
+     * Utilisasi kantin teragregasi berdasarkan filter aktif.
+     *
+     * @return array<int, array{
+     *     canteen_id: int,
+     *     canteen_code: string,
+     *     canteen_name: string,
+     *     location: string,
+     *     total_reservations: int,
+     *     confirmed_reservations: int,
+     *     no_show_reservations: int,
+     *     total_participants: int
+     * }>
+     */
+    public function getCanteenUtilization(ReportFilter $filter, int $limit = 10): array
+    {
+        $rows = $filter->applyToQuery(Reservation::query())
+            ->whereNotNull('reservations.canteen_table_id')
+            ->join('canteen_tables', 'canteen_tables.id', '=', 'reservations.canteen_table_id')
+            ->join('canteens', 'canteens.id', '=', 'canteen_tables.canteen_id')
+            ->selectRaw('canteens.id as canteen_id')
+            ->selectRaw('canteens.code as canteen_code')
+            ->selectRaw('canteens.name as canteen_name')
+            ->selectRaw('canteens.location as canteen_location')
+            ->selectRaw('COUNT(reservations.id) as total_reservations')
+            ->selectRaw(
+                'SUM(CASE WHEN reservations.status IN (?, ?, ?) THEN 1 ELSE 0 END) as confirmed_reservations',
+                [
+                    ReservationStatus::Approved->value,
+                    ReservationStatus::CheckedIn->value,
+                    ReservationStatus::Completed->value,
+                ],
+            )
+            ->selectRaw('SUM(CASE WHEN reservations.status = ? THEN 1 ELSE 0 END) as no_show_reservations', [ReservationStatus::NoShow->value])
+            ->selectRaw('SUM(reservations.participant_count) as total_participants')
+            ->groupBy('canteens.id', 'canteens.code', 'canteens.name', 'canteens.location')
+            ->orderByDesc('total_reservations')
+            ->orderBy('canteens.name')
+            ->limit($limit)
+            ->toBase()
+            ->get();
+
+        return $rows->map(fn (object $row): array => [
+            'canteen_id' => (int) $row->canteen_id,
+            'canteen_code' => (string) $row->canteen_code,
+            'canteen_name' => (string) $row->canteen_name,
+            'location' => (string) ($row->canteen_location ?? '—'),
+            'total_reservations' => (int) $row->total_reservations,
+            'confirmed_reservations' => (int) $row->confirmed_reservations,
+            'no_show_reservations' => (int) $row->no_show_reservations,
+            'total_participants' => (int) $row->total_participants,
+        ])->all();
+    }
+
+    /**
      * Rincian reservasi terpaginasi dengan eager loading minimum (tanpa N+1).
      *
      * @return LengthAwarePaginator<int, array{

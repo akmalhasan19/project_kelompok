@@ -10,6 +10,7 @@ use App\Models\Reservation;
 use App\Models\User;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -257,6 +258,71 @@ class BlackoutDateService
             ->where('starts_at', '<', $endsUtc)
             ->where('ends_at', '>', $startsUtc)
             ->get();
+    }
+
+    /**
+     * Blackout fasilitas yang sedang berlangsung dan mendatang untuk halaman publik.
+     *
+     * Jendela waktu memakai instan UTC dari kolom mentah (cast `datetime`
+     * membaca nilai UTC sebagai waktu lokal), lalu label diformat dalam WIB.
+     * Payload publik sengaja tidak menyertakan `created_by` / data staf internal.
+     *
+     * @return array<int, array{id: int, title: string, reason: string|null, date_range_label: string, is_ongoing: bool}>
+     */
+    public function upcomingPublicForFacility(Facility $facility, int $days = 30, int $limit = 5, ?CarbonInterface $now = null): array
+    {
+        $timezone = (string) config('app.timezone', 'Asia/Jakarta');
+        $nowUtc = $now !== null
+            ? CarbonImmutable::instance($now)->utc()
+            : CarbonImmutable::now('UTC');
+        $horizonUtc = $nowUtc->addDays($days);
+
+        $blackouts = $facility->blackouts()
+            ->where('ends_at', '>=', $nowUtc->toDateTimeString())
+            ->where('starts_at', '<=', $horizonUtc->toDateTimeString())
+            ->orderBy('starts_at')
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+
+        $rows = [];
+
+        foreach ($blackouts as $blackout) {
+            $startsUtc = $this->blackoutBoundaryUtc($blackout, 'starts_at');
+            $endsUtc = $this->blackoutBoundaryUtc($blackout, 'ends_at');
+
+            if ($startsUtc === null || $endsUtc === null) {
+                continue;
+            }
+
+            $rows[] = [
+                'id' => (int) $blackout->getKey(),
+                'title' => (string) $blackout->title,
+                'reason' => $blackout->reason !== null ? (string) $blackout->reason : null,
+                'date_range_label' => $this->publicDateRangeLabel($startsUtc, $endsUtc, $timezone),
+                'is_ongoing' => $startsUtc->lessThanOrEqualTo($nowUtc)
+                    && $endsUtc->greaterThanOrEqualTo($nowUtc),
+            ];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Label rentang blackout dalam WIB, ringkas bila mulai dan selesai di hari yang sama.
+     */
+    private function publicDateRangeLabel(CarbonImmutable $startsUtc, CarbonImmutable $endsUtc, string $timezone): string
+    {
+        $startsLocal = $startsUtc->setTimezone($timezone);
+        $endsLocal = $endsUtc->setTimezone($timezone);
+
+        if ($startsLocal->toDateString() === $endsLocal->toDateString()) {
+            return $startsLocal->locale('id')->translatedFormat('d M Y, H:i')
+                .' – '.$endsLocal->format('H:i').' WIB';
+        }
+
+        return $startsLocal->locale('id')->translatedFormat('d M Y, H:i')
+            .' – '.$endsLocal->locale('id')->translatedFormat('d M Y, H:i').' WIB';
     }
 
     /**

@@ -32,6 +32,7 @@ class ReportFilterRequest extends FormRequest
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
             'facility_id' => ['nullable', 'integer', 'exists:facilities,id'],
+            'canteen_id' => ['nullable', 'integer', 'exists:canteens,id'],
             'status' => ['nullable', 'string', Rule::in($statusValues)],
             'resource_type' => ['nullable', 'string', Rule::in(['facility', 'canteen'])],
         ];
@@ -47,6 +48,7 @@ class ReportFilterRequest extends FormRequest
             'to.date_format' => 'Format tanggal akhir harus YYYY-MM-DD.',
             'to.after_or_equal' => 'Tanggal akhir tidak boleh sebelum tanggal awal.',
             'facility_id.exists' => 'Fasilitas yang dipilih tidak ditemukan.',
+            'canteen_id.exists' => 'Kantin yang dipilih tidak ditemukan.',
             'status.in' => 'Status reservasi tidak valid.',
             'resource_type.in' => 'Tipe sumber daya tidak valid.',
         ];

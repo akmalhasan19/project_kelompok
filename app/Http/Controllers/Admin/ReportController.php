@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\ReservationStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ReportFilterRequest;
+use App\Models\Canteen;
 use App\Models\Facility;
 use App\Services\Report\ReportService;
 use App\Services\Report\ReservationCsvExport;
@@ -40,6 +41,16 @@ class ReportController extends Controller
             ->values()
             ->all();
 
+        $canteens = Canteen::query()
+            ->orderBy('name')
+            ->get(['id', 'code', 'name', 'location'])
+            ->map(fn (Canteen $canteen): array => [
+                'id' => $canteen->getKey(),
+                'label' => "{$canteen->name} ({$canteen->code})",
+            ])
+            ->values()
+            ->all();
+
         $statusOptions = array_map(
             static fn (ReservationStatus $status): array => [
                 'value' => $status->value,
@@ -57,8 +68,10 @@ class ReportController extends Controller
             'summary' => $this->reportService->getSummary($filter),
             'dailyTrend' => $this->reportService->getDailyTrend($filter),
             'facilityUtilization' => $this->reportService->getFacilityUtilization($filter, 10),
+            'canteenUtilization' => $this->reportService->getCanteenUtilization($filter, 10),
             'reservations' => $this->reportService->getPaginatedReservations($filter, 15),
             'facilities' => $facilities,
+            'canteens' => $canteens,
             'statusOptions' => array_values($statusOptions),
         ]);
     }

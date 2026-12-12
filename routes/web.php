@@ -28,6 +28,7 @@ use App\Http\Controllers\Manager\ReservationController as ManagerReservationCont
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pertemuan10Controller;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RoomPassVerificationController;
 use App\Services\CatalogCacheService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -68,6 +69,11 @@ Route::get('/canteens', [CanteenPublicController::class, 'index'])->name('cantee
 Route::get('/canteens/{canteen}', [CanteenPublicController::class, 'show'])
     ->whereNumber('canteen')
     ->name('canteens.show');
+
+Route::get('/verify/room-pass/{reservation}', [RoomPassVerificationController::class, 'show'])
+    ->whereNumber('reservation')
+    ->middleware(['signed', 'throttle:room-pass-verify'])
+    ->name('room-pass.verify');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');

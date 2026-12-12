@@ -1,3 +1,4 @@
+import UpcomingBlackoutsBanner from '@/Components/Blackout/UpcomingBlackoutsBanner';
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
 import useAvailability, { prefetchAvailability } from '@/Hooks/useAvailability';
@@ -667,6 +668,11 @@ export default function FacilityShow({ facility }) {
                     </div>
                 </div>
             </section>
+
+            <UpcomingBlackoutsBanner
+                blackouts={facility.upcoming_blackouts}
+                resourceLabel="ruangan"
+            />
 
             {/* Main 2-Column Workspace */}
             <form

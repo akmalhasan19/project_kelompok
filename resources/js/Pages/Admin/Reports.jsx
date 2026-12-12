@@ -12,8 +12,10 @@ export default function AdminReports({
     summary = {},
     dailyTrend = [],
     facilityUtilization = [],
+    canteenUtilization = [],
     reservations = { data: [], links: [], total: 0 },
     facilities = [],
+    canteens = [],
     statusOptions = [],
     exportRouteName = 'admin.reports.export',
     indexRouteName = 'admin.reports.index',
@@ -25,6 +27,7 @@ export default function AdminReports({
         from: filters.from ?? '',
         to: filters.to ?? '',
         facility_id: filters.facility_id ? String(filters.facility_id) : '',
+        canteen_id: filters.canteen_id ? String(filters.canteen_id) : '',
         status: filters.status ?? '',
         resource_type: filters.resource_type ?? '',
     });
@@ -34,6 +37,7 @@ export default function AdminReports({
         if (values.from) params.from = values.from;
         if (values.to) params.to = values.to;
         if (values.facility_id) params.facility_id = values.facility_id;
+        if (values.canteen_id) params.canteen_id = values.canteen_id;
         if (values.status) params.status = values.status;
         if (values.resource_type) params.resource_type = values.resource_type;
 
@@ -53,6 +57,7 @@ export default function AdminReports({
             from: '',
             to: '',
             facility_id: '',
+            canteen_id: '',
             status: '',
             resource_type: '',
         };
@@ -63,6 +68,16 @@ export default function AdminReports({
     const exportUrl = route(exportRouteName, buildQueryParams(filters));
     const hasFilterErrors = Object.keys(errors).length > 0;
     const rows = reservations.data ?? [];
+
+    const [utilizationTab, setUtilizationTab] = useState('facility');
+    const isAdminReports = indexRouteName === 'admin.reports.index';
+    const showUtilizationSwitcher = isAdminReports && !filters.resource_type;
+    const activeUtilization =
+        isAdminReports && filters.resource_type === 'canteen'
+            ? 'canteen'
+            : showUtilizationSwitcher
+              ? utilizationTab
+              : 'facility';
 
     return (
         <>
@@ -103,7 +118,11 @@ export default function AdminReports({
                 aria-label="Filter laporan reservasi"
                 className="mt-6 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm"
             >
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                <div
+                    className={`grid gap-4 sm:grid-cols-2 ${
+                        canteens.length > 0 ? 'lg:grid-cols-6' : 'lg:grid-cols-5'
+                    }`}
+                >
                     <div>
                         <label
                             htmlFor="filter-from"
@@ -168,13 +187,14 @@ export default function AdminReports({
                         <select
                             id="filter-facility"
                             value={form.facility_id}
+                            disabled={form.resource_type === 'canteen'}
                             onChange={(e) =>
                                 setForm((prev) => ({
                                     ...prev,
                                     facility_id: e.target.value,
                                 }))
                             }
-                            className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
+                            className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             <option value="">Semua fasilitas</option>
                             {facilities.map((facility) => (
@@ -184,6 +204,41 @@ export default function AdminReports({
                             ))}
                         </select>
                     </div>
+
+                    {canteens.length > 0 && (
+                        <div>
+                            <label
+                                htmlFor="filter-canteen"
+                                className="block text-xs font-semibold text-[#475569]"
+                            >
+                                Kantin
+                            </label>
+                            <select
+                                id="filter-canteen"
+                                value={form.canteen_id}
+                                disabled={form.resource_type === 'facility'}
+                                onChange={(e) =>
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        canteen_id: e.target.value,
+                                    }))
+                                }
+                                className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                <option value="">Semua kantin</option>
+                                {canteens.map((canteen) => (
+                                    <option key={canteen.id} value={canteen.id}>
+                                        {canteen.label}
+                                    </option>
+                                ))}
+                            </select>
+                            {errors.canteen_id && (
+                                <p className="mt-1 text-xs text-[#B91C1C]">
+                                    {errors.canteen_id}
+                                </p>
+                            )}
+                        </div>
+                    )}
 
                     <div>
                         <label
@@ -199,6 +254,14 @@ export default function AdminReports({
                                 setForm((prev) => ({
                                     ...prev,
                                     resource_type: e.target.value,
+                                    facility_id:
+                                        e.target.value === 'canteen'
+                                            ? ''
+                                            : prev.facility_id,
+                                    canteen_id:
+                                        e.target.value === 'facility'
+                                            ? ''
+                                            : prev.canteen_id,
                                 }))
                             }
                             className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8]/20"
@@ -324,11 +387,114 @@ export default function AdminReports({
                 />
 
                 <section className="min-w-0 rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
-                    <h2 className="text-base font-bold text-[#0F172A]">
-                        Utilisasi Fasilitas
-                    </h2>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-base font-bold text-[#0F172A]">
+                            {activeUtilization === 'canteen'
+                                ? 'Utilisasi Kantin'
+                                : 'Utilisasi Fasilitas'}
+                        </h2>
 
-                    {facilityUtilization.length === 0 ? (
+                        {showUtilizationSwitcher && (
+                            <div
+                                role="tablist"
+                                aria-label="Jenis utilisasi"
+                                className="flex gap-1 rounded-lg bg-slate-100 p-1"
+                            >
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={
+                                        utilizationTab === 'facility'
+                                    }
+                                    onClick={() =>
+                                        setUtilizationTab('facility')
+                                    }
+                                    className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+                                        utilizationTab === 'facility'
+                                            ? 'bg-white text-[#0F172A] shadow-sm'
+                                            : 'text-[#475569] hover:text-[#0F172A]'
+                                    }`}
+                                >
+                                    Ruangan
+                                </button>
+                                <button
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={
+                                        utilizationTab === 'canteen'
+                                    }
+                                    onClick={() =>
+                                        setUtilizationTab('canteen')
+                                    }
+                                    className={`rounded-md px-3 py-1 text-xs font-semibold transition ${
+                                        utilizationTab === 'canteen'
+                                            ? 'bg-white text-[#0F172A] shadow-sm'
+                                            : 'text-[#475569] hover:text-[#0F172A]'
+                                    }`}
+                                >
+                                    Kantin
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    {activeUtilization === 'canteen' ? (
+                        canteenUtilization.length === 0 ? (
+                            <p className="mt-4 text-sm text-[#475569]">
+                                Tidak ada reservasi kantin untuk filter ini.
+                            </p>
+                        ) : (
+                            <div className="mt-4 overflow-x-auto">
+                                <table className="min-w-full divide-y divide-[#E2E8F0] text-left text-xs">
+                                    <thead className="bg-slate-50 text-[#475569]">
+                                        <tr>
+                                            <th className="px-2.5 py-2 font-semibold">
+                                                Kantin
+                                            </th>
+                                            <th className="px-2.5 py-2 font-semibold">
+                                                Total
+                                            </th>
+                                            <th className="px-2.5 py-2 font-semibold">
+                                                Terkonfirmasi
+                                            </th>
+                                            <th className="px-2.5 py-2 font-semibold">
+                                                No-Show
+                                            </th>
+                                            <th className="px-2.5 py-2 font-semibold">
+                                                Peserta
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-[#E2E8F0]">
+                                        {canteenUtilization.map((item) => (
+                                            <tr key={item.canteen_id}>
+                                                <td className="px-2.5 py-2">
+                                                    <p className="font-semibold text-[#0F172A]">
+                                                        {item.canteen_name}
+                                                    </p>
+                                                    <p className="text-[11px] text-[#475569]">
+                                                        {item.location}
+                                                    </p>
+                                                </td>
+                                                <td className="px-2.5 py-2 font-semibold text-[#0F172A]">
+                                                    {item.total_reservations}
+                                                </td>
+                                                <td className="px-2.5 py-2 font-semibold text-[#0F766E]">
+                                                    {item.confirmed_reservations}
+                                                </td>
+                                                <td className="px-2.5 py-2 font-semibold text-[#B91C1C]">
+                                                    {item.no_show_reservations}
+                                                </td>
+                                                <td className="px-2.5 py-2 text-[#475569]">
+                                                    {item.total_participants}
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        )
+                    ) : facilityUtilization.length === 0 ? (
                         <p className="mt-4 text-sm text-[#475569]">
                             Tidak ada reservasi fasilitas ruangan untuk filter
                             ini.
