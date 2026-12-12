@@ -1,4 +1,7 @@
-export function HeadlineSwoosh({ className = '' }) {
+export function HeadlineSwoosh({ className = '', accent = 'blue' }) {
+    const primaryStroke = accent === 'teal' ? '#0F766E' : '#2563EB';
+    const secondaryStroke = accent === 'teal' ? '#2DD4BF' : '#60A5FA';
+
     return (
         <svg
             aria-hidden="true"
@@ -9,18 +12,195 @@ export function HeadlineSwoosh({ className = '' }) {
         >
             <path
                 d="M4 13.5C46 6.2 128 3.5 206 7.5"
-                stroke="#2563EB"
+                stroke={primaryStroke}
                 strokeWidth="4.2"
                 strokeLinecap="round"
             />
             <path
                 d="M12 15.5C60 10.2 132 8.2 198 11.2"
-                stroke="#60A5FA"
+                stroke={secondaryStroke}
                 strokeWidth="1.8"
                 strokeLinecap="round"
                 opacity="0.7"
             />
         </svg>
+    );
+}
+
+export function EditorialHeroBackdrop({
+    isDark = false,
+    accent = 'blue',
+    heroImage = '/images/landing/hero-campus.webp',
+    imagePosition = 'object-[80%_bottom]',
+}) {
+    const isTeal = accent === 'teal';
+    const idPrefix = isTeal ? 'heroTeal' : 'heroBlue';
+
+    return (
+        <>
+            {/* Right-side Architectural Photo with Diagonal Fade Mask */}
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-0 w-full"
+            >
+                <img
+                    src={heroImage}
+                    alt=""
+                    fetchPriority="high"
+                    decoding="async"
+                    className={`h-full w-full object-cover ${imagePosition} opacity-25 sm:opacity-35 lg:opacity-100`}
+                    style={{
+                        WebkitMaskImage:
+                            'linear-gradient(114deg, transparent 0%, transparent 33%, rgba(0,0,0,0.38) 44%, rgba(0,0,0,0.92) 55%, #000000 66%)',
+                        maskImage:
+                            'linear-gradient(114deg, transparent 0%, transparent 33%, rgba(0,0,0,0.38) 44%, rgba(0,0,0,0.92) 55%, #000000 66%)',
+                    }}
+                />
+
+                {/* Soft top readability scrim for nav pills */}
+                <div
+                    className="absolute inset-x-0 top-0 h-28"
+                    style={{
+                        background: isDark
+                            ? 'linear-gradient(180deg, rgba(11,18,32,0.68) 0%, rgba(11,18,32,0.24) 60%, rgba(11,18,32,0) 100%)'
+                            : isTeal
+                              ? 'linear-gradient(180deg, rgba(15,23,42,0.42) 0%, rgba(15,118,110,0.16) 58%, rgba(15,118,110,0) 100%)'
+                              : 'linear-gradient(180deg, rgba(15,23,42,0.34) 0%, rgba(30,58,138,0.14) 58%, rgba(30,58,138,0) 100%)',
+                    }}
+                />
+            </div>
+
+            {/* Translucent Diagonal Architectural Frosted Planes (Left/Center) */}
+            <svg
+                aria-hidden="true"
+                viewBox="0 0 1440 640"
+                fill="none"
+                preserveAspectRatio="none"
+                className="pointer-events-none absolute inset-0 z-[1] h-full w-full"
+            >
+                <defs>
+                    <linearGradient
+                        id={`${idPrefix}DiagonalLeft`}
+                        x1="0"
+                        y1="0"
+                        x2="780"
+                        y2="640"
+                        gradientUnits="userSpaceOnUse"
+                    >
+                        <stop
+                            offset="0%"
+                            stopColor={
+                                isDark
+                                    ? '#0F172A'
+                                    : isTeal
+                                      ? '#E6FBF6'
+                                      : '#EAF1FF'
+                            }
+                            stopOpacity={isDark ? '0.96' : '0.95'}
+                        />
+                        <stop
+                            offset="62%"
+                            stopColor={
+                                isDark
+                                    ? '#0F172A'
+                                    : isTeal
+                                      ? '#F5FFFD'
+                                      : '#F8FAFF'
+                            }
+                            stopOpacity={isDark ? '0.90' : '0.90'}
+                        />
+                        <stop
+                            offset="100%"
+                            stopColor={isDark ? '#111827' : '#FFF8EE'}
+                            stopOpacity={isDark ? '0.82' : '0.88'}
+                        />
+                    </linearGradient>
+                    <linearGradient
+                        id={`${idPrefix}BeamAccent`}
+                        x1="360"
+                        y1="0"
+                        x2="180"
+                        y2="640"
+                        gradientUnits="userSpaceOnUse"
+                    >
+                        <stop
+                            offset="0%"
+                            stopColor={
+                                isDark
+                                    ? isTeal
+                                        ? '#115E59'
+                                        : '#1E3A8A'
+                                    : isTeal
+                                      ? '#99F6E4'
+                                      : '#CFE0FF'
+                            }
+                            stopOpacity={isDark ? '0.32' : '0.45'}
+                        />
+                        <stop
+                            offset="100%"
+                            stopColor={
+                                isDark
+                                    ? isTeal
+                                        ? '#115E59'
+                                        : '#1E3A8A'
+                                    : isTeal
+                                      ? '#CCFBF1'
+                                      : '#E0ECFF'
+                            }
+                            stopOpacity="0"
+                        />
+                    </linearGradient>
+                    <linearGradient
+                        id={`${idPrefix}BeamFrost`}
+                        x1="700"
+                        y1="0"
+                        x2="420"
+                        y2="640"
+                        gradientUnits="userSpaceOnUse"
+                    >
+                        <stop
+                            offset="0%"
+                            stopColor={isDark ? '#1E293B' : '#FFFFFF'}
+                            stopOpacity={isDark ? '0.45' : '0.68'}
+                        />
+                        <stop
+                            offset="68%"
+                            stopColor={
+                                isDark
+                                    ? '#1E293B'
+                                    : isTeal
+                                      ? '#F5FFFD'
+                                      : '#F8FAFF'
+                            }
+                            stopOpacity={isDark ? '0.2' : '0.42'}
+                        />
+                        <stop
+                            offset="100%"
+                            stopColor={isDark ? '#1E293B' : '#FFFFFF'}
+                            stopOpacity="0"
+                        />
+                    </linearGradient>
+                </defs>
+
+                {/* Primary luminous left backdrop polygon */}
+                <polygon
+                    points="0,0 595,0 325,640 0,640"
+                    fill={`url(#${idPrefix}DiagonalLeft)`}
+                />
+
+                {/* Soft diagonal tinted glass stripe */}
+                <polygon
+                    points="450,0 570,0 300,640 180,640"
+                    fill={`url(#${idPrefix}BeamAccent)`}
+                />
+
+                {/* Wide translucent white crystalline wedge overlapping sky */}
+                <polygon
+                    points="560,0 1005,0 645,640 285,640"
+                    fill={`url(#${idPrefix}BeamFrost)`}
+                />
+            </svg>
+        </>
     );
 }
 
@@ -41,9 +221,19 @@ export function HeroWaveMask({ isDark = false }) {
     );
 }
 
-export function BottomEditorialBackdrop({ isDark = false }) {
-    const strokeColor = isDark ? '#334155' : '#C3D7FA';
-    const softFill = isDark ? '#1E293B' : '#EBF2FF';
+export function BottomEditorialBackdrop({ isDark = false, accent = 'blue' }) {
+    const isTeal = accent === 'teal';
+    const strokeColor = isDark
+        ? '#334155'
+        : isTeal
+          ? '#99E6DC'
+          : '#C3D7FA';
+    const softFill = isDark
+        ? '#1E293B'
+        : isTeal
+          ? '#E6FAF6'
+          : '#EBF2FF';
+    const idPrefix = isTeal ? 'csTeal' : 'csBlue';
 
     return (
         <>
@@ -56,7 +246,7 @@ export function BottomEditorialBackdrop({ isDark = false }) {
             >
                 <defs>
                     <linearGradient
-                        id="csLeftBlob"
+                        id={`${idPrefix}LeftBlob`}
                         x1="0"
                         y1="0"
                         x2="240"
@@ -65,19 +255,35 @@ export function BottomEditorialBackdrop({ isDark = false }) {
                     >
                         <stop
                             offset="0%"
-                            stopColor={isDark ? '#1E3A8A' : '#B9D2FE'}
+                            stopColor={
+                                isDark
+                                    ? isTeal
+                                        ? '#115E59'
+                                        : '#1E3A8A'
+                                    : isTeal
+                                      ? '#99F6E4'
+                                      : '#B9D2FE'
+                            }
                             stopOpacity={isDark ? '0.45' : '0.85'}
                         />
                         <stop
                             offset="100%"
-                            stopColor={isDark ? '#1D4ED8' : '#8FB6FC'}
+                            stopColor={
+                                isDark
+                                    ? isTeal
+                                        ? '#0F766E'
+                                        : '#1D4ED8'
+                                    : isTeal
+                                      ? '#5EEAD4'
+                                      : '#8FB6FC'
+                            }
                             stopOpacity={isDark ? '0.25' : '0.65'}
                         />
                     </linearGradient>
                 </defs>
                 <path
                     d="M-10,30 C35,28 56,64 76,102 C95,138 122,126 150,140 C176,153 166,184 148,205 L-10,205 Z"
-                    fill="url(#csLeftBlob)"
+                    fill={`url(#${idPrefix}LeftBlob)`}
                 />
             </svg>
 
@@ -90,7 +296,7 @@ export function BottomEditorialBackdrop({ isDark = false }) {
             >
                 <defs>
                     <linearGradient
-                        id="csSkylineFade"
+                        id={`${idPrefix}SkylineFade`}
                         x1="0"
                         y1="0"
                         x2="740"
@@ -101,17 +307,17 @@ export function BottomEditorialBackdrop({ isDark = false }) {
                         <stop offset="22%" stopColor="white" stopOpacity="0.85" />
                         <stop offset="100%" stopColor="white" stopOpacity="1" />
                     </linearGradient>
-                    <mask id="csSkylineMask">
+                    <mask id={`${idPrefix}SkylineMask`}>
                         <rect
                             x="0"
                             y="0"
                             width="740"
                             height="165"
-                            fill="url(#csSkylineFade)"
+                            fill={`url(#${idPrefix}SkylineFade)`}
                         />
                     </mask>
                     <linearGradient
-                        id="csRightBlob"
+                        id={`${idPrefix}RightBlob`}
                         x1="660"
                         y1="10"
                         x2="740"
@@ -120,12 +326,28 @@ export function BottomEditorialBackdrop({ isDark = false }) {
                     >
                         <stop
                             offset="0%"
-                            stopColor={isDark ? '#1E3A8A' : '#DBEAFE'}
+                            stopColor={
+                                isDark
+                                    ? isTeal
+                                        ? '#115E59'
+                                        : '#1E3A8A'
+                                    : isTeal
+                                      ? '#CCFBF1'
+                                      : '#DBEAFE'
+                            }
                             stopOpacity={isDark ? '0.45' : '0.9'}
                         />
                         <stop
                             offset="100%"
-                            stopColor={isDark ? '#1D4ED8' : '#BFDBFE'}
+                            stopColor={
+                                isDark
+                                    ? isTeal
+                                        ? '#0F766E'
+                                        : '#1D4ED8'
+                                    : isTeal
+                                      ? '#99F6E4'
+                                      : '#BFDBFE'
+                            }
                             stopOpacity={isDark ? '0.3' : '0.75'}
                         />
                     </linearGradient>
@@ -134,10 +356,10 @@ export function BottomEditorialBackdrop({ isDark = false }) {
                 {/* Soft right-edge vertical wave cloud */}
                 <path
                     d="M740,18 C710,24 686,52 690,82 C694,108 666,118 656,144 C650,158 652,165 652,165 L740,165 Z"
-                    fill="url(#csRightBlob)"
+                    fill={`url(#${idPrefix}RightBlob)`}
                 />
 
-                <g mask="url(#csSkylineMask)">
+                <g mask={`url(#${idPrefix}SkylineMask)`}>
                     {/* Soft horizon hills */}
                     <path
                         d="M35,165 C100,148 165,152 240,165 Z"

@@ -7,135 +7,21 @@ import {
 } from '@/Components/Landing/LandingIllustrations';
 import { MobileBottomNav, MobileDrawer } from '@/Components/ResponsiveNav';
 import Toast from '@/Components/UI/Toast';
+import useEditorialTheme from '@/Hooks/useEditorialTheme';
 import {
     BACKOFFICE_SWR,
     CATALOG_SWR,
     USER_SWR,
 } from '@/lib/navigationCache';
+import {
+    formatAmenitySummary,
+    formatShortDate,
+    getInitials,
+    resolveCategoryVariant,
+    resolveFacilityPhoto,
+} from '@/lib/spaceMedia';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-
-const SHORT_DATE_FORMATTER = new Intl.DateTimeFormat('id-ID', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-});
-
-function formatShortDate(isoDate) {
-    if (!isoDate) {
-        return 'Pilih tanggal';
-    }
-    const parts = isoDate.split('-').map(Number);
-    if (parts.length !== 3 || parts.some(Number.isNaN)) {
-        return isoDate;
-    }
-    const date = new Date(parts[0], parts[1] - 1, parts[2]);
-    return SHORT_DATE_FORMATTER.format(date);
-}
-
-function getInitials(name = '') {
-    const parts = name.trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) {
-        return 'CS';
-    }
-    if (parts.length === 1) {
-        return parts[0].slice(0, 2).toUpperCase();
-    }
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
-function resolveFacilityPhoto(facility, fallbackVariant = 'classroom') {
-    const url = facility?.cover_url;
-    const isSeededGradientPlaceholder =
-        typeof url === 'string' &&
-        /\/storage\/facilities\/(untidar|demo)\//i.test(url);
-
-    if (url && !isSeededGradientPlaceholder) {
-        return url;
-    }
-
-    const slug = (facility?.type?.slug ?? '').toLowerCase();
-    const name = (facility?.name ?? '').toLowerCase();
-
-    if (
-        fallbackVariant === 'auditorium' ||
-        slug.includes('aula') ||
-        name.includes('auditorium') ||
-        name.includes('aula')
-    ) {
-        return '/images/landing/space-auditorium.webp';
-    }
-
-    if (
-        fallbackVariant === 'meeting' ||
-        slug.includes('seminar') ||
-        slug.includes('studio') ||
-        name.includes('rapat') ||
-        name.includes('senat') ||
-        name.includes('seminar')
-    ) {
-        return '/images/landing/space-meeting.webp';
-    }
-
-    return '/images/landing/space-classroom.webp';
-}
-
-function resolveCategoryVariant(facility) {
-    const slug = (facility?.type?.slug ?? '').toLowerCase();
-    const name = (facility?.name ?? '').toLowerCase();
-
-    if (
-        slug.includes('aula') ||
-        name.includes('auditorium') ||
-        name.includes('aula')
-    ) {
-        return 'auditorium';
-    }
-
-    if (
-        slug.includes('seminar') ||
-        name.includes('rapat') ||
-        name.includes('senat') ||
-        name.includes('seminar')
-    ) {
-        return 'meeting';
-    }
-
-    return 'classroom';
-}
-
-function formatAmenitySummary(facility) {
-    const parts = [];
-    if (facility?.capacity) {
-        parts.push(`Hingga ${facility.capacity} orang`);
-    }
-
-    const amenityLabels = (facility?.amenities ?? [])
-        .map((item) => {
-            const val = item?.value ?? '';
-            if (val === 'ac') {
-                return 'AC';
-            }
-            if (val === 'projector') {
-                return 'Proyektor';
-            }
-            if (val === 'wifi') {
-                return 'Wi-Fi';
-            }
-            if (val === 'sound_system') {
-                return 'Audio';
-            }
-            if (val === 'computer') {
-                return 'Komputer';
-            }
-            return item?.label ?? '';
-        })
-        .filter(Boolean);
-
-    parts.push(...amenityLabels.slice(0, 2));
-
-    return parts.join(' • ');
-}
 
 function buildPopularCards(facilities = [], canteens = []) {
     const usedIds = new Set();
@@ -302,7 +188,7 @@ export default function Home({
     const canApprove = isAdmin || roles.includes('Manager');
     const canVerifyCanteen = permissions.includes('canteen.verify');
 
-    const [isDark, setIsDark] = useState(false);
+    const { isDark, toggleTheme } = useEditorialTheme();
     const [browseOpen, setBrowseOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -887,7 +773,7 @@ export default function Home({
                         <div className="hidden items-center gap-3 md:flex">
                             <button
                                 type="button"
-                                onClick={() => setIsDark((prev) => !prev)}
+                                onClick={toggleTheme}
                                 aria-label={
                                     isDark
                                         ? 'Aktifkan mode terang'
@@ -1154,7 +1040,7 @@ export default function Home({
                         <div className="flex items-center gap-2 md:hidden">
                             <button
                                 type="button"
-                                onClick={() => setIsDark((prev) => !prev)}
+                                onClick={toggleTheme}
                                 aria-label="Ganti tema"
                                 className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${
                                     isDark
@@ -1242,28 +1128,9 @@ export default function Home({
                 {/* ========================================================== */}
                 <section className="relative z-20 mx-auto max-w-[1360px] px-4 pb-16 pt-3 sm:px-8 sm:pb-20 sm:pt-5 lg:px-12 lg:pb-20 lg:pt-5">
                     <div className="max-w-[770px]">
-                        {/* Eyebrow Pill */}
-                        <div
-                            className={`inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-xs font-medium shadow-[0_4px_18px_rgba(37,99,235,0.08)] backdrop-blur-sm ${
-                                isDark
-                                    ? 'border-slate-700/80 bg-slate-900/75 text-slate-200'
-                                    : 'border-[#DCE8FD] bg-white/90 text-[#334155]'
-                            }`}
-                        >
-                            <svg
-                                aria-hidden="true"
-                                className="h-3.5 w-3.5 text-[#3B82F6]"
-                                viewBox="0 0 24 24"
-                                fill="currentColor"
-                            >
-                                <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
-                            </svg>
-                            <span>Cari • Reservasi • Siap Pakai</span>
-                        </div>
-
                         {/* Hero Headline with Signature Blue Accented Word + Swoosh */}
                         <h1
-                            className={`mt-4 font-display text-[32px] font-extrabold leading-[1.08] tracking-[-0.032em] sm:text-[46px] lg:text-[54px] ${
+                            className={`font-display text-[32px] font-extrabold leading-[1.08] tracking-[-0.032em] sm:text-[46px] lg:text-[54px] ${
                                 isDark ? 'text-white' : 'text-[#0B1739]'
                             }`}
                         >
