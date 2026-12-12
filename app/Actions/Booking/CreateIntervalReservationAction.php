@@ -13,13 +13,16 @@ use App\Services\Availability\BookingRulesDto;
 use App\Services\Availability\RuleResolver;
 use App\Services\Availability\Strategies\IntervalBookingStrategy;
 use App\Services\Booking\BookingSchedule;
+use App\Services\Booking\ReservationAttachmentService;
 use App\Services\Booking\SlotClaimService;
 use App\Services\Booking\StateTransitionService;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Membuat reservasi ruangan berbasis interval dalam transaksi.
@@ -30,6 +33,7 @@ class CreateIntervalReservationAction
         private readonly RuleResolver $rules,
         private readonly IntervalBookingStrategy $strategy,
         private readonly StateTransitionService $transitions,
+        private readonly ReservationAttachmentService $attachments,
     ) {}
 
     /**
@@ -40,7 +44,8 @@ class CreateIntervalReservationAction
      *     participant_count: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
-     *     contact_phone?: string|null
+     *     contact_phone?: string|null,
+     *     attachment?: UploadedFile|null
      * }  $data
      */
     public function execute(User $user, Facility $facility, array $data): Reservation
@@ -72,7 +77,8 @@ class CreateIntervalReservationAction
      *     participant_count: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
-     *     contact_phone?: string|null
+     *     contact_phone?: string|null,
+     *     attachment?: UploadedFile|null
      * }  $data
      */
     private function createLocked(User $user, Facility $facility, array $data): Reservation
@@ -98,26 +104,47 @@ class CreateIntervalReservationAction
             $status = $rules->requiresApproval ? ReservationStatus::Pending : ReservationStatus::Approved;
             $approved = $status === ReservationStatus::Approved;
 
-            /** @var Reservation $reservation */
-            $reservation = Reservation::query()->create([
-                'user_id' => $user->getKey(),
-                'facility_id' => $locked->getKey(),
-                'service_date' => $context->serviceDateString(),
-                'starts_at' => $context->startsAt,
-                'ends_at' => $context->endsAt,
-                'status' => $status,
-                'participant_count' => max(1, (int) $data['participant_count']),
-                'purpose' => $data['purpose'] ?? null,
-                'contact_name' => $data['contact_name'] ?? null,
-                'contact_phone' => $data['contact_phone'] ?? null,
-                'buffer_before_minutes' => $rules->bufferMinutes,
-                'buffer_after_minutes' => $rules->bufferMinutes,
-                'approved_at' => $approved ? now() : null,
-                'approved_by' => $approved ? $user->getKey() : null,
-                'expires_at' => $approved ? null : now()->addHours(24),
-            ]);
+            $uploadedFile = $data['attachment'] ?? null;
+            $storedAttachment = $uploadedFile instanceof UploadedFile
+                ? $this->attachments->storeUploadedFile($uploadedFile)
+                : null;
 
-            $this->transitions->recordCreation($reservation, $user, ['resource_type' => 'interval']);
+            try {
+                /** @var Reservation $reservation */
+                $reservation = Reservation::query()->create([
+                    'user_id' => $user->getKey(),
+                    'facility_id' => $locked->getKey(),
+                    'service_date' => $context->serviceDateString(),
+                    'starts_at' => $context->startsAt,
+                    'ends_at' => $context->endsAt,
+                    'status' => $status,
+                    'participant_count' => max(1, (int) $data['participant_count']),
+                    'purpose' => $data['purpose'] ?? null,
+                    'contact_name' => $data['contact_name'] ?? null,
+                    'contact_phone' => $data['contact_phone'] ?? null,
+                    'attachment_path' => $storedAttachment['attachment_path'] ?? null,
+                    'attachment_original_name' => $storedAttachment['attachment_original_name'] ?? null,
+                    'attachment_mime_type' => $storedAttachment['attachment_mime_type'] ?? null,
+                    'attachment_size' => $storedAttachment['attachment_size'] ?? null,
+                    'buffer_before_minutes' => $rules->bufferMinutes,
+                    'buffer_after_minutes' => $rules->bufferMinutes,
+                    'approved_at' => $approved ? now() : null,
+                    'approved_by' => $approved ? $user->getKey() : null,
+                    'expires_at' => $approved ? null : now()->addHours(24),
+                ]);
+
+                $this->transitions->recordCreation($reservation, $user, [
+                    'resource_type' => 'interval',
+                    'has_attachment' => $storedAttachment !== null,
+                    'attachment_name' => $storedAttachment['attachment_original_name'] ?? null,
+                ]);
+            } catch (Throwable $exception) {
+                if ($storedAttachment !== null) {
+                    $this->attachments->deleteFile($storedAttachment['attachment_path']);
+                }
+
+                throw $exception;
+            }
 
             return $reservation;
         });
@@ -131,7 +158,8 @@ class CreateIntervalReservationAction
      *     participant_count: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
-     *     contact_phone?: string|null
+     *     contact_phone?: string|null,
+     *     attachment?: UploadedFile|null
      * }  $data
      */
     private function contextFor(

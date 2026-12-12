@@ -39,6 +39,7 @@ Route::get('/', function (CatalogCacheService $catalogCache) {
         'canRegister' => Route::has('register'),
         'facilities' => $catalogCache->featuredFacilities(),
         'types' => $catalogCache->activeFacilityTypes(),
+        'buildings' => $catalogCache->activeBuildings(),
         'canteens' => $catalogCache->activeCanteenCatalog(),
     ]);
 })->name('home');
@@ -112,6 +113,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/bookings/{reservation}/pass', [BookingController::class, 'pass'])
         ->whereNumber('reservation')
         ->name('bookings.pass');
+    Route::get('/bookings/{reservation}/attachment', [BookingController::class, 'attachment'])
+        ->middleware('throttle:60,1')
+        ->whereNumber('reservation')
+        ->name('bookings.attachment');
 
     Route::middleware('permission:canteen.verify')
         ->prefix('canteen/scanner')

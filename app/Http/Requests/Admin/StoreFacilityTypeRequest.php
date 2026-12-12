@@ -53,6 +53,7 @@ class StoreFacilityTypeRequest extends FormRequest
             'default_max_advance_days' => ['required', 'integer', 'min:1', 'max:365'],
             'default_weekly_quota' => ['required', 'integer', 'min:0', 'max:50'],
             'requires_approval' => ['required', 'boolean'],
+            'requires_attachment' => ['sometimes', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

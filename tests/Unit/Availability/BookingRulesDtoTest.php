@@ -23,3 +23,23 @@ test('the dto exposes the minimum participants for its capacity', function () {
     expect($rules->minParticipants())->toBe(6)
         ->and($rules->toArray()['min_participants'])->toBe(6);
 });
+
+test('requires attachment defaults to false when absent from the rules array', function () {
+    $rules = BookingRulesDto::fromArray(['capacity' => 20]);
+
+    expect($rules->requiresAttachment)->toBeFalse()
+        ->and($rules->toArray()['requires_attachment'])->toBeFalse();
+});
+
+test('requires attachment is read from the rules array and exposed in the payload', function () {
+    $rules = BookingRulesDto::fromArray(['capacity' => 20, 'requires_attachment' => true]);
+
+    expect($rules->requiresAttachment)->toBeTrue()
+        ->and($rules->toArray()['requires_attachment'])->toBeTrue();
+});
+
+test('requires attachment defaults to false for a directly constructed dto', function () {
+    $rules = new BookingRulesDto(0, 30, 240, 2, 14, 3, 20, true, 'Asia/Jakarta');
+
+    expect($rules->requiresAttachment)->toBeFalse();
+});

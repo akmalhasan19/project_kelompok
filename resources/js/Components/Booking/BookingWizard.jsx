@@ -1,3 +1,4 @@
+import AttachmentUploadField from '@/Components/Booking/AttachmentUploadField';
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
 import useAvailability, { prefetchAvailability } from '@/Hooks/useAvailability';
@@ -109,6 +110,7 @@ export default function BookingWizard({
         purpose: '',
         contact_name: defaultContact.name ?? '',
         contact_phone: defaultContact.phone ?? '',
+        attachment: null,
     });
 
     useFocusFirstError(errors);
@@ -190,6 +192,7 @@ export default function BookingWizard({
             'ends_at',
             'resource_id',
             'participant_count',
+            'attachment',
         );
     };
 
@@ -1140,6 +1143,21 @@ export default function BookingWizard({
                                     className="mt-1"
                                 />
                             </div>
+
+                            {/* Dokumen Pendukung */}
+                            <AttachmentUploadField
+                                file={data.attachment}
+                                required={Boolean(
+                                    selectedFacility?.rules
+                                        ?.requires_attachment,
+                                )}
+                                error={errors.attachment}
+                                disabled={processing}
+                                onChangeFile={(nextFile) => {
+                                    setData('attachment', nextFile);
+                                    clearErrors('attachment');
+                                }}
+                            />
                         </div>
 
                         {/* Approval Notice Box */}

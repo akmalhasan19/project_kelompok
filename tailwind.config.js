@@ -3,6 +3,7 @@ import forms from '@tailwindcss/forms';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+    darkMode: 'class',
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
@@ -14,6 +15,7 @@ export default {
         extend: {
             fontFamily: {
                 sans: [
+                    '"Plus Jakarta Sans"',
                     'system-ui',
                     '-apple-system',
                     'BlinkMacSystemFont',
@@ -21,6 +23,12 @@ export default {
                     'Roboto',
                     ...defaultTheme.fontFamily.sans,
                 ],
+                display: [
+                    '"Plus Jakarta Sans"',
+                    'system-ui',
+                    ...defaultTheme.fontFamily.sans,
+                ],
+                script: ['"Caveat"', 'cursive'],
             },
             colors: {
                 brand: {

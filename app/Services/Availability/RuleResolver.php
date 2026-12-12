@@ -50,6 +50,7 @@ class RuleResolver
                 capacity: BookingRulesDto::nonNegative($facility->capacity),
                 requiresApproval: $facility->requires_approval ?? (bool) $type->requires_approval,
                 timezone: (string) config('app.timezone'),
+                requiresAttachment: $facility->requires_attachment ?? (bool) $type->requires_attachment,
             );
         };
 
@@ -77,6 +78,7 @@ class RuleResolver
             capacity: BookingRulesDto::nonNegative($table->seat_count),
             requiresApproval: false,
             timezone: (string) config('app.timezone'),
+            requiresAttachment: false,
         );
     }
 }

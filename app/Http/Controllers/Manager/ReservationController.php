@@ -12,6 +12,7 @@ use App\Models\Facility;
 use App\Models\Reservation;
 use App\Models\ReservationStatusHistory;
 use App\Services\Booking\NoShowPolicyService;
+use App\Services\Booking\ReservationAttachmentService;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -29,7 +30,7 @@ class ReservationController extends Controller
 {
     private const LOCAL_TIMEZONE = 'Asia/Jakarta';
 
-    public function index(Request $request, NoShowPolicyService $noShowPolicy): Response
+    public function index(Request $request, NoShowPolicyService $noShowPolicy, ReservationAttachmentService $attachments): Response
     {
         $user = $request->user();
         $isAdmin = $user->hasRole('Admin');
@@ -114,6 +115,7 @@ class ReservationController extends Controller
             fn (Reservation $reservation): array => $this->queueItemPayload(
                 $reservation,
                 $recentCounts[(int) $reservation->user_id] ?? 0,
+                $attachments,
             ),
         );
 
@@ -203,7 +205,7 @@ class ReservationController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function queueItemPayload(Reservation $reservation, int $recentNoShowCount = 0): array
+    private function queueItemPayload(Reservation $reservation, int $recentNoShowCount, ReservationAttachmentService $attachments): array
     {
         $isRoom = $reservation->facility_id !== null;
         $startLocal = $reservation->starts_at?->setTimezone(self::LOCAL_TIMEZONE);
@@ -235,6 +237,7 @@ class ReservationController extends Controller
                 : '—',
             'participant_count' => $reservation->participant_count,
             'purpose' => $reservation->purpose,
+            'attachment' => $attachments->metadataPayload($reservation),
             'status' => $reservation->status->value,
             'status_label' => $reservation->status->label(),
             'expires_at_local' => $reservation->expires_at !== null

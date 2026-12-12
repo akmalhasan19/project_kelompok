@@ -325,6 +325,53 @@ export default function ReservationQueue({
                                             Tujuan: {item.purpose}
                                         </p>
                                     )}
+                                    {item.attachment && (
+                                        <p className="mt-1.5">
+                                            <a
+                                                href={
+                                                    item.attachment.preview_url
+                                                }
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-[#1D4ED8] transition hover:bg-blue-100"
+                                            >
+                                                <svg
+                                                    aria-hidden="true"
+                                                    className="h-3.5 w-3.5"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="2"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                >
+                                                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                                                    <rect
+                                                        x="8"
+                                                        y="2"
+                                                        width="8"
+                                                        height="4"
+                                                        rx="1"
+                                                    />
+                                                </svg>
+                                                <span>
+                                                    Lihat Lampiran (
+                                                    {item.attachment.is_pdf
+                                                        ? 'PDF'
+                                                        : item.attachment
+                                                              .mime_type ===
+                                                            'image/png'
+                                                          ? 'PNG'
+                                                          : 'JPG'}
+                                                    {item.attachment
+                                                        .size_label
+                                                        ? ` · ${item.attachment.size_label}`
+                                                        : ''}
+                                                    )
+                                                </span>
+                                            </a>
+                                        </p>
+                                    )}
                                 </div>
 
                                 <div className="flex flex-wrap items-center gap-2">

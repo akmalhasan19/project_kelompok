@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Facility;
+use App\Services\Availability\RuleResolver;
 use App\Services\Booking\BookingSchedule;
 use App\Services\Booking\ConsecutiveSlotResolver;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Throwable;
@@ -37,6 +40,13 @@ class CreateReservationRequest extends FormRequest
             'purpose' => ['nullable', 'string', 'max:255'],
             'contact_name' => ['nullable', 'string', 'max:120'],
             'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,30}$/'],
+            'attachment' => [
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'mimetypes:application/pdf,image/jpeg,image/png',
+                'max:'.((int) config('booking.attachment.max_kb', 5120)),
+            ],
         ];
     }
 
@@ -59,6 +69,10 @@ class CreateReservationRequest extends FormRequest
             'slot_count.min' => 'Durasi minimal 1 slot.',
             'slot_count.max' => 'Durasi maksimal '.ConsecutiveSlotResolver::MAX_SLOT_COUNT.' slot.',
             'contact_phone.regex' => 'Nomor kontak tidak valid.',
+            'attachment.file' => 'Lampiran harus berupa berkas.',
+            'attachment.mimes' => 'Format lampiran harus PDF, JPG, atau PNG.',
+            'attachment.mimetypes' => 'Format lampiran harus PDF, JPG, atau PNG.',
+            'attachment.max' => 'Ukuran lampiran maksimal '.((int) config('booking.attachment.max_kb', 5120)).' KB.',
         ];
     }
 
@@ -88,6 +102,35 @@ class CreateReservationRequest extends FormRequest
                 }
 
                 $this->validateIsoOrdering($validator);
+            },
+            function (Validator $validator): void {
+                $hasAttachment = $this->file('attachment') instanceof UploadedFile;
+
+                if ($this->input('resource_type') === 'table_slot') {
+                    if ($hasAttachment) {
+                        $validator->errors()->add('attachment', 'Lampiran dokumen pendukung hanya dapat diunggah untuk reservasi ruangan.');
+                    }
+
+                    return;
+                }
+
+                if ($this->input('resource_type') !== 'interval' || $hasAttachment) {
+                    return;
+                }
+
+                if ($validator->errors()->hasAny(['resource_type', 'resource_id'])) {
+                    return;
+                }
+
+                $facility = Facility::query()->find($this->input('resource_id'));
+
+                if ($facility === null) {
+                    return;
+                }
+
+                if (app(RuleResolver::class)->forFacility($facility)->requiresAttachment) {
+                    $validator->errors()->add('attachment', 'Lampiran dokumen pendukung (surat pengantar/proposal) wajib diunggah untuk ruangan ini.');
+                }
             },
         ];
     }

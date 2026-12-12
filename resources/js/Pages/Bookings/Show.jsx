@@ -479,7 +479,9 @@ export default function BookingShow({
                         </div>
 
                         {/* Kontak & Peserta */}
-                        <div className="flex items-start gap-4 pt-4">
+                        <div
+                            className={`flex items-start gap-4 ${reservation.attachment ? 'py-4' : 'pt-4'}`}
+                        >
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D4ED8]">
                                 <svg
                                     aria-hidden="true"
@@ -512,6 +514,106 @@ export default function BookingShow({
                                 </p>
                             </div>
                         </div>
+
+                        {/* Dokumen Pendukung */}
+                        {reservation.attachment && (
+                            <div className="flex items-start gap-4 pt-4">
+                                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-50 text-[#1D4ED8]">
+                                    <svg
+                                        aria-hidden="true"
+                                        className="h-5 w-5"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                                        <rect
+                                            x="8"
+                                            y="2"
+                                            width="8"
+                                            height="4"
+                                            rx="1"
+                                        />
+                                    </svg>
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-medium text-[#64748B]">
+                                        Dokumen Pendukung
+                                    </p>
+                                    <p
+                                        className="mt-0.5 truncate text-base font-bold text-[#0F172A]"
+                                        title={reservation.attachment.name}
+                                    >
+                                        {reservation.attachment.name}
+                                    </p>
+                                    <p className="mt-0.5 text-sm text-[#475569]">
+                                        {reservation.attachment.is_pdf
+                                            ? 'PDF'
+                                            : 'Gambar'}
+                                        {reservation.attachment.size_label
+                                            ? ` · ${reservation.attachment.size_label}`
+                                            : ''}
+                                    </p>
+                                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                                        <a
+                                            href={
+                                                reservation.attachment
+                                                    .preview_url
+                                            }
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D4ED8] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#1E40AF]"
+                                        >
+                                            <svg
+                                                aria-hidden="true"
+                                                className="h-3.5 w-3.5"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                            >
+                                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                                <circle cx="12" cy="12" r="3" />
+                                            </svg>
+                                            <span>Lihat</span>
+                                        </a>
+                                        <a
+                                            href={
+                                                reservation.attachment
+                                                    .download_url
+                                            }
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50"
+                                        >
+                                            <svg
+                                                aria-hidden="true"
+                                                className="h-3.5 w-3.5"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                            >
+                                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                                <polyline points="7 10 12 15 17 10" />
+                                                <line
+                                                    x1="12"
+                                                    y1="15"
+                                                    x2="12"
+                                                    y2="3"
+                                                />
+                                            </svg>
+                                            <span>Unduh</span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                     </div>
 
                     {/* Bottom Info / Status Banner */}

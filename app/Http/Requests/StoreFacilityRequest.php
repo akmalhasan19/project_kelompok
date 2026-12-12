@@ -86,6 +86,7 @@ class StoreFacilityRequest extends FormRequest
             'max_advance_days' => ['nullable', 'integer', 'min:1', 'max:365'],
             'weekly_quota' => ['nullable', 'integer', 'min:0', 'max:100'],
             'requires_approval' => ['nullable', 'boolean'],
+            'requires_attachment' => ['nullable', 'boolean'],
             'is_active' => ['sometimes', 'boolean'],
         ];
     }

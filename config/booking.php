@@ -56,4 +56,23 @@ return [
         'cooldown_days' => (int) env('NOSHOW_COOLDOWN_DAYS', 7),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Lampiran dokumen pendukung reservasi ruangan
+    |--------------------------------------------------------------------------
+    |
+    | Disk privat `attachments` (lihat config/filesystems.php; set
+    | RESERVATION_ATTACHMENT_DISK=s3 di produksi untuk memakai S3-compatible
+    | storage). Batas ukuran dalam kilobyte dan daftar MIME/ekstensi yang
+    | diizinkan untuk surat pengantar/proposal.
+    |
+    */
+
+    'attachment' => [
+        'disk' => 'attachments',
+        'max_kb' => (int) env('RESERVATION_ATTACHMENT_MAX_KB', 5120),
+        'allowed_mimes' => ['application/pdf', 'image/jpeg', 'image/png'],
+        'allowed_extensions' => ['pdf', 'jpg', 'jpeg', 'png'],
+    ],
+
 ];

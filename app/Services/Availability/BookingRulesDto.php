@@ -17,6 +17,7 @@ final class BookingRulesDto
         public readonly int $capacity,
         public readonly bool $requiresApproval,
         public readonly string $timezone,
+        public readonly bool $requiresAttachment = false,
     ) {}
 
     /**
@@ -36,6 +37,7 @@ final class BookingRulesDto
             capacity: self::nonNegative($rules['capacity'] ?? 0),
             requiresApproval: (bool) ($rules['requires_approval'] ?? true),
             timezone: (string) ($rules['timezone'] ?? config('app.timezone')),
+            requiresAttachment: (bool) ($rules['requires_attachment'] ?? false),
         );
     }
 
@@ -76,6 +78,7 @@ final class BookingRulesDto
             'capacity' => $this->capacity,
             'min_participants' => $this->minParticipants(),
             'requires_approval' => $this->requiresApproval,
+            'requires_attachment' => $this->requiresAttachment,
             'timezone' => $this->timezone,
         ];
     }

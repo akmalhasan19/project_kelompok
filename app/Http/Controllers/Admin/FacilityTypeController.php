@@ -62,6 +62,7 @@ class FacilityTypeController extends Controller
             ...$request->validated(),
             'booking_strategy' => FacilityType::STRATEGY_INTERVAL,
             'requires_approval' => $request->boolean('requires_approval'),
+            'requires_attachment' => $request->boolean('requires_attachment'),
             'is_active' => $request->boolean('is_active', true),
         ];
 
@@ -99,6 +100,10 @@ class FacilityTypeController extends Controller
 
         if (array_key_exists('requires_approval', $data)) {
             $data['requires_approval'] = $request->boolean('requires_approval');
+        }
+
+        if (array_key_exists('requires_attachment', $data)) {
+            $data['requires_attachment'] = $request->boolean('requires_attachment');
         }
 
         if (array_key_exists('is_active', $data)) {
@@ -155,6 +160,7 @@ class FacilityTypeController extends Controller
             'default_max_advance_days' => (int) $facilityType->default_max_advance_days,
             'default_weekly_quota' => (int) $facilityType->default_weekly_quota,
             'requires_approval' => (bool) $facilityType->requires_approval,
+            'requires_attachment' => (bool) $facilityType->requires_attachment,
             'is_active' => (bool) $facilityType->is_active,
             'facilities_count' => (int) $facilityType->getAttribute('facilities_count'),
         ];
@@ -178,6 +184,7 @@ class FacilityTypeController extends Controller
             'default_max_advance_days' => (int) $facilityType->default_max_advance_days,
             'default_weekly_quota' => (int) $facilityType->default_weekly_quota,
             'requires_approval' => (bool) $facilityType->requires_approval,
+            'requires_attachment' => (bool) $facilityType->requires_attachment,
             'is_active' => (bool) $facilityType->is_active,
         ];
     }
@@ -197,6 +204,7 @@ class FacilityTypeController extends Controller
             'default_max_advance_days' => 14,
             'default_weekly_quota' => 3,
             'requires_approval' => true,
+            'requires_attachment' => false,
             'is_active' => true,
         ];
     }

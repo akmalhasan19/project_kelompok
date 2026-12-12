@@ -76,6 +76,7 @@ test('canteen table rules are auto-approved and bounded by seats', function () {
     $rules = app(RuleResolver::class)->forCanteenTable($table);
 
     expect($rules->requiresApproval)->toBeFalse()
+        ->and($rules->requiresAttachment)->toBeFalse()
         ->and($rules->capacity)->toBe(4)
         ->and($rules->weeklyQuota)->toBe(0)
         ->and($rules->timezone)->toBe('Asia/Jakarta');
@@ -110,4 +111,60 @@ test('it derives the local service date from a datetime input', function () {
     expect($withOffset->serviceDateString())->toBe('2026-12-10')
         ->and($withUtc->serviceDateString())->toBe('2026-12-10')
         ->and($withOffset->atLocalTime('00:30')->utc()->format('Y-m-d H:i'))->toBe('2026-12-09 17:30');
+});
+
+test('requires_attachment falls back to the facility type default', function () {
+    $type = FacilityType::factory()->classroom()->requiresAttachment()->create();
+    $facility = Facility::factory()->create([
+        'facility_type_id' => $type->id,
+        'requires_attachment' => null,
+    ]);
+
+    $rules = app(RuleResolver::class)->forFacility($facility);
+
+    expect($rules->requiresAttachment)->toBeTrue()
+        ->and($facility->resolvedRules()['requires_attachment'])->toBeTrue();
+});
+
+test('requires_attachment defaults to false when the type does not require it', function () {
+    $type = FacilityType::factory()->classroom()->create([
+        'requires_attachment' => false,
+    ]);
+    $facility = Facility::factory()->create([
+        'facility_type_id' => $type->id,
+        'requires_attachment' => null,
+    ]);
+
+    $rules = app(RuleResolver::class)->forFacility($facility);
+
+    expect($rules->requiresAttachment)->toBeFalse()
+        ->and($facility->resolvedRules()['requires_attachment'])->toBeFalse();
+});
+
+test('facility requires_attachment override true wins over the type default', function () {
+    $type = FacilityType::factory()->classroom()->create([
+        'requires_attachment' => false,
+    ]);
+    $facility = Facility::factory()->create([
+        'facility_type_id' => $type->id,
+        'requires_attachment' => true,
+    ]);
+
+    $rules = app(RuleResolver::class)->forFacility($facility);
+
+    expect($rules->requiresAttachment)->toBeTrue()
+        ->and($facility->resolvedRules()['requires_attachment'])->toBeTrue();
+});
+
+test('facility requires_attachment override false wins over a type that requires it', function () {
+    $type = FacilityType::factory()->classroom()->requiresAttachment()->create();
+    $facility = Facility::factory()->create([
+        'facility_type_id' => $type->id,
+        'requires_attachment' => false,
+    ]);
+
+    $rules = app(RuleResolver::class)->forFacility($facility);
+
+    expect($rules->requiresAttachment)->toBeFalse()
+        ->and($facility->resolvedRules()['requires_attachment'])->toBeFalse();
 });

@@ -1,3 +1,4 @@
+import AttachmentUploadField from '@/Components/Booking/AttachmentUploadField';
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
 import useAvailability, { prefetchAvailability } from '@/Hooks/useAvailability';
@@ -39,6 +40,8 @@ export default function Reschedule({ reservation, facilityRules = null }) {
         purpose: reservation.purpose ?? '',
         contact_name: reservation.contact_name ?? '',
         contact_phone: reservation.contact_phone ?? '',
+        attachment: null,
+        remove_attachment: false,
     });
 
     useFocusFirstError(errors);
@@ -538,6 +541,41 @@ export default function Reschedule({ reservation, facilityRules = null }) {
                                 className="mt-1"
                             />
                         </div>
+                    </div>
+
+                    <div className="mt-5">
+                        <AttachmentUploadField
+                            file={data.attachment}
+                            existingAttachment={
+                                reservation.attachment ?? null
+                            }
+                            removeExisting={Boolean(data.remove_attachment)}
+                            required={Boolean(
+                                facilityRules?.requires_attachment,
+                            )}
+                            error={
+                                errors.attachment ||
+                                errors.remove_attachment
+                            }
+                            disabled={processing}
+                            onChangeFile={(nextFile) => {
+                                setData((prev) => ({
+                                    ...prev,
+                                    attachment: nextFile,
+                                    remove_attachment: nextFile
+                                        ? false
+                                        : prev.remove_attachment,
+                                }));
+                                clearErrors(
+                                    'attachment',
+                                    'remove_attachment',
+                                );
+                            }}
+                            onToggleRemoveExisting={(nextValue) => {
+                                setData('remove_attachment', nextValue);
+                                clearErrors('remove_attachment');
+                            }}
+                        />
                     </div>
 
                     <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] pt-4">

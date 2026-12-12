@@ -25,6 +25,7 @@ use App\Services\Availability\RuleResolver;
 use App\Services\Booking\CanteenQrPayloadService;
 use App\Services\Booking\ConsecutiveSlotResolver;
 use App\Services\Booking\NoShowPolicyService;
+use App\Services\Booking\ReservationAttachmentService;
 use App\Services\Booking\RoomApprovalPassService;
 use App\Services\Booking\UserBookingSummaryService;
 use App\Services\Calendar\ReservationCalendarService;
@@ -223,7 +224,10 @@ class BookingController extends Controller
         $user = $request->user();
 
         $reservation = $data['resource_type'] === 'interval'
-            ? $intervalAction->execute($user, $this->facility($data), $data)
+            ? $intervalAction->execute($user, $this->facility($data), [
+                ...$data,
+                'attachment' => $request->file('attachment'),
+            ])
             : $tableAction->execute(
                 $user,
                 $this->table($data),
@@ -254,6 +258,7 @@ class BookingController extends Controller
         CanteenQrPayloadService $qrPayloads,
         ReservationCalendarService $calendarService,
         RoomApprovalPassService $passService,
+        ReservationAttachmentService $attachments,
     ): Response {
         Gate::authorize('view', $reservation);
 
@@ -310,7 +315,7 @@ class BookingController extends Controller
         }
 
         return Inertia::render('Bookings/Show', [
-            'reservation' => $this->detailPayload($reservation, $user, $qrPayloads),
+            'reservation' => $this->detailPayload($reservation, $user, $qrPayloads, $attachments),
             'histories' => $reservation->histories
                 ->map(fn (ReservationStatusHistory $history): array => [
                     'id' => $history->getKey(),
@@ -445,6 +450,21 @@ class BookingController extends Controller
     }
 
     /**
+     * Tampilkan atau unduh lampiran dokumen pendukung reservasi.
+     *
+     * Akses mengikuti policy `view` reservasi; berkas hanya di-stream dari
+     * disk privat, tidak pernah lewat URL publik.
+     */
+    public function attachment(Request $request, Reservation $reservation, ReservationAttachmentService $attachments): StreamedResponse
+    {
+        Gate::authorize('view', $reservation);
+
+        abort_unless($reservation->hasAttachment(), 404);
+
+        return $attachments->streamResponse($reservation, $request->boolean('download'));
+    }
+
+    /**
      * Batalkan reservasi dengan alasan wajib dan pemeriksaan cutoff.
      */
     public function cancel(
@@ -478,6 +498,7 @@ class BookingController extends Controller
         Reservation $reservation,
         RescheduleReservationAction $rescheduleAction,
         RuleResolver $ruleResolver,
+        ReservationAttachmentService $attachments,
     ): Response {
         Gate::authorize('reschedule', $reservation);
 
@@ -504,6 +525,7 @@ class BookingController extends Controller
                 'contact_phone' => $reservation->contact_phone ?? $request->user()->phone ?? '',
                 'status' => $reservation->status->value,
                 'expires_at' => $reservation->expires_at?->toIso8601String(),
+                'attachment' => $attachments->metadataPayload($reservation),
             ],
             'facilityRules' => $facility !== null ? [
                 'buffer_minutes' => $ruleResolver->forFacility($facility)->bufferMinutes,
@@ -514,6 +536,7 @@ class BookingController extends Controller
                 'weekly_quota' => $ruleResolver->forFacility($facility)->weeklyQuota,
                 'min_participants' => $ruleResolver->forFacility($facility)->minParticipants(),
                 'requires_approval' => $ruleResolver->forFacility($facility)->requiresApproval,
+                'requires_attachment' => $ruleResolver->forFacility($facility)->requiresAttachment,
                 'timezone' => $ruleResolver->forFacility($facility)->timezone,
             ] : null,
             'canReschedule' => $rescheduleAction->canReschedule($reservation)['allowed'],
@@ -533,7 +556,11 @@ class BookingController extends Controller
         $updated = $rescheduleAction->execute(
             $reservation,
             $request->user(),
-            $request->validated(),
+            [
+                ...$request->validated(),
+                'attachment' => $request->file('attachment'),
+                'remove_attachment' => $request->boolean('remove_attachment'),
+            ],
         );
 
         if ($request->expectsJson()) {
@@ -661,6 +688,7 @@ class BookingController extends Controller
                 'weekly_quota' => $rules->weeklyQuota,
                 'min_participants' => $rules->minParticipants(),
                 'requires_approval' => $rules->requiresApproval,
+                'requires_attachment' => $rules->requiresAttachment,
                 'timezone' => $rules->timezone,
             ],
         ];
@@ -729,6 +757,7 @@ class BookingController extends Controller
         Reservation $reservation,
         User $viewer,
         CanteenQrPayloadService $qrPayloads,
+        ReservationAttachmentService $attachments,
     ): array {
         $summary = $this->summaryPayload($reservation);
         $isRoom = $reservation->facility_id !== null;
@@ -776,6 +805,7 @@ class BookingController extends Controller
             'qr_pass' => ! $isRoom && $this->canViewQrPass($viewer, $reservation)
                 ? $this->qrPassPayload($reservation, $qrPayloads)
                 : null,
+            'attachment' => $attachments->metadataPayload($reservation),
         ]);
     }
 

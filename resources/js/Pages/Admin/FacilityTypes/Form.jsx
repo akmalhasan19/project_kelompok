@@ -67,6 +67,10 @@ export default function FacilityTypeForm({ facilityType, defaults }) {
             defaults.default_weekly_quota,
         requires_approval:
             facilityType?.requires_approval ?? defaults.requires_approval,
+        requires_attachment:
+            facilityType?.requires_attachment ??
+            defaults.requires_attachment ??
+            false,
         is_active: facilityType?.is_active ?? defaults.is_active,
     });
 
@@ -213,6 +217,21 @@ export default function FacilityTypeForm({ facilityType, defaults }) {
                         <label className="flex items-center gap-2 text-sm font-medium text-[#0F172A]">
                             <input
                                 type="checkbox"
+                                checked={data.requires_attachment}
+                                onChange={(event) =>
+                                    setData(
+                                        'requires_attachment',
+                                        event.target.checked,
+                                    )
+                                }
+                                className="rounded border-[#E2E8F0] text-[#1D4ED8]"
+                            />
+                            Wajibkan lampiran dokumen pendukung (surat
+                            pengantar/proposal)
+                        </label>
+                        <label className="flex items-center gap-2 text-sm font-medium text-[#0F172A]">
+                            <input
+                                type="checkbox"
                                 checked={data.is_active}
                                 onChange={(event) =>
                                     setData('is_active', event.target.checked)
@@ -224,6 +243,10 @@ export default function FacilityTypeForm({ facilityType, defaults }) {
                         </label>
                         <InputError
                             message={errors.requires_approval}
+                            className="mt-1"
+                        />
+                        <InputError
+                            message={errors.requires_attachment}
                             className="mt-1"
                         />
                         <InputError

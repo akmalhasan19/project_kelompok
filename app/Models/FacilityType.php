@@ -22,6 +22,7 @@ class FacilityType extends Model
         'default_max_advance_days',
         'default_weekly_quota',
         'requires_approval',
+        'requires_attachment',
         'is_active',
     ];
 
@@ -47,6 +48,7 @@ class FacilityType extends Model
             'default_max_advance_days' => 'integer',
             'default_weekly_quota' => 'integer',
             'requires_approval' => 'boolean',
+            'requires_attachment' => 'boolean',
             'is_active' => 'boolean',
         ];
     }

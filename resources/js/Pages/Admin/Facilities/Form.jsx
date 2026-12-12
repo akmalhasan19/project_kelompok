@@ -84,6 +84,13 @@ export default function FacilityForm({
                 : facility.requires_approval
                   ? '1'
                   : '0',
+        requires_attachment:
+            facility?.requires_attachment === null ||
+            facility?.requires_attachment === undefined
+                ? ''
+                : facility.requires_attachment
+                  ? '1'
+                  : '0',
         is_active: facility?.is_active ?? true,
     });
 
@@ -119,6 +126,10 @@ export default function FacilityForm({
                 values.requires_approval === ''
                     ? null
                     : values.requires_approval === '1',
+            requires_attachment:
+                values.requires_attachment === ''
+                    ? null
+                    : values.requires_attachment === '1',
         }));
 
         if (isEdit) {
@@ -438,6 +449,45 @@ export default function FacilityForm({
                             </select>
                             <InputError
                                 message={errors.requires_approval}
+                                className="mt-1"
+                            />
+                        </div>
+
+                        <div>
+                            <label
+                                htmlFor="requires_attachment"
+                                className="block text-sm font-medium text-[#0F172A]"
+                            >
+                                Wajib lampiran
+                            </label>
+                            <select
+                                id="requires_attachment"
+                                value={data.requires_attachment}
+                                onChange={(event) =>
+                                    setData(
+                                        'requires_attachment',
+                                        event.target.value,
+                                    )
+                                }
+                                className="mt-1 block w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
+                            >
+                                <option value="">
+                                    Ikuti default tipe fasilitas
+                                </option>
+                                <option value="1">Wajib lampiran</option>
+                                <option value="0">Opsional</option>
+                            </select>
+                            {selectedType && (
+                                <p className="mt-1 text-xs text-[#475569]">
+                                    Default {selectedType.name}:{' '}
+                                    {selectedType.requires_attachment
+                                        ? 'wajib lampiran'
+                                        : 'opsional'}
+                                    .
+                                </p>
+                            )}
+                            <InputError
+                                message={errors.requires_attachment}
                                 className="mt-1"
                             />
                         </div>

@@ -167,6 +167,7 @@ class FacilityController extends Controller
             'name' => $facility->name,
             'capacity' => $facility->capacity,
             'is_active' => $facility->is_active,
+            'requires_attachment' => $facility->requires_attachment,
             'building' => $facility->building?->only(['code', 'name']),
             'type' => $facility->facilityType?->only(['name', 'slug']),
             'cover_url' => $facility->coverImage?->publicUrl(),
@@ -196,6 +197,7 @@ class FacilityController extends Controller
             'max_advance_days' => $facility->max_advance_days,
             'weekly_quota' => $facility->weekly_quota,
             'requires_approval' => $facility->requires_approval,
+            'requires_attachment' => $facility->requires_attachment,
             'is_active' => $facility->is_active,
             'rules' => $facility->resolvedRules(),
             'building' => $facility->building?->only(['code', 'name']),
@@ -203,6 +205,7 @@ class FacilityController extends Controller
                 ? [
                     ...$facility->facilityType->only(['name', 'slug']),
                     'requires_approval' => $facility->facilityType->requires_approval,
+                    'requires_attachment' => $facility->facilityType->requires_attachment,
                 ]
                 : null,
         ];
@@ -301,6 +304,7 @@ class FacilityController extends Controller
                 'default_max_advance_days' => $type->default_max_advance_days,
                 'default_weekly_quota' => $type->default_weekly_quota,
                 'requires_approval' => $type->requires_approval,
+                'requires_attachment' => $type->requires_attachment,
             ])
             ->all();
     }

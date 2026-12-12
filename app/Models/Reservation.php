@@ -37,6 +37,10 @@ use InvalidArgumentException;
  * @property CarbonImmutable|null $cancelled_at
  * @property CarbonImmutable|null $expires_at
  * @property CarbonImmutable|null $completed_at
+ * @property string|null $attachment_path
+ * @property string|null $attachment_original_name
+ * @property string|null $attachment_mime_type
+ * @property int|null $attachment_size
  */
 class Reservation extends Model
 {
@@ -54,6 +58,10 @@ class Reservation extends Model
         'status',
         'participant_count',
         'purpose',
+        'attachment_path',
+        'attachment_original_name',
+        'attachment_mime_type',
+        'attachment_size',
         'contact_name',
         'contact_phone',
         'buffer_before_minutes',
@@ -98,6 +106,7 @@ class Reservation extends Model
             'slot_count' => 'integer',
             'buffer_before_minutes' => 'integer',
             'buffer_after_minutes' => 'integer',
+            'attachment_size' => 'integer',
             'approved_at' => UtcDateTime::class,
             'checked_in_at' => UtcDateTime::class,
             'cancelled_at' => UtcDateTime::class,
@@ -301,5 +310,13 @@ class Reservation extends Model
     public function isHolding(): bool
     {
         return $this->status->isHolding();
+    }
+
+    /**
+     * Apakah reservasi memiliki lampiran dokumen pendukung.
+     */
+    public function hasAttachment(): bool
+    {
+        return $this->attachment_path !== null && $this->attachment_path !== '';
     }
 }

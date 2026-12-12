@@ -31,8 +31,19 @@ class FacilityTypeFactory extends Factory
             'default_max_advance_days' => 14,
             'default_weekly_quota' => 3,
             'requires_approval' => true,
+            'requires_attachment' => false,
             'is_active' => true,
         ];
+    }
+
+    /**
+     * Tipe yang mewajibkan lampiran dokumen pendukung.
+     */
+    public function requiresAttachment(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'requires_attachment' => true,
+        ]);
     }
 
     /**

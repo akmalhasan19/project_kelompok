@@ -12,13 +12,16 @@ use App\Services\Availability\BookingRulesDto;
 use App\Services\Availability\RuleResolver;
 use App\Services\Availability\Strategies\IntervalBookingStrategy;
 use App\Services\Booking\BookingSchedule;
+use App\Services\Booking\ReservationAttachmentService;
 use App\Services\Booking\StateTransitionService;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use Throwable;
 
 /**
  * Mengubah jadwal reservasi ruangan yang masih pending.
@@ -34,6 +37,7 @@ class RescheduleReservationAction
         private readonly RuleResolver $rules,
         private readonly IntervalBookingStrategy $strategy,
         private readonly StateTransitionService $transitions,
+        private readonly ReservationAttachmentService $attachments,
     ) {}
 
     /**
@@ -89,7 +93,9 @@ class RescheduleReservationAction
      *     participant_count: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
-     *     contact_phone?: string|null
+     *     contact_phone?: string|null,
+     *     attachment?: UploadedFile|null,
+     *     remove_attachment?: bool
      * }  $data
      */
     public function execute(Reservation $reservation, User $actor, array $data): Reservation
@@ -113,7 +119,9 @@ class RescheduleReservationAction
      *     participant_count: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
-     *     contact_phone?: string|null
+     *     contact_phone?: string|null,
+     *     attachment?: UploadedFile|null,
+     *     remove_attachment?: bool
      * }  $data
      */
     private function rescheduleLocked(Reservation $reservation, User $actor, array $data): Reservation
@@ -151,6 +159,32 @@ class RescheduleReservationAction
             }
 
             $oldValues = $this->scheduleSnapshot($current);
+            $oldAttachmentPath = $current->attachment_path;
+
+            $uploadedFile = $data['attachment'] ?? null;
+            $storedAttachment = $uploadedFile instanceof UploadedFile
+                ? $this->attachments->storeUploadedFile($uploadedFile)
+                : null;
+            $removeAttachment = (bool) ($data['remove_attachment'] ?? false);
+
+            if ($storedAttachment !== null) {
+                $attachmentValues = $storedAttachment;
+            } elseif ($removeAttachment) {
+                $attachmentValues = [
+                    'attachment_path' => null,
+                    'attachment_original_name' => null,
+                    'attachment_mime_type' => null,
+                    'attachment_size' => null,
+                ];
+            } else {
+                $attachmentValues = [
+                    'attachment_path' => $current->attachment_path,
+                    'attachment_original_name' => $current->attachment_original_name,
+                    'attachment_mime_type' => $current->attachment_mime_type,
+                    'attachment_size' => $current->attachment_size,
+                ];
+            }
+
             $newValues = [
                 'service_date' => $context->serviceDateString(),
                 'starts_at' => $context->startsAt?->toIso8601String(),
@@ -159,22 +193,39 @@ class RescheduleReservationAction
                 'purpose' => $data['purpose'] ?? null,
                 'contact_name' => $data['contact_name'] ?? null,
                 'contact_phone' => $data['contact_phone'] ?? null,
+                'attachment_name' => $attachmentValues['attachment_original_name'],
             ];
 
-            $current->forceFill([
-                'service_date' => $context->serviceDateString(),
-                'starts_at' => $context->startsAt,
-                'ends_at' => $context->endsAt,
-                'participant_count' => max(1, (int) $data['participant_count']),
-                'purpose' => $data['purpose'] ?? null,
-                'contact_name' => $data['contact_name'] ?? null,
-                'contact_phone' => $data['contact_phone'] ?? null,
-                'buffer_before_minutes' => $rules->bufferMinutes,
-                'buffer_after_minutes' => $rules->bufferMinutes,
-                'expires_at' => now()->addHours(24),
-            ])->save();
+            try {
+                $current->forceFill([
+                    'service_date' => $context->serviceDateString(),
+                    'starts_at' => $context->startsAt,
+                    'ends_at' => $context->endsAt,
+                    'participant_count' => max(1, (int) $data['participant_count']),
+                    'purpose' => $data['purpose'] ?? null,
+                    'contact_name' => $data['contact_name'] ?? null,
+                    'contact_phone' => $data['contact_phone'] ?? null,
+                    'attachment_path' => $attachmentValues['attachment_path'],
+                    'attachment_original_name' => $attachmentValues['attachment_original_name'],
+                    'attachment_mime_type' => $attachmentValues['attachment_mime_type'],
+                    'attachment_size' => $attachmentValues['attachment_size'],
+                    'buffer_before_minutes' => $rules->bufferMinutes,
+                    'buffer_after_minutes' => $rules->bufferMinutes,
+                    'expires_at' => now()->addHours(24),
+                ])->save();
 
-            $this->transitions->recordReschedule($current, $actor, $oldValues, $newValues);
+                $this->transitions->recordReschedule($current, $actor, $oldValues, $newValues);
+            } catch (Throwable $exception) {
+                if ($storedAttachment !== null) {
+                    $this->attachments->deleteFile($storedAttachment['attachment_path']);
+                }
+
+                throw $exception;
+            }
+
+            if ($oldAttachmentPath !== null && $oldAttachmentPath !== $attachmentValues['attachment_path']) {
+                DB::afterCommit(fn () => $this->attachments->deleteFile($oldAttachmentPath));
+            }
 
             return $current->refresh();
         });
@@ -188,7 +239,9 @@ class RescheduleReservationAction
      *     participant_count: int|string,
      *     purpose?: string|null,
      *     contact_name?: string|null,
-     *     contact_phone?: string|null
+     *     contact_phone?: string|null,
+     *     attachment?: UploadedFile|null,
+     *     remove_attachment?: bool
      * }  $data
      */
     private function contextFor(
@@ -234,6 +287,7 @@ class RescheduleReservationAction
             'purpose' => $reservation->purpose,
             'contact_name' => $reservation->contact_name,
             'contact_phone' => $reservation->contact_phone,
+            'attachment_name' => $reservation->attachment_original_name,
         ];
     }
 }

@@ -1,4 +1,5 @@
 import UpcomingBlackoutsBanner from '@/Components/Blackout/UpcomingBlackoutsBanner';
+import AttachmentUploadField from '@/Components/Booking/AttachmentUploadField';
 import TimeGrid from '@/Components/Booking/TimeGrid';
 import InputError from '@/Components/InputError';
 import useAvailability, { prefetchAvailability } from '@/Hooks/useAvailability';
@@ -141,6 +142,7 @@ export default function FacilityShow({ facility }) {
         purpose: '',
         contact_name: user?.name ?? '',
         contact_phone: user?.phone ?? '',
+        attachment: null,
     });
 
     useFocusFirstError(errors);
@@ -955,6 +957,39 @@ export default function FacilityShow({ facility }) {
                                         </p>
                                     </div>
                                 </div>
+
+                                {Boolean(rules.requires_attachment) && (
+                                    <div className="flex items-start gap-2 sm:col-span-2">
+                                        <svg
+                                            aria-hidden="true"
+                                            className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                        >
+                                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                                            <rect
+                                                x="8"
+                                                y="2"
+                                                width="8"
+                                                height="4"
+                                                rx="1"
+                                            />
+                                        </svg>
+                                        <div>
+                                            <p className="text-[11px] font-medium text-[#64748B]">
+                                                Lampiran
+                                            </p>
+                                            <p className="text-xs font-bold text-[#B45309]">
+                                                Wajib lampiran surat
+                                                pengantar/proposal
+                                            </p>
+                                        </div>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </section>
@@ -1261,6 +1296,20 @@ export default function FacilityShow({ facility }) {
                                     className="mt-1"
                                 />
                             </div>
+
+                            {/* Dokumen Pendukung */}
+                            <AttachmentUploadField
+                                file={data.attachment}
+                                required={Boolean(
+                                    rules.requires_attachment,
+                                )}
+                                error={errors.attachment}
+                                disabled={processing}
+                                onChangeFile={(nextFile) => {
+                                    setData('attachment', nextFile);
+                                    clearErrors('attachment');
+                                }}
+                            />
                         </div>
 
                         {/* Approval Notice Box */}

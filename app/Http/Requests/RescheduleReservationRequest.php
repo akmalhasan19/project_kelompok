@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Reservation;
+use App\Services\Availability\RuleResolver;
 use App\Services\Booking\BookingSchedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Validator;
 use Throwable;
 
@@ -31,6 +34,14 @@ class RescheduleReservationRequest extends FormRequest
             'purpose' => ['required', 'string', 'max:255'],
             'contact_name' => ['nullable', 'string', 'max:120'],
             'contact_phone' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s()]{6,30}$/'],
+            'attachment' => [
+                'nullable',
+                'file',
+                'mimes:pdf,jpg,jpeg,png',
+                'mimetypes:application/pdf,image/jpeg,image/png',
+                'max:'.((int) config('booking.attachment.max_kb', 5120)),
+            ],
+            'remove_attachment' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -49,6 +60,11 @@ class RescheduleReservationRequest extends FormRequest
             'purpose.required' => 'Keperluan wajib diisi.',
             'purpose.max' => 'Keperluan maksimal 255 karakter.',
             'contact_phone.regex' => 'Nomor kontak tidak valid.',
+            'attachment.file' => 'Lampiran harus berupa berkas.',
+            'attachment.mimes' => 'Format lampiran harus PDF, JPG, atau PNG.',
+            'attachment.mimetypes' => 'Format lampiran harus PDF, JPG, atau PNG.',
+            'attachment.max' => 'Ukuran lampiran maksimal '.((int) config('booking.attachment.max_kb', 5120)).' KB.',
+            'remove_attachment.boolean' => 'Opsi hapus lampiran harus berupa nilai benar atau salah.',
         ];
     }
 
@@ -77,6 +93,31 @@ class RescheduleReservationRequest extends FormRequest
                 }
 
                 $this->validateIsoOrdering($validator);
+            },
+            function (Validator $validator): void {
+                if (! $this->boolean('remove_attachment')) {
+                    return;
+                }
+
+                if ($this->file('attachment') instanceof UploadedFile) {
+                    return;
+                }
+
+                $reservation = $this->route('reservation');
+
+                if (! $reservation instanceof Reservation) {
+                    return;
+                }
+
+                $facility = $reservation->facility;
+
+                if ($facility === null) {
+                    return;
+                }
+
+                if (app(RuleResolver::class)->forFacility($facility)->requiresAttachment) {
+                    $validator->errors()->add('remove_attachment', 'Lampiran dokumen pendukung wajib ada untuk ruangan ini dan tidak dapat dihapus tanpa file pengganti.');
+                }
             },
         ];
     }

@@ -33,8 +33,29 @@ class FacilityFactory extends Factory
             'max_advance_days' => null,
             'weekly_quota' => null,
             'requires_approval' => null,
+            'requires_attachment' => null,
             'is_active' => true,
         ];
+    }
+
+    /**
+     * Fasilitas yang mewajibkan lampiran dokumen pendukung (override tipe).
+     */
+    public function requiresAttachment(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'requires_attachment' => true,
+        ]);
+    }
+
+    /**
+     * Fasilitas yang tidak mewajibkan lampiran dokumen pendukung (override tipe).
+     */
+    public function doesNotRequireAttachment(): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'requires_attachment' => false,
+        ]);
     }
 
     /**

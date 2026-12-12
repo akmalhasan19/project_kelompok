@@ -34,6 +34,7 @@ class Facility extends Model
         'max_advance_days',
         'weekly_quota',
         'requires_approval',
+        'requires_attachment',
         'is_active',
     ];
 
@@ -57,6 +58,7 @@ class Facility extends Model
             'max_advance_days' => 'integer',
             'weekly_quota' => 'integer',
             'requires_approval' => 'boolean',
+            'requires_attachment' => 'boolean',
             'is_active' => 'boolean',
         ];
     }
@@ -175,6 +177,7 @@ class Facility extends Model
                 'max_advance_days' => $type->default_max_advance_days,
                 'weekly_quota' => $type->default_weekly_quota,
                 'requires_approval' => $type->requires_approval,
+                'requires_attachment' => (bool) ($type->requires_attachment ?? false),
             ]
             : [
                 'buffer_minutes' => 0,
@@ -184,6 +187,7 @@ class Facility extends Model
                 'max_advance_days' => 14,
                 'weekly_quota' => 3,
                 'requires_approval' => true,
+                'requires_attachment' => false,
             ];
 
         return [
@@ -194,6 +198,7 @@ class Facility extends Model
             'max_advance_days' => $this->max_advance_days ?? $defaults['max_advance_days'],
             'weekly_quota' => $this->weekly_quota ?? $defaults['weekly_quota'],
             'requires_approval' => $this->requires_approval ?? $defaults['requires_approval'],
+            'requires_attachment' => $this->requires_attachment ?? $defaults['requires_attachment'],
             'min_participants' => BookingRulesDto::minParticipantsForCapacity((int) $this->capacity),
             'timezone' => (string) config('app.timezone'),
         ];
