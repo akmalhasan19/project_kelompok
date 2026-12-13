@@ -18,47 +18,58 @@ export default function GuestLayout({ children }) {
     const { component } = usePage();
 
     return (
-        <div className="flex min-h-screen bg-white text-[#0F172A]">
-            {/* Left Panel: Form Area */}
-            <div className="relative flex w-full flex-col justify-center overflow-hidden px-6 py-10 sm:px-12 lg:w-[45%] lg:px-16">
-                {/* Back to Home */}
-                <Link
-                    href="/"
-                    prefetch
-                    className="absolute left-6 top-4 z-20 inline-flex items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-white px-3 py-1 text-xs font-semibold text-[#475569] shadow-sm transition-colors hover:border-[#BFDBFE] hover:text-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2 sm:left-12 lg:left-16"
-                >
-                    <svg
-                        aria-hidden="true"
-                        className="h-3.5 w-3.5"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                    >
-                        <path d="M15 18l-6-6 6-6" />
-                    </svg>
-                    Kembali ke beranda
-                </Link>
+        <div className="flex min-h-screen bg-white text-[#0F172A] lg:h-screen lg:overflow-hidden">
+            {/* Left Panel: Fixed Header + Scrollable Form Area */}
+            <div className="relative flex w-full flex-col overflow-hidden lg:h-full lg:w-[45%]">
+                {/* Top Header Bar: Brand + Back to Home */}
+                <header className="relative z-20 shrink-0 bg-white/95 px-6 pb-4 pt-6 backdrop-blur-sm sm:px-12 sm:pt-8 lg:px-16">
+                    <div className="mx-auto flex w-full max-w-md items-center justify-between gap-3">
+                        <Link
+                            href="/"
+                            className="inline-flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#0F172A] transition hover:opacity-90"
+                        >
+                            <ApplicationLogo
+                                alt=""
+                                className="h-9 w-9 shrink-0 object-contain sm:h-10 sm:w-10"
+                            />
+                            <span>
+                                Campus
+                                <span className="text-[#1D4ED8]">Space</span>
+                            </span>
+                        </Link>
 
-                <div className="relative z-10 mx-auto w-full max-w-md">
-                    <Link
-                        href="/"
-                        className="inline-flex items-center gap-2.5 text-xl font-extrabold tracking-tight text-[#0F172A] transition hover:opacity-90"
-                    >
-                        <ApplicationLogo
-                            alt=""
-                            className="h-10 w-10 shrink-0 object-contain"
-                        />
-                        <span>
-                            Campus
-                            <span className="text-[#1D4ED8]">Space</span>
-                        </span>
-                    </Link>
+                        <Link
+                            href="/"
+                            prefetch
+                            className="group inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-1.5 text-xs font-semibold text-[#475569] shadow-sm transition-all hover:border-[#BFDBFE] hover:bg-[#EFF6FF] hover:text-[#1D4ED8] focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:ring-offset-2"
+                        >
+                            <svg
+                                aria-hidden="true"
+                                className="h-3.5 w-3.5 transition-transform duration-150 group-hover:-translate-x-0.5"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            >
+                                <path d="M19 12H5" />
+                                <path d="m12 19-7-7 7-7" />
+                            </svg>
+                            <span className="hidden sm:inline">
+                                Kembali ke beranda
+                            </span>
+                            <span className="sm:hidden">Beranda</span>
+                        </Link>
+                    </div>
+                </header>
 
-                    <div key={component} className="mt-8 animate-page-enter">
-                        {children}
+                {/* Scrollable Form Area */}
+                <div className="scrollbar-subtle relative z-10 flex flex-1 flex-col overflow-y-auto px-6 pb-10 pt-4 sm:px-12 lg:px-16">
+                    <div className="mx-auto my-auto w-full max-w-md">
+                        <div key={component} className="animate-page-enter">
+                            {children}
+                        </div>
                     </div>
                 </div>
 
@@ -68,12 +79,12 @@ export default function GuestLayout({ children }) {
                     alt=""
                     aria-hidden="true"
                     decoding="async"
-                    className="pointer-events-none absolute bottom-0 left-0 w-[28rem] max-w-[95%] select-none object-contain object-bottom opacity-75"
+                    className="pointer-events-none absolute bottom-0 left-0 z-0 w-[28rem] max-w-[95%] select-none object-contain object-bottom opacity-75"
                 />
             </div>
 
             {/* Right Panel: CampusSpace Visual Showcase */}
-            <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#0F4C81] p-10 pl-20 lg:flex lg:w-[55%] lg:flex-col lg:items-center lg:justify-start lg:pt-20">
+            <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#0F4C81] p-10 pl-20 lg:flex lg:h-full lg:w-[55%] lg:flex-col lg:items-center lg:justify-start lg:pt-20">
                 {/* Curved Divider between Left White Panel and Right Blue Panel */}
                 <svg
                     aria-hidden="true"
