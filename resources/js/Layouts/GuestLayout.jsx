@@ -1,17 +1,20 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
+import TablePicker from '@/Components/Booking/TablePicker';
 import { Link, usePage } from '@inertiajs/react';
 
+/**
+ * Demo data for the decorative floor plan. Same shape as the tables rendered by
+ * the Canteens booking page, so the preview reuses the real TablePicker layout.
+ */
 const PREVIEW_TABLES = [
-    { code: 'M1', available: true },
-    { code: 'M2', available: false },
-    { code: 'M3', available: true, highlighted: true },
-    { code: 'M4', available: true },
-    { code: 'M5', available: false },
-    { code: 'M6', available: true },
-    { code: 'M7', available: true },
-    { code: 'M8', available: false },
-    { code: 'M9', available: false },
-    { code: 'M10', available: true },
+    { id: 1, code: 'M-01', seat_count: 2, zone: 'Dekat Jendela', available: true },
+    { id: 2, code: 'M-02', seat_count: 4, zone: 'Dekat Jendela', available: false },
+    { id: 3, code: 'M-03', seat_count: 4, zone: 'Tengah', available: true },
+    { id: 4, code: 'M-04', seat_count: 6, zone: 'Tengah', available: true },
+    { id: 5, code: 'M-05', seat_count: 2, zone: 'Tengah', available: false },
+    { id: 6, code: 'M-06', seat_count: 6, zone: 'Tengah', available: true },
+    { id: 7, code: 'M-07', seat_count: 4, zone: 'Outdoor', available: true },
+    { id: 8, code: 'M-08', seat_count: 2, zone: 'Outdoor', available: false },
 ];
 
 export default function GuestLayout({ children }) {
@@ -130,7 +133,7 @@ export default function GuestLayout({ children }) {
                     className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full"
                 />
 
-                <div className="relative z-10 w-full max-w-xl">
+                <div className="relative z-10 w-full max-w-2xl">
                     {/* Top Floating Status Pill */}
                     <div className="mb-6 flex justify-end">
                         <div className="inline-flex items-center gap-2.5 rounded-full bg-white/95 px-4 py-2 text-xs font-semibold text-[#0F172A] shadow-xl">
@@ -152,85 +155,14 @@ export default function GuestLayout({ children }) {
                         </div>
                     </div>
 
-                    {/* Center Tilted Canteen Floor Plan Preview Card */}
-                    <div className="-rotate-1 rounded-3xl border border-white/40 bg-white/95 p-5 shadow-2xl">
-                        <div className="flex items-center justify-between border-b border-[#F1F5F9] pb-3">
-                            <div className="flex items-center gap-2">
-                                <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-[#1D4ED8]">
-                                    <svg
-                                        aria-hidden="true"
-                                        className="h-4 w-4"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                    >
-                                        <rect
-                                            x="3"
-                                            y="3"
-                                            width="18"
-                                            height="18"
-                                            rx="2"
-                                        />
-                                        <path d="M9 3v18M3 9h6" />
-                                    </svg>
-                                </span>
-                                <span className="text-sm font-bold text-[#0F172A]">
-                                    Denah Kantin
-                                </span>
-                            </div>
-
-                            <div className="flex items-center gap-3 text-[11px] font-medium text-[#475569]">
-                                <span className="inline-flex items-center gap-1">
-                                    <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-                                    Tersedia
-                                </span>
-                                <span className="inline-flex items-center gap-1">
-                                    <span className="h-2 w-2 rounded-full bg-slate-300" />
-                                    Terisi
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className="mt-4 flex gap-3">
-                            <div className="flex w-20 shrink-0 flex-col items-center justify-center rounded-2xl bg-[#ECFDF5] p-3 text-center">
-                                <svg
-                                    aria-hidden="true"
-                                    className="h-6 w-6 text-[#059669]"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                >
-                                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
-                                </svg>
-                                <span className="mt-1.5 text-[11px] font-bold leading-tight text-[#0F172A]">
-                                    Kantin Pusat
-                                </span>
-                            </div>
-
-                            <div className="grid flex-1 grid-cols-5 gap-2.5 rounded-2xl bg-[#F8FAFC] p-3">
-                                {PREVIEW_TABLES.map((table) => (
-                                    <div
-                                        key={table.code}
-                                        className={`relative flex h-11 items-center justify-center rounded-xl border text-[11px] font-bold transition ${
-                                            table.highlighted
-                                                ? 'border-[#1D4ED8] bg-[#D1FAE5] text-[#047857] ring-2 ring-[#1D4ED8]/20'
-                                                : table.available
-                                                  ? 'border-emerald-200 bg-[#D1FAE5]/70 text-[#047857]'
-                                                  : 'border-slate-200 bg-slate-200/70 text-slate-500'
-                                        }`}
-                                    >
-                                        {table.highlighted && (
-                                            <span className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#1D4ED8] px-2 py-0.5 text-[10px] font-semibold text-white shadow">
-                                                Tersedia
-                                            </span>
-                                        )}
-                                        {table.code}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+                    {/* Center Tilted Canteen Floor Plan Preview (same floor plan as the Canteens booking page) */}
+                    <div className="pointer-events-none -rotate-1 rounded-3xl shadow-2xl" aria-hidden="true">
+                        <TablePicker
+                            tables={PREVIEW_TABLES}
+                            participants={2}
+                            selectedTableId={3}
+                            interactive={false}
+                        />
                     </div>
 
                     {/* Bottom-Right Floating Reservation Card */}
