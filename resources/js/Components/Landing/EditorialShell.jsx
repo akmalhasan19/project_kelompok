@@ -41,6 +41,7 @@ export default function EditorialShell({
     const [browseOpen, setBrowseOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [hasScrolled, setHasScrolled] = useState(false);
 
     const browseRef = useRef(null);
     const userMenuRef = useRef(null);
@@ -50,6 +51,27 @@ export default function EditorialShell({
         () => setMobileMenuOpen((open) => !open),
         [],
     );
+
+    useEffect(() => {
+        const updateScrollState = () => {
+            const nextHasScrolled = window.scrollY > 24;
+
+            setHasScrolled((currentHasScrolled) =>
+                currentHasScrolled === nextHasScrolled
+                    ? currentHasScrolled
+                    : nextHasScrolled,
+            );
+        };
+
+        updateScrollState();
+        window.addEventListener('scroll', updateScrollState, {
+            passive: true,
+        });
+
+        return () => {
+            window.removeEventListener('scroll', updateScrollState);
+        };
+    }, []);
 
     useEffect(() => {
         return router.on('start', (event) => {
@@ -169,11 +191,7 @@ export default function EditorialShell({
                 className={
                     showHeroBackdrop
                         ? `relative overflow-hidden ${heroCanvasGradient}`
-                        : `sticky top-0 z-30 border-b backdrop-blur-md transition-colors duration-300 ${
-                              isDark
-                                  ? 'border-slate-800/80 bg-[#0B1220]/90'
-                                  : 'border-slate-200/80 bg-[#FAFBFD]/90'
-                          }`
+                        : 'relative z-30'
                 }
             >
                 {showHeroBackdrop && (
@@ -188,7 +206,15 @@ export default function EditorialShell({
                 {/* ========================================================== */}
                 {/* TOP NAVIGATION BAR (Transparent Overlay on Hero)           */}
                 {/* ========================================================== */}
-                <header className="relative z-30">
+                <header
+                    className={`fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ${
+                        hasScrolled || !showHeroBackdrop
+                            ? isDark
+                                ? 'border-white/10 bg-[#0B1220]/90 shadow-[0_10px_30px_rgba(2,6,23,0.24)] backdrop-blur-xl'
+                                : 'border-slate-200/75 bg-[#FAFBFD]/90 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl'
+                            : 'border-transparent bg-transparent shadow-none'
+                    }`}
+                >
                     <div className="mx-auto flex h-[68px] max-w-[1360px] items-center justify-between px-4 sm:px-8 lg:px-12">
                         {/* Brand Logo */}
                         <Link
@@ -828,6 +854,8 @@ export default function EditorialShell({
                         onToggleTheme={onToggleTheme}
                     />
                 </header>
+
+                <div aria-hidden="true" className="h-[68px]" />
 
                 {/* ========================================================== */}
                 {/* HERO CONTENT SLOT                                          */}

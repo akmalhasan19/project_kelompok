@@ -193,6 +193,7 @@ export default function Home({
     const [helpOpen, setHelpOpen] = useState(false);
     const [userMenuOpen, setUserMenuOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [hasScrolled, setHasScrolled] = useState(false);
 
     // Hero search bar state
     const [selectedNeed, setSelectedNeed] = useState('');
@@ -213,6 +214,27 @@ export default function Home({
         () => setMobileMenuOpen((open) => !open),
         [],
     );
+
+    useEffect(() => {
+        const updateScrollState = () => {
+            const nextHasScrolled = window.scrollY > 24;
+
+            setHasScrolled((currentHasScrolled) =>
+                currentHasScrolled === nextHasScrolled
+                    ? currentHasScrolled
+                    : nextHasScrolled,
+            );
+        };
+
+        updateScrollState();
+        window.addEventListener('scroll', updateScrollState, {
+            passive: true,
+        });
+
+        return () => {
+            window.removeEventListener('scroll', updateScrollState);
+        };
+    }, []);
 
     useEffect(() => {
         return router.on('start', (event) => {
@@ -500,7 +522,15 @@ export default function Home({
                 {/* ========================================================== */}
                 {/* TOP NAVIGATION BAR (Transparent Overlay on Hero)           */}
                 {/* ========================================================== */}
-                <header className="relative z-30">
+                <header
+                    className={`fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ${
+                        hasScrolled
+                            ? isDark
+                                ? 'border-white/10 bg-[#0B1220]/90 shadow-[0_10px_30px_rgba(2,6,23,0.24)] backdrop-blur-xl'
+                                : 'border-slate-200/75 bg-[#FAFBFD]/90 shadow-[0_10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl'
+                            : 'border-transparent bg-transparent shadow-none'
+                    }`}
+                >
                     <div className="mx-auto flex h-[68px] max-w-[1360px] items-center justify-between px-4 sm:px-8 lg:px-12">
                         {/* Brand Logo */}
                         <Link
@@ -1096,6 +1126,8 @@ export default function Home({
                         onToggleTheme={toggleTheme}
                     />
                 </header>
+
+                <div aria-hidden="true" className="h-[68px]" />
 
                 {/* ========================================================== */}
                 {/* HERO CONTENT AREA                                          */}
@@ -1808,7 +1840,7 @@ export default function Home({
                 {/* ========================================================== */}
                 <section
                     id="jelajah-ruang"
-                    className={`scroll-mt-8 border-t py-14 sm:py-16 ${
+                    className={`scroll-mt-24 border-t py-14 sm:py-16 ${
                         isDark
                             ? 'border-slate-800 bg-[#0E172A]'
                             : 'border-slate-200/70 bg-white'
@@ -2050,7 +2082,7 @@ export default function Home({
                 {/* ========================================================== */}
                 <section
                     id="kantin-kampus"
-                    className={`scroll-mt-8 py-12 ${
+                    className={`scroll-mt-24 py-12 ${
                         isDark ? 'bg-[#0B1220]' : 'bg-[#FAFBFD]'
                     }`}
                 >
@@ -2187,7 +2219,7 @@ export default function Home({
                 {/* ========================================================== */}
                 <section
                     id="cara-booking"
-                    className={`scroll-mt-8 border-t py-14 ${
+                    className={`scroll-mt-24 border-t py-14 ${
                         isDark
                             ? 'border-slate-800 bg-[#0E172A]'
                             : 'border-slate-200/70 bg-white'
