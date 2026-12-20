@@ -27,6 +27,7 @@ use App\Http\Controllers\Manager\ReportController as ManagerReportController;
 use App\Http\Controllers\Manager\ReservationController as ManagerReservationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pertemuan10Controller;
+use App\Http\Controllers\PreferenceControllers;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoomPassVerificationController;
 use App\Services\CatalogCacheService;
