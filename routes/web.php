@@ -77,6 +77,10 @@ Route::get('/verify/room-pass/{reservation}', [RoomPassVerificationController::c
     ->middleware(['signed', 'throttle:room-pass-verify'])
     ->name('room-pass.verify');
 
+// Preferensi tema: di luar middleware auth agar tamu tidak dialihkan ke login.
+Route::post('/preferensi/tema', [PreferenceController::class, 'updateTheme'])
+    ->name('preferences.theme');
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
