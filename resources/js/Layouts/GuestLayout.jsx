@@ -149,6 +149,13 @@ export default function GuestLayout({ children }) {
 
     return (
         <div className="flex min-h-screen bg-white text-[#0F172A] lg:h-screen lg:overflow-hidden">
+            {/* Skip link: muncul saat fokus keyboard */}
+            <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-[#1D4ED8] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-md"
+            >
+                Lewati ke konten utama
+            </a>
             {/* Left Panel: Fixed Header + Scrollable Form Area */}
             <div className="relative flex w-full flex-col overflow-hidden lg:h-full lg:w-[45%]">
                 {/* Top Header Bar: Brand + Back to Home */}
