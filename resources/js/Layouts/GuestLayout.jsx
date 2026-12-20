@@ -201,14 +201,18 @@ export default function GuestLayout({ children }) {
                     </div>
                 </header>
 
-                {/* Scrollable Form Area */}
-                <div className="scrollbar-subtle relative z-10 flex flex-1 flex-col overflow-y-auto px-6 pb-10 pt-4 sm:px-12 lg:px-16">
+                {/* Scrollable Form Area — landmark utama */}
+                <main
+                    id="main-content"
+                    tabIndex={-1}
+                    className="scrollbar-subtle relative z-10 flex flex-1 flex-col overflow-y-auto px-6 pb-10 pt-4 focus:outline-none sm:px-12 lg:px-16"
+                >
                     <div className="mx-auto my-auto w-full max-w-md">
                         <div key={component} className="animate-page-enter">
                             {children}
                         </div>
                     </div>
-                </div>
+                </main>
 
                 {/* Subtle Campus Building Vector at Bottom-Left */}
                 <img
@@ -220,8 +224,10 @@ export default function GuestLayout({ children }) {
                 />
             </div>
 
-            {/* Right Panel: CampusSpace Visual Showcase */}
-            <div className="relative hidden overflow-hidden bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#0F4C81] p-10 pl-20 lg:flex lg:h-full lg:w-[55%] lg:flex-col lg:items-center lg:justify-start lg:pt-20">
+            {/* Right Panel: CampusSpace Visual Showcase (dekoratif) */}
+            <div
+                aria-hidden="true"
+                className="relative hidden overflow-hidden bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#0F4C81] p-10 pl-20 lg:flex lg:h-full lg:w-[55%] lg:flex-col lg:items-center lg:justify-start lg:pt-20">
                 {/* Curved Divider between Left White Panel and Right Blue Panel */}
                 <svg
                     aria-hidden="true"
