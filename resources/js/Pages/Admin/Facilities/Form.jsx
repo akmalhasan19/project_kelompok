@@ -1,5 +1,6 @@
 import FacilityImageManager from '@/Components/FacilityImageManager';
 import InputError from '@/Components/InputError';
+import { useFocusFirstError } from '@/Hooks/useFocus';
 import { renderAppLayout } from '@/Layouts/AppLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import BlackoutManager from './Partials/BlackoutManager';
@@ -93,6 +94,7 @@ export default function FacilityForm({
                   : '0',
         is_active: facility?.is_active ?? true,
     });
+    useFocusFirstError(errors);
 
     const selectedType = types.find(
         (type) => String(type.id) === String(data.facility_type_id),
@@ -163,7 +165,7 @@ export default function FacilityForm({
                 </div>
             </div>
 
-            <form onSubmit={submit} className="space-y-5">
+           <form onSubmit={submit} className="space-y-5" noValidate>
                 <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm">
                     <h2 className="text-base font-bold text-[#0F172A]">
                         Data fasilitas
@@ -244,22 +246,34 @@ export default function FacilityForm({
                                     setData('code', event.target.value)
                                 }
                                 maxLength={20}
+                                required
+                                aria-invalid={errors.code ? 'true' : undefined}
+                                aria-describedby={
+                                    errors.code
+                                        ? 'code-hint code-error'
+                                        : 'code-hint'
+                                        }
                                 className="mt-1 block w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm uppercase focus:border-[#1D4ED8] focus:outline-none"
                             />
-                            <p className="mt-1 text-xs text-[#475569]">
+                           <p id="code-hint" className="mt-1 text-xs text-[#475569]">
                                 Unik per gedung. Huruf kapital, angka, dan
                                 tanda hubung.
                             </p>
-                            <InputError message={errors.code} className="mt-1" />
+                            <InputError
+                                id="code-error"
+                                message={errors.code}
+                                className="mt-1"
+                            />
                         </div>
 
-                        <div>
+                                                <div>
                             <label
                                 htmlFor="capacity"
                                 className="block text-sm font-medium text-[#0F172A]"
                             >
                                 Kapasitas (orang)
                             </label>
+
                             <input
                                 id="capacity"
                                 type="number"
@@ -269,9 +283,18 @@ export default function FacilityForm({
                                 onChange={(event) =>
                                     setData('capacity', event.target.value)
                                 }
+                                required
+                                aria-invalid={errors.capacity ? 'true' : undefined}
+                                aria-describedby={
+                                    errors.capacity
+                                        ? 'capacity-error'
+                                        : undefined
+                                }
                                 className="mt-1 block w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
                             />
+
                             <InputError
+                                id="capacity-error"
                                 message={errors.capacity}
                                 className="mt-1"
                             />
@@ -285,16 +308,24 @@ export default function FacilityForm({
                                 Nama fasilitas
                             </label>
                             <input
-                                id="name"
-                                type="text"
-                                value={data.name}
-                                onChange={(event) =>
-                                    setData('name', event.target.value)
-                                }
-                                maxLength={120}
-                                className="mt-1 block w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
-                            />
-                            <InputError message={errors.name} className="mt-1" />
+                            id="name"
+                            type="text"
+                            value={data.name}
+                            onChange={(event) =>
+                                setData('name', event.target.value)
+                            }
+                            maxLength={120}
+                            required
+                            aria-invalid={errors.name ? 'true' : undefined}
+                            aria-describedby={
+                                errors.name ? 'name-error' : undefined
+                            }
+                            className="mt-1 block w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#1D4ED8] focus:outline-none"
+                        />
+                        <InputError
+                            id="name-error"
+                            message={errors.name}
+                            className="mt-1"/>
                         </div>
 
                         <div className="sm:col-span-2">

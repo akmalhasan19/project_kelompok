@@ -20,6 +20,16 @@ class FacilityController extends Controller
 {
     private const LOCAL_TIMEZONE = 'Asia/Jakarta';
 
+    /**     * Pilihan urutan katalog yang di-whitelist: nilai => [kolom, arah].
+     *
+     * @var array<string, array{0: string, 1: string}>
+     */
+    private const SORT_OPTIONS = [
+        'name' => ['name', 'asc'],
+        'capacity_desc' => ['capacity', 'desc'],
+        'capacity_asc' => ['capacity', 'asc'],
+    ];
+
     /**
      * Katalog fasilitas publik.
      */
@@ -29,9 +39,13 @@ class FacilityController extends Controller
         AvailabilityService $availability,
     ): Response {
         $selectedAmenities = $this->parseAmenitiesFilter($request->input('amenities'));
-
+        $sort = (string) $request->input('sort', 'name');
+        if (! array_key_exists($sort, self::SORT_OPTIONS)) {
+            $sort = 'name';
+        }
+        [$sortColumn, $sortDirection] = self::SORT_OPTIONS[$sort];
         $filters = [
-            'q' => trim((string) $request->input('q', '')),
+            'q' => mb_substr(trim((string) $request->input('q', '')), 0, 60),
             'type' => (string) $request->input('type', ''),
             'building' => (string) $request->input('building', ''),
             'capacity' => (string) $request->input('capacity', ''),
@@ -40,6 +54,7 @@ class FacilityController extends Controller
             'starts_at' => (string) $request->input('starts_at', ''),
             'ends_at' => (string) $request->input('ends_at', ''),
             'participants' => (string) $request->input('participants', ''),
+            'sort' => $sort,
         ];
 
         $search = $this->searchWindow($request);
@@ -50,10 +65,12 @@ class FacilityController extends Controller
             ->with(['building', 'facilityType', 'coverImage']);
 
         if ($filters['q'] !== '') {
-            $query->where(function (Builder $builder) use ($filters): void {
-                $builder->where('name', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('code', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('description', 'like', '%'.$filters['q'].'%');
+            $pattern = $this->likePattern($filters['q']);
+
+            $query->where(function (Builder $builder) use ($pattern): void {
+                $builder->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(code) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(COALESCE(description, '')) LIKE ? ESCAPE '!'", [$pattern]);
             });
         }
 
@@ -77,6 +94,7 @@ class FacilityController extends Controller
 
         if ($window === null) {
             $facilities = $query
+                ->orderBy($sortColumn, $sortDirection)
                 ->orderBy('name')
                 ->paginate(9)
                 ->withQueryString()
@@ -105,6 +123,7 @@ class FacilityController extends Controller
                 ->active()
                 ->with(['building:id,code,name', 'facilityType:id,name,slug,requires_approval', 'coverImage'])
                 ->whereIn('id', $result['available_ids'])
+                ->orderBy($sortColumn, $sortDirection)
                 ->orderBy('name')
                 ->paginate(9)
                 ->withQueryString()
@@ -321,5 +340,19 @@ class FacilityController extends Controller
         }
 
         return $result;
+    }
+
+    /**
+     * Pola LIKE dengan wildcard pengguna di-escape memakai karakter '!'.
+     */
+    private function likePattern(string $term): string
+    {
+        $escaped = str_replace(
+            ['!', '%', '_'],
+            ['!!', '!%', '!_'],
+            mb_strtolower(trim($term)),
+        );
+
+        return '%'.$escaped.'%';
     }
 }
