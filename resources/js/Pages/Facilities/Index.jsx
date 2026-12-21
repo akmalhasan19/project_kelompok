@@ -125,21 +125,31 @@ export default function FacilityCatalog({
 }) {
     const { isDark, toggleTheme } = useEditorialTheme();
 
-    const [values, setValues] = useState({
-        q: filters.q ?? '',
-        type: filters.type ?? '',
-        building: filters.building ?? '',
-        capacity: filters.capacity ?? '',
-        amenities: Array.isArray(filters.amenities) ? filters.amenities : [],
-        date: filters.date ?? '',
-        starts_at: filters.starts_at ?? '',
-        ends_at: filters.ends_at ?? '',
-        participants: filters.participants ?? '',
-    });
+   const [values, setValues] = useState({
+    q: filters.q ?? '',
+    type: filters.type ?? '',
+    building: filters.building ?? '',
+    capacity: filters.capacity ?? '',
+    amenities: Array.isArray(filters.amenities) ? filters.amenities : [],
+    date: filters.date ?? '',
+    starts_at: filters.starts_at ?? '',
+    ends_at: filters.ends_at ?? '',
+    participants: filters.participants ?? '',
+    sort: filters.sort ?? 'name',
+});
 
-    const isSearchMode = Boolean(availability && !availability.invalid);
-    const isInvalidWindow = Boolean(availability?.invalid);
-    const [sortBy, setSortBy] = useState('default');
+const isSearchMode = Boolean(availability && !availability.invalid);
+const isInvalidWindow = Boolean(availability?.invalid);
+const [sortBy, setSortBy] = useState(filters.sort ?? 'name');
+
+const handleSortChange = (event) => {
+    const nextSort = event.target.value;
+    const nextValues = { ...values, sort: nextSort };
+
+    setValues(nextValues);
+    setSortBy(nextSort);
+    submitFilters(nextValues);
+};
 
     const submitFilters = (nextValues) => {
         router.get(route('facilities.index'), nextValues, {
@@ -188,9 +198,12 @@ export default function FacilityCatalog({
             starts_at: '',
             ends_at: '',
             participants: '',
+            sort: 'name',
         };
+
         setValues(empty);
-        setSortBy('default');
+        setSortBy('name');
+
         router.get(
             route('facilities.index'),
             {},
@@ -215,25 +228,8 @@ export default function FacilityCatalog({
             values.participants,
     );
 
-    const sortedItems = useMemo(() => {
-        const items = facilities?.data ?? [];
-        if (sortBy === 'capacity_desc') {
-            return [...items].sort(
-                (a, b) => Number(b.capacity) - Number(a.capacity),
-            );
-        }
-        if (sortBy === 'capacity_asc') {
-            return [...items].sort(
-                (a, b) => Number(a.capacity) - Number(b.capacity),
-            );
-        }
-        if (sortBy === 'name_asc') {
-            return [...items].sort((a, b) =>
-                (a.name ?? '').localeCompare(b.name ?? '', 'id'),
-            );
-        }
-        return items;
-    }, [facilities?.data, sortBy]);
+   // Server sudah mengurutkan data; tampilkan apa adanya dari props.
+const sortedItems = facilities?.data ?? [];
 
     const featuredCanteens = canteens.slice(0, 2);
     const totalFacilities = facilities?.total ?? sortedItems.length;
@@ -851,14 +847,11 @@ export default function FacilityCatalog({
                             <select
                                 id="catalog-sort"
                                 value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value)}
+                                onChange={handleSortChange}
                                 className="w-full min-w-0 cursor-pointer appearance-none border-0 bg-transparent bg-none py-0 pl-0 pr-6 text-xs font-semibold focus:outline-none focus:ring-0 sm:w-auto"
                             >
-                                <option
-                                    value="default"
-                                    className="text-slate-900"
-                                >
-                                    Urutan Default
+                               <option value="name" className="text-slate-900">
+                                    Nama A-Z
                                 </option>
                                 <option
                                     value="capacity_desc"
@@ -871,12 +864,6 @@ export default function FacilityCatalog({
                                     className="text-slate-900"
                                 >
                                     Kapasitas Terkecil
-                                </option>
-                                <option
-                                    value="name_asc"
-                                    className="text-slate-900"
-                                >
-                                    Nama A–Z
                                 </option>
                             </select>
                             <svg
