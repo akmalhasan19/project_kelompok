@@ -27,6 +27,7 @@ use App\Http\Controllers\Manager\ReportController as ManagerReportController;
 use App\Http\Controllers\Manager\ReservationController as ManagerReservationController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Pertemuan10Controller;
+use App\Http\Controllers\PreferenceControllers;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoomPassVerificationController;
 use App\Services\CatalogCacheService;
@@ -75,6 +76,10 @@ Route::get('/verify/room-pass/{reservation}', [RoomPassVerificationController::c
     ->whereNumber('reservation')
     ->middleware(['signed', 'throttle:room-pass-verify'])
     ->name('room-pass.verify');
+
+// Preferensi tema: di luar middleware auth agar tamu tidak dialihkan ke login.
+Route::post('/preferensi/tema', [PreferenceController::class, 'updateTheme'])
+    ->name('preferences.theme');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
