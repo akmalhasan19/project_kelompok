@@ -21,7 +21,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @var list<string> */
-    protected $fillable = ['name', 'email', 'password', 'phone', 'nim_nip', 'avatar_path'];
+    protected $fillable = ['name', 'email', 'password', 'phone', 'nim_nip', 'avatar_path', 'theme_preference'];
 
     /** @var list<string> */
     protected $hidden = ['password', 'remember_token'];

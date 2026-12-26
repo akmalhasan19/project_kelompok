@@ -1,0 +1,30 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\User;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class PreferenceController extends Controller
+{
+    /**
+     * Simpan preferensi tema pengguna login ke akun.
+     * Tamu diabaikan (tema tamu tetap memakai localStorage).
+     */
+    public function updateTheme(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'theme' => ['required', 'string', Rule::in(['light', 'dark'])],
+        ]);
+
+        $user = $request->user();
+
+        if ($user instanceof User) {
+            $user->update(['theme_preference' => $validated['theme']]);
+        }
+
+        return back();
+    }
+}

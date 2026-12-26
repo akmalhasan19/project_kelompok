@@ -58,7 +58,12 @@ class HandleInertiaRequests extends Middleware
                 'timezone' => config('app.timezone'),
                 'locale' => config('app.locale'),
             ]),
-        ];
+            'preferences' => [
+                'theme' => fn (): string => $user instanceof User
+                    ? ($user->theme_preference ?? 'light')
+                    : 'light',
+            ],
+         ];
     }
 
     /**
