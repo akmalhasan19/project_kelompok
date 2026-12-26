@@ -478,3 +478,41 @@ test('add facility rejects duplicate name in the same building', function () {
         'perlengkapan' => ['AC'],
     ])->assertRedirect('/pertemuan10');
 });
+
+test('login locks out after five failed attempts within the window', function () {
+    $user = User::factory()->create([
+        'email' => 'kunci@campusspace.test',
+        'password' => 'rahasia123',
+    ]);
+
+    $this->get('/pertemuan10/login')->assertOk();
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->post('/pertemuan10/login', [
+            'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+            'email' => $user->email,
+            'password' => 'salah',
+        ])->assertRedirect('/pertemuan10/login');
+    }
+
+    // Percobaan ke-6 dengan kata sandi benar tetap ditolak selama terkunci
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'rahasia123',
+    ])->assertRedirect('/pertemuan10/login');
+
+    $this->get('/pertemuan10/login')->assertSee('Terlalu banyak percobaan login');
+    expect($_SESSION['p10_user'] ?? null)->toBeNull();
+
+    // Simulasikan jendela waktu sudah lewat
+    $_SESSION['p10_login_percobaan']['mulai'] = time() - 61;
+
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'rahasia123',
+    ])->assertRedirect('/pertemuan10');
+
+    expect($_SESSION['p10_user']['email'] ?? null)->toBe('kunci@campusspace.test');
+});

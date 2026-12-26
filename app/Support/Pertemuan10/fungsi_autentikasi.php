@@ -83,6 +83,39 @@ function cariAkunDatabase(string $email): ?array
     ];
 }
 
+const BATAS_PERCOBAAN_LOGIN = 5;
+const JEDA_KUNCI_LOGIN = 60; // detik
+
+/**
+ * Status percobaan login pada jendela waktu berjalan.
+ *
+ * @return array{jumlah: int, mulai: int}
+ */
+function statusPercobaanLogin(): array
+{
+    mulaiSessionNative();
+    $data = $_SESSION['p10_login_percobaan'] ?? null;
+
+    if (! is_array($data) || (time() - (int) ($data['mulai'] ?? 0)) > JEDA_KUNCI_LOGIN) {
+        return ['jumlah' => 0, 'mulai' => time()];
+    }
+
+    return [
+        'jumlah' => (int) ($data['jumlah'] ?? 0),
+        'mulai' => (int) ($data['mulai'] ?? time()),
+    ];
+}
+
+function catatPercobaanLoginGagal(): void
+{
+    mulaiSessionNative();
+    $data = statusPercobaanLogin();
+    $_SESSION['p10_login_percobaan'] = [
+        'jumlah' => $data['jumlah'] + 1,
+        'mulai' => $data['mulai'],
+    ];
+}
+
 /**
  * Memproses login dengan password_verify() dan session_regenerate_id().
  *
@@ -114,9 +147,21 @@ function prosesLoginPertemuan10(array $post): array
         ];
     }
 
-    $akun = cariAkunDatabase($email);
+    $percobaan = statusPercobaanLogin();
+    if ($percobaan['jumlah'] >= BATAS_PERCOBAAN_LOGIN) {
+        $sisa = max(1, JEDA_KUNCI_LOGIN - (time() - $percobaan['mulai']));
 
+        return [
+            'berhasil' => false,
+            'galat' => ['umum' => 'Terlalu banyak percobaan login. Coba lagi dalam '.$sisa.' detik.'],
+            'lama' => ['email' => $email],
+        ];
+    }
+
+    $akun = cariAkunDatabase($email);
     if ($akun === null || ! password_verify($kataSandi, $akun['password'])) {
+        catatPercobaanLoginGagal();
+
         return [
             'berhasil' => false,
             'galat' => ['email' => 'Email atau kata sandi tidak cocok dengan akun terdaftar.'],
@@ -127,7 +172,7 @@ function prosesLoginPertemuan10(array $post): array
     if (session_status() === PHP_SESSION_ACTIVE && ! headers_sent()) {
         session_regenerate_id(true);
     }
-
+    unset($_SESSION['p10_login_percobaan']);
     $_SESSION['p10_user'] = [
         'id' => $akun['id'],
         'name' => $akun['name'],

@@ -104,7 +104,8 @@ class Pertemuan10Controller extends Controller
         if (! $hasil['berhasil']) {
             $_SESSION['p10_login_galat'] = $hasil['galat'];
             $_SESSION['p10_login_lama'] = $hasil['lama'];
-            setFlashPertemuan10('galat', 'Login gagal. Periksa email dan kata sandi Anda.');
+            $pesan = $hasil['galat']['umum'] ?? 'Login gagal. Periksa email dan kata sandi Anda.';
+            setFlashPertemuan10('galat', $pesan);
 
             return redirect()->route('pertemuan10.login');
         }
