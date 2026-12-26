@@ -29,7 +29,7 @@ class FacilityController extends Controller
         Gate::authorize('viewAny', Facility::class);
 
         $filters = [
-            'q' => trim((string) $request->input('q', '')),
+            'q' => mb_substr(trim((string) $request->input('q', '')), 0, 60),
             'type' => (string) $request->input('type', ''),
             'building' => (string) $request->input('building', ''),
             'status' => (string) $request->input('status', ''),
@@ -38,9 +38,11 @@ class FacilityController extends Controller
         $query = Facility::query()->with(['building', 'facilityType', 'coverImage']);
 
         if ($filters['q'] !== '') {
-            $query->where(function (Builder $builder) use ($filters): void {
-                $builder->where('name', 'like', '%'.$filters['q'].'%')
-                    ->orWhere('code', 'like', '%'.$filters['q'].'%');
+            $pattern = $this->likePattern($filters['q']);
+
+            $query->where(function (Builder $builder) use ($pattern): void {
+                $builder->whereRaw("LOWER(name) LIKE ? ESCAPE '!'", [$pattern])
+                    ->orWhereRaw("LOWER(code) LIKE ? ESCAPE '!'", [$pattern]);
             });
         }
 
@@ -307,5 +309,19 @@ class FacilityController extends Controller
                 'requires_attachment' => $type->requires_attachment,
             ])
             ->all();
+    }
+
+    /**
+     * Pola LIKE dengan wildcard pengguna di-escape memakai karakter '!'.
+     */
+    private function likePattern(string $term): string
+    {
+        $escaped = str_replace(
+            ['!', '%', '_'],
+            ['!!', '!%', '!_'],
+            mb_strtolower(trim($term)),
+        );
+
+        return '%'.$escaped.'%';
     }
 }

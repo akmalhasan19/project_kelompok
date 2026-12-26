@@ -16,12 +16,33 @@ use Inertia\Response;
 class CanteenPublicController extends Controller
 {
     /**
-     * Katalog kantin aktif untuk guest.
+     * Katalog kantin aktif untuk guest, dengan filter pencarian GET 'q'.
      */
-    public function index(CatalogCacheService $catalogCache): Response
+    public function index(Request $request, CatalogCacheService $catalogCache): Response
     {
+        $q = mb_substr(trim((string) $request->input('q', '')), 0, 60);
+        $canteens = $catalogCache->activeCanteenCatalog();
+
+        if ($q !== '') {
+            $needle = mb_strtolower($q);
+
+            $canteens = array_values(array_filter(
+                $canteens,
+                static function (array $canteen) use ($needle): bool {
+                    $haystack = mb_strtolower(implode(' ', array_filter([
+                        $canteen['name'] ?? '',
+                        $canteen['code'] ?? '',
+                        $canteen['location'] ?? '',
+                    ])));
+
+                    return str_contains($haystack, $needle);
+                }
+            ));
+        }
+
         return Inertia::render('Canteens/Index', [
-            'canteens' => $catalogCache->activeCanteenCatalog(),
+            'canteens' => $canteens,
+            'filters' => ['q' => $q],
         ]);
     }
 

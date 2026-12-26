@@ -7,37 +7,47 @@ import {
 import useEditorialTheme from '@/Hooks/useEditorialTheme';
 import { CATALOG_SWR, USER_SWR } from '@/lib/navigationCache';
 import { Link, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
-export default function CanteenCatalog({ canteens }) {
+export default function CanteenCatalog({ canteens, filters = {} }) {
     const { isDark, toggleTheme } = useEditorialTheme();
     const [reloading, setReloading] = useState(false);
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(filters.q ?? '');
 
-    const refresh = () => {
-        setReloading(true);
-        router.reload({
-            only: ['canteens'],
-            onFinish: () => setReloading(false),
-        });
-    };
+   const refresh = () => {
+    setReloading(true);
+    router.reload({
+        only: ['canteens', 'filters'],
+        onFinish: () => setReloading(false),
+    });
+};
 
-    const filteredCanteens = useMemo(() => {
-        if (!Array.isArray(canteens)) {
-            return [];
-        }
-        const needle = query.trim().toLowerCase();
-        if (!needle) {
-            return canteens;
-        }
-        return canteens.filter((canteen) =>
-            [canteen.name, canteen.code, canteen.location]
-                .filter(Boolean)
-                .join(' ')
-                .toLowerCase()
-                .includes(needle),
+// Dorong kata kunci ke URL (query GET) setelah pengguna berhenti mengetik.
+useEffect(() => {
+    const trimmed = query.trim();
+
+    if ((filters.q ?? '') === trimmed) {
+        return undefined;
+    }
+
+    const timer = setTimeout(() => {
+        router.get(
+            route('canteens.index'),
+            trimmed ? { q: trimmed } : {},
+            {
+                only: ['canteens', 'filters'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
         );
-    }, [canteens, query]);
+    }, 300);
+
+    return () => clearTimeout(timer);
+}, [query, filters.q]);
+
+    // Server sudah memfilter berdasarkan q; daftar dari props dipakai apa adanya.
+const filteredCanteens = Array.isArray(canteens) ? canteens : [];
 
     const totalTables = useMemo(() => {
         if (!Array.isArray(canteens)) {
