@@ -432,3 +432,49 @@ test('pertemuan10 pages render favicon.png as brand icon', function () {
         ->assertSee('class="brand-ikon-img"', false)
         ->assertSee('favicon.png', false);
 });
+
+test('add facility rejects duplicate name in the same building', function () {
+    $user = User::factory()->create([
+        'email' => 'admin-duplikat@campusspace.test',
+        'password' => 'password',
+    ]);
+
+    $this->get('/pertemuan10/login')->assertOk();
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect('/pertemuan10');
+
+    // "Ruang Kelas A-201" sudah ada di Gedung A (data_fasilitas.php)
+    $this->post('/pertemuan10/tambah', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'kode' => 'Z-999',
+        'nama' => 'Ruang Kelas A-201',
+        'tipe' => 'Ruang Kelas',
+        'gedung' => 'Gedung A',
+        'kapasitas' => '40',
+        'tarif_per_jam' => '50000',
+        'perlu_approval' => '0',
+        'status' => 'tersedia',
+        'perlengkapan' => ['AC'],
+    ])->assertRedirect('/pertemuan10/tambah');
+
+    $this->get('/pertemuan10/tambah')
+        ->assertOk()
+        ->assertSee('Nama fasilitas sudah dipakai di gedung yang sama');
+
+    // Nama sama di gedung berbeda tetap diterima
+    $this->post('/pertemuan10/tambah', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'kode' => 'Z-998',
+        'nama' => 'Ruang Kelas A-201',
+        'tipe' => 'Ruang Kelas',
+        'gedung' => 'Gedung D',
+        'kapasitas' => '40',
+        'tarif_per_jam' => '50000',
+        'perlu_approval' => '0',
+        'status' => 'tersedia',
+        'perlengkapan' => ['AC'],
+    ])->assertRedirect('/pertemuan10');
+});
