@@ -25,21 +25,26 @@ function amankanTeks(string $teks): string
  */
 function ambilParameterPencarian(array $get): array
 {
-    $kataKunci = htmlspecialchars(trim((string) ($get['q'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $tipe = htmlspecialchars(trim((string) ($get['tipe'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $status = htmlspecialchars(trim((string) ($get['status'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $urut = htmlspecialchars(trim((string) ($get['urut'] ?? 'nama')), ENT_QUOTES, 'UTF-8');
+    $teks = static fn (string $kunci, string $bawaan = ''): string => is_string($get[$kunci] ?? null)
+        ? trim($get[$kunci])
+        : $bawaan;
 
-    $kapasitasMin = (int) ($get['kapasitas_min'] ?? 0);
-    $durasi = (int) ($get['durasi'] ?? 2);
+    $tipeValid = ['Ruang Kelas', 'Laboratorium', 'Aula', 'Lapangan'];
+    $statusValid = ['tersedia', 'dipakai', 'perawatan'];
+    $urutValid = ['nama', 'kapasitas', 'tarif'];
+    $tipe = $teks('tipe');
+    $status = $teks('status');
+    $urut = $teks('urut', 'nama');
+    $kapasitasMentah = $teks('kapasitas_min', '0');
+    $durasiMentah = $teks('durasi', '2');
 
     return [
-        'q' => mb_substr($kataKunci, 0, 60),
-        'tipe' => $tipe,
-        'status' => $status,
-        'urut' => $urut,
-        'kapasitas_min' => max(0, $kapasitasMin),
-        'durasi' => min(8, max(1, $durasi)),
+        'q' => mb_substr($teks('q'), 0, 60),
+        'tipe' => in_array($tipe, $tipeValid, true) ? $tipe : '',
+        'status' => in_array($status, $statusValid, true) ? $status : '',
+        'urut' => in_array($urut, $urutValid, true) ? $urut : 'nama',
+        'kapasitas_min' => ctype_digit($kapasitasMentah) ? (int) $kapasitasMentah : 0,
+        'durasi' => min(8, max(1, ctype_digit($durasiMentah) ? (int) $durasiMentah : 2)),
     ];
 }
 
@@ -166,7 +171,7 @@ function bangunSimulasiBiaya(int $tarifPerJam, int $maksimalJam = 4): array
  * Merangkum statistik fasilitas memakai fungsi bawaan array.
  *
  * @param  array<int, array<string, mixed>>  $dataFasilitas
- * @return array{jumlah: int, total_kapasitas: int, rata_rata_tarif: int, tarif_termurah: int, jumlah_tersedia: int, daftar_tipe: array<int, string>}
+ * @return array{jumlah: int, total_kapasitas: int, kapasitas_rata_rata: int, rata_rata_tarif: int, tarif_termurah: int, jumlah_tersedia: int, persentase_tersedia: int, daftar_tipe: array<int, string>}
  */
 function ringkasStatistik(array $dataFasilitas): array
 {
@@ -174,22 +179,34 @@ function ringkasStatistik(array $dataFasilitas): array
         return [
             'jumlah' => 0,
             'total_kapasitas' => 0,
+            'kapasitas_rata_rata' => 0,
             'rata_rata_tarif' => 0,
             'tarif_termurah' => 0,
             'jumlah_tersedia' => 0,
+            'persentase_tersedia' => 0,
             'daftar_tipe' => [],
         ];
     }
 
-    $kolomTarif = array_column($dataFasilitas, 'tarif_per_jam');
-    $fasilitasTersedia = array_filter($dataFasilitas, fn (array $fasilitas): bool => $fasilitas['status'] === 'tersedia');
+    $kolomTarif = array_map(static fn (array $f): int => (int) ($f['tarif_per_jam'] ?? 0), $dataFasilitas);
+    $kolomKapasitas = array_map(static fn (array $f): int => (int) ($f['kapasitas'] ?? 0), $dataFasilitas);
+    $jumlah = count($dataFasilitas);
+    $jumlahTersedia = count(array_filter(
+        $dataFasilitas,
+        static fn (array $f): bool => ($f['status'] ?? '') === 'tersedia',
+    ));
 
     return [
-        'jumlah' => count($dataFasilitas),
-        'total_kapasitas' => array_sum(array_column($dataFasilitas, 'kapasitas')),
-        'rata_rata_tarif' => (int) round(array_sum($kolomTarif) / count($kolomTarif)),
+        'jumlah' => $jumlah,
+        'total_kapasitas' => array_sum($kolomKapasitas),
+        'kapasitas_rata_rata' => (int) round(array_sum($kolomKapasitas) / $jumlah),
+        'rata_rata_tarif' => (int) round(array_sum($kolomTarif) / $jumlah),
         'tarif_termurah' => min($kolomTarif),
-        'jumlah_tersedia' => count($fasilitasTersedia),
-        'daftar_tipe' => array_values(array_unique(array_column($dataFasilitas, 'tipe'))),
+        'jumlah_tersedia' => $jumlahTersedia,
+        'persentase_tersedia' => (int) round(($jumlahTersedia / $jumlah) * 100),
+        'daftar_tipe' => array_values(array_unique(array_map(
+            static fn (array $f): string => (string) ($f['tipe'] ?? ''),
+            $dataFasilitas,
+        ))),
     ];
 }

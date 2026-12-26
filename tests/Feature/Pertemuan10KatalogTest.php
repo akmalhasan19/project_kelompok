@@ -432,3 +432,101 @@ test('pertemuan10 pages render favicon.png as brand icon', function () {
         ->assertSee('class="brand-ikon-img"', false)
         ->assertSee('favicon.png', false);
 });
+
+test('add facility rejects duplicate name in the same building', function () {
+    $user = User::factory()->create([
+        'email' => 'admin-duplikat@campusspace.test',
+        'password' => 'password',
+    ]);
+
+    $this->get('/pertemuan10/login')->assertOk();
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'password',
+    ])->assertRedirect('/pertemuan10');
+
+    // "Ruang Kelas A-201" sudah ada di Gedung A (data_fasilitas.php)
+    $this->post('/pertemuan10/tambah', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'kode' => 'Z-999',
+        'nama' => 'Ruang Kelas A-201',
+        'tipe' => 'Ruang Kelas',
+        'gedung' => 'Gedung A',
+        'kapasitas' => '40',
+        'tarif_per_jam' => '50000',
+        'perlu_approval' => '0',
+        'status' => 'tersedia',
+        'perlengkapan' => ['AC'],
+    ])->assertRedirect('/pertemuan10/tambah');
+
+    $this->get('/pertemuan10/tambah')
+        ->assertOk()
+        ->assertSee('Nama fasilitas sudah dipakai di gedung yang sama');
+
+    // Nama sama di gedung berbeda tetap diterima
+    $this->post('/pertemuan10/tambah', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'kode' => 'Z-998',
+        'nama' => 'Ruang Kelas A-201',
+        'tipe' => 'Ruang Kelas',
+        'gedung' => 'Gedung D',
+        'kapasitas' => '40',
+        'tarif_per_jam' => '50000',
+        'perlu_approval' => '0',
+        'status' => 'tersedia',
+        'perlengkapan' => ['AC'],
+    ])->assertRedirect('/pertemuan10');
+});
+
+test('login locks out after five failed attempts within the window', function () {
+    $user = User::factory()->create([
+        'email' => 'kunci@campusspace.test',
+        'password' => 'rahasia123',
+    ]);
+
+    $this->get('/pertemuan10/login')->assertOk();
+
+    for ($i = 0; $i < 5; $i++) {
+        $this->post('/pertemuan10/login', [
+            'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+            'email' => $user->email,
+            'password' => 'salah',
+        ])->assertRedirect('/pertemuan10/login');
+    }
+
+    // Percobaan ke-6 dengan kata sandi benar tetap ditolak selama terkunci
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'rahasia123',
+    ])->assertRedirect('/pertemuan10/login');
+
+    $this->get('/pertemuan10/login')->assertSee('Terlalu banyak percobaan login');
+    expect($_SESSION['p10_user'] ?? null)->toBeNull();
+
+    // Simulasikan jendela waktu sudah lewat
+    $_SESSION['p10_login_percobaan']['mulai'] = time() - 61;
+
+    $this->post('/pertemuan10/login', [
+        'csrf_token_p10' => $_SESSION['p10_csrf_token'],
+        'email' => $user->email,
+        'password' => 'rahasia123',
+    ])->assertRedirect('/pertemuan10');
+
+    expect($_SESSION['p10_user']['email'] ?? null)->toBe('kunci@campusspace.test');
+});
+
+test('statistics show availability percentage for all-available and empty results', function () {
+    $_GET = ['status' => 'tersedia'];
+
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('(100%)');
+
+    $_GET = ['q' => 'tidak-ada-yang-cocok-sama-sekali'];
+
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('(0%)');
+});
