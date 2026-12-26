@@ -516,3 +516,17 @@ test('login locks out after five failed attempts within the window', function ()
 
     expect($_SESSION['p10_user']['email'] ?? null)->toBe('kunci@campusspace.test');
 });
+
+test('statistics show availability percentage for all-available and empty results', function () {
+    $_GET = ['status' => 'tersedia'];
+
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('(100%)');
+
+    $_GET = ['q' => 'tidak-ada-yang-cocok-sama-sekali'];
+
+    $this->get('/pertemuan10')
+        ->assertOk()
+        ->assertSee('(0%)');
+});

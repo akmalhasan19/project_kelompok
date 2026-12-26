@@ -382,8 +382,8 @@
                 <span class="label">Tersedia</span>
                 <span class="material-symbols-outlined ikon-secondary" aria-hidden="true">event_available</span>
             </div>
-            <div class="value berwarna">{{ $statistik['jumlah_tersedia'] }}</div>
-            <div class="keterangan">Siap dipesan hari ini</div>
+            <div class="value berwarna">{{ $statistik['jumlah_tersedia'] }} ({{ $statistik['persentase_tersedia'] }}%)</div>
+            <div class="keterangan">{{ $statistik['persentase_tersedia'] }}% dari fasilitas terpilih siap dipesan</div>
         </div>
         <div class="stat">
             <div class="atas">
