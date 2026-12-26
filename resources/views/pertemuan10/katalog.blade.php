@@ -406,14 +406,14 @@
     <form class="filter" method="get" action="{{ route('pertemuan10.katalog') }}" data-p10-filter>
         <div class="kol-search">
             <label for="q">Cari nama / kode</label>
-            <input type="text" id="q" name="q" maxlength="60" value="{!! $parameter['q'] !!}" placeholder="mis. lab, aula, A-201">
+            <input type="text" id="q" name="q" maxlength="60" value="{{ $parameter['q'] }}" placeholder="mis. lab, aula, A-201">
         </div>
         <div class="kol-2">
             <label for="tipe">Tipe fasilitas</label>
             <select id="tipe" name="tipe">
                 <option value="">Semua tipe</option>
                 @foreach ($daftarTipe as $namaTipe)
-                    <option value="{!! amankanTeks($namaTipe) !!}" @selected($parameter['tipe'] === amankanTeks($namaTipe))>{!! amankanTeks($namaTipe) !!}</option>
+                    <option value="{{ $namaTipe }}" @selected($parameter['tipe'] === $namaTipe)>{{ $namaTipe }}</option>
                 @endforeach
             </select>
         </div>
@@ -454,7 +454,7 @@
 
     <section class="card" id="p10-daftar">
         <div class="card-head">
-            <h2>Daftar fasilitas @if ($parameter['q'] !== '')— hasil pencarian “{!! $parameter['q'] !!}”@endif</h2>
+            <h2>Daftar fasilitas @if ($parameter['q'] !== '')— hasil pencarian “{{ $parameter['q'] }}”@endif</h2>
             <span class="ringkas">Menampilkan {{ count($fasilitas) }} fasilitas terpilih</span>
         </div>
         @if (count($fasilitas) === 0)

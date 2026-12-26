@@ -25,21 +25,26 @@ function amankanTeks(string $teks): string
  */
 function ambilParameterPencarian(array $get): array
 {
-    $kataKunci = htmlspecialchars(trim((string) ($get['q'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $tipe = htmlspecialchars(trim((string) ($get['tipe'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $status = htmlspecialchars(trim((string) ($get['status'] ?? '')), ENT_QUOTES, 'UTF-8');
-    $urut = htmlspecialchars(trim((string) ($get['urut'] ?? 'nama')), ENT_QUOTES, 'UTF-8');
+    $teks = static fn (string $kunci, string $bawaan = ''): string => is_string($get[$kunci] ?? null)
+        ? trim($get[$kunci])
+        : $bawaan;
 
-    $kapasitasMin = (int) ($get['kapasitas_min'] ?? 0);
-    $durasi = (int) ($get['durasi'] ?? 2);
+    $tipeValid = ['Ruang Kelas', 'Laboratorium', 'Aula', 'Lapangan'];
+    $statusValid = ['tersedia', 'dipakai', 'perawatan'];
+    $urutValid = ['nama', 'kapasitas', 'tarif'];
+    $tipe = $teks('tipe');
+    $status = $teks('status');
+    $urut = $teks('urut', 'nama');
+    $kapasitasMentah = $teks('kapasitas_min', '0');
+    $durasiMentah = $teks('durasi', '2');
 
     return [
-        'q' => mb_substr($kataKunci, 0, 60),
-        'tipe' => $tipe,
-        'status' => $status,
-        'urut' => $urut,
-        'kapasitas_min' => max(0, $kapasitasMin),
-        'durasi' => min(8, max(1, $durasi)),
+        'q' => mb_substr($teks('q'), 0, 60),
+        'tipe' => in_array($tipe, $tipeValid, true) ? $tipe : '',
+        'status' => in_array($status, $statusValid, true) ? $status : '',
+        'urut' => in_array($urut, $urutValid, true) ? $urut : 'nama',
+        'kapasitas_min' => ctype_digit($kapasitasMentah) ? (int) $kapasitasMentah : 0,
+        'durasi' => min(8, max(1, ctype_digit($durasiMentah) ? (int) $durasiMentah : 2)),
     ];
 }
 
