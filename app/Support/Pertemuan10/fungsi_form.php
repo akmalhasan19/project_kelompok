@@ -82,6 +82,18 @@ function resetDataFasilitasSession(): void
 }
 
 /**
+ * Ambil satu field POST sebagai teks; nilai non-skalar (array/objek) dianggap kosong.
+ *
+ * @param  array<string, mixed>  $post
+ */
+function ambilTeksForm(array $post, string $kunci): string
+{
+    $nilai = $post[$kunci] ?? '';
+
+    return is_scalar($nilai) ? trim((string) $nilai) : '';
+}
+
+/**
  * Memvalidasi input form POST tambah fasilitas (>= 3 aturan, galat per field, sticky form).
  *
  * @param  array<string, mixed>  $post
@@ -90,18 +102,24 @@ function resetDataFasilitasSession(): void
  */
 function validasiInputFasilitas(array $post, array $dataSaatIni = []): array
 {
-    $kode = strtoupper(trim((string) ($post['kode'] ?? '')));
-    $nama = trim((string) ($post['nama'] ?? ''));
-    $tipe = trim((string) ($post['tipe'] ?? ''));
-    $gedung = trim((string) ($post['gedung'] ?? ''));
-    $kapasitasMentah = trim((string) ($post['kapasitas'] ?? ''));
-    $tarifMentah = trim((string) ($post['tarif_per_jam'] ?? ''));
-    $perluApproval = trim((string) ($post['perlu_approval'] ?? ''));
-    $status = trim((string) ($post['status'] ?? ''));
+    $kode = strtoupper(ambilTeksForm($post, 'kode'));
+    $nama = ambilTeksForm($post, 'nama');
+    $tipe = ambilTeksForm($post, 'tipe');
+    $gedung = ambilTeksForm($post, 'gedung');
+    $kapasitasMentah = ambilTeksForm($post, 'kapasitas');
+    $tarifMentah = ambilTeksForm($post, 'tarif_per_jam');
+    $perluApproval = ambilTeksForm($post, 'perlu_approval');
+    $status = ambilTeksForm($post, 'status');
     $perlengkapanMentah = $post['perlengkapan'] ?? [];
 
     $perlengkapan = is_array($perlengkapanMentah)
-        ? array_values(array_unique(array_map(static fn ($v): string => trim((string) $v), $perlengkapanMentah)))
+        ? array_values(array_unique(array_filter(
+            array_map(
+                static fn ($v): string => is_scalar($v) ? trim((string) $v) : '',
+                $perlengkapanMentah,
+            ),
+            static fn (string $v): bool => $v !== '',
+        )))
         : [];
 
     $galat = [];
@@ -121,11 +139,20 @@ function validasiInputFasilitas(array $post, array $dataSaatIni = []): array
         }
     }
 
-    // Aturan 1 & 2: Wajib diisi & panjang minimal/maksimal nama
+    // Aturan 1 & 2: Wajib diisi, panjang 3-100, dan tidak duplikat di gedung yang sama
     if ($nama === '') {
         $galat['nama'] = 'Nama fasilitas wajib diisi.';
     } elseif (mb_strlen($nama) < 3 || mb_strlen($nama) > 100) {
         $galat['nama'] = 'Nama fasilitas harus antara 3 hingga 100 karakter.';
+    } else {
+        $namaKembar = array_filter(
+            $dataSaatIni,
+            static fn (array $item): bool => mb_strtolower(trim((string) ($item['nama'] ?? ''))) === mb_strtolower($nama)
+                && trim((string) ($item['gedung'] ?? '')) === $gedung,
+        );
+        if ($namaKembar !== []) {
+            $galat['nama'] = 'Nama fasilitas sudah dipakai di gedung yang sama.';
+        }
     }
 
     // Aturan 4: Whitelist pilihan select & radio
