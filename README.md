@@ -86,3 +86,11 @@ The project uses the following technologies:
 Run the application test suite using `php artisan test`.
 
 Run code style checks using `./vendor/bin/pint --test`.
+
+## Project Structure
+
+- `app/`: Application logic and backend components.
+- `database/`: Database migrations, factories, and seeders.
+- `resources/`: Frontend resources and views.
+- `routes/`: Application route definitions.
+- `tests/`: Automated tests.
