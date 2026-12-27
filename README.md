@@ -102,3 +102,7 @@ Create a local environment file by copying `.env.example` to `.env`. Update the 
 ## Database
 
 Run database migrations with `php artisan migrate`. This applies the migration files available in the project.
+
+## Running the Application
+
+Start the Laravel development server with `php artisan serve`. Start the frontend development server with `npm run dev`.
