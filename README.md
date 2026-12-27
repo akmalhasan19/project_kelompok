@@ -114,3 +114,7 @@ Run `npm run build` to compile the frontend assets for production.
 ## Development Mode
 
 Use `npm run dev` to run the frontend development server with Vite and enable development asset updates.
+
+## Frontend Resources
+
+Frontend source files are maintained in the `resources/` directory. Vite is used to process frontend assets during development and production builds.
