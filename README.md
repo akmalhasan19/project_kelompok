@@ -56,3 +56,16 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Technology Stack
+
+The project uses the following technologies:
+
+- PHP 8.2+
+- Laravel 12
+- Inertia.js 2
+- React 18
+- Tailwind CSS 3
+- Vite 8
+- Pest 3 for testing
+
