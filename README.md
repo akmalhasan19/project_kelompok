@@ -110,3 +110,7 @@ Start the Laravel development server with `php artisan serve`. Start the fronten
 ## Frontend Build
 
 Run `npm run build` to compile the frontend assets for production.
+
+## Development Mode
+
+Use `npm run dev` to run the frontend development server with Vite and enable development asset updates.
