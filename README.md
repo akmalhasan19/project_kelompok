@@ -98,3 +98,7 @@ Run code style checks using `./vendor/bin/pint --test`.
 ## Environment Configuration
 
 Create a local environment file by copying `.env.example` to `.env`. Update the environment variables according to your local development setup.
+
+## Database
+
+Run database migrations with `php artisan migrate`. This applies the migration files available in the project.
