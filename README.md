@@ -94,3 +94,7 @@ Run code style checks using `./vendor/bin/pint --test`.
 - `resources/`: Frontend resources and views.
 - `routes/`: Application route definitions.
 - `tests/`: Automated tests.
+
+## Environment Configuration
+
+Create a local environment file by copying `.env.example` to `.env`. Update the environment variables according to your local development setup.
