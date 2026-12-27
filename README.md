@@ -118,3 +118,7 @@ Use `npm run dev` to run the frontend development server with Vite and enable de
 ## Frontend Resources
 
 Frontend source files are maintained in the `resources/` directory. Vite is used to process frontend assets during development and production builds.
+
+## Backend Structure
+
+The `app/` directory contains the Laravel application code, including controllers, models, and other backend components.
