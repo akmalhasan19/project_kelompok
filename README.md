@@ -106,3 +106,7 @@ Run database migrations with `php artisan migrate`. This applies the migration f
 ## Running the Application
 
 Start the Laravel development server with `php artisan serve`. Start the frontend development server with `npm run dev`.
+
+## Frontend Build
+
+Run `npm run build` to compile the frontend assets for production.
