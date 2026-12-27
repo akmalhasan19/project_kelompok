@@ -80,3 +80,9 @@ The project uses the following technologies:
 6. Install frontend dependencies using `npm install`.
 7. Build frontend assets using `npm run build`.
 
+
+## Running Tests
+
+Run the application test suite using `php artisan test`.
+
+Run code style checks using `./vendor/bin/pint --test`.
