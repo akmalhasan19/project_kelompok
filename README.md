@@ -69,3 +69,14 @@ The project uses the following technologies:
 - Vite 8
 - Pest 3 for testing
 
+
+## Installation
+
+1. Clone the repository.
+2. Install PHP dependencies using `composer install`.
+3. Copy `.env.example` to `.env`.
+4. Generate the application key using `php artisan key:generate`.
+5. Run database migrations using `php artisan migrate`.
+6. Install frontend dependencies using `npm install`.
+7. Build frontend assets using `npm run build`.
+
