@@ -122,3 +122,7 @@ Frontend source files are maintained in the `resources/` directory. Vite is used
 ## Backend Structure
 
 The `app/` directory contains the Laravel application code, including controllers, models, and other backend components.
+
+## Database Structure
+
+The `database/` directory contains migration files, model factories, and seeders used to manage the application's database.
