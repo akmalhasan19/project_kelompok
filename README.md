@@ -56,3 +56,73 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Technology Stack
+
+The project uses the following technologies:
+
+- PHP 8.2+
+- Laravel 12
+- Inertia.js 2
+- React 18
+- Tailwind CSS 3
+- Vite 8
+- Pest 3 for testing
+
+
+## Installation
+
+1. Clone the repository.
+2. Install PHP dependencies using `composer install`.
+3. Copy `.env.example` to `.env`.
+4. Generate the application key using `php artisan key:generate`.
+5. Run database migrations using `php artisan migrate`.
+6. Install frontend dependencies using `npm install`.
+7. Build frontend assets using `npm run build`.
+
+
+## Running Tests
+
+Run the application test suite using `php artisan test`.
+
+Run code style checks using `./vendor/bin/pint --test`.
+
+## Project Structure
+
+- `app/`: Application logic and backend components.
+- `database/`: Database migrations, factories, and seeders.
+- `resources/`: Frontend resources and views.
+- `routes/`: Application route definitions.
+- `tests/`: Automated tests.
+
+## Environment Configuration
+
+Create a local environment file by copying `.env.example` to `.env`. Update the environment variables according to your local development setup.
+
+## Database
+
+Run database migrations with `php artisan migrate`. This applies the migration files available in the project.
+
+## Running the Application
+
+Start the Laravel development server with `php artisan serve`. Start the frontend development server with `npm run dev`.
+
+## Frontend Build
+
+Run `npm run build` to compile the frontend assets for production.
+
+## Development Mode
+
+Use `npm run dev` to run the frontend development server with Vite and enable development asset updates.
+
+## Frontend Resources
+
+Frontend source files are maintained in the `resources/` directory. Vite is used to process frontend assets during development and production builds.
+
+## Backend Structure
+
+The `app/` directory contains the Laravel application code, including controllers, models, and other backend components.
+
+## Database Structure
+
+The `database/` directory contains migration files, model factories, and seeders used to manage the application's database.
